@@ -2,3 +2,4 @@ Build GRAND WORLD Android APK from the verified project payload. Fix: enable ETC
 Run requested build: 2026-11-30
 Retry after SDK setup fix.
 Verbose export diagnostics.
+Install NDK and CMake.
