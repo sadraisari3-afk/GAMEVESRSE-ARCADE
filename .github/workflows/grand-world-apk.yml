@@ -1,0 +1,141 @@
+name: GRAND WORLD Android APK Clean Build
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - ".trigger/BUILD_ANDROID_CLEAN"
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Restore and verify project archive
+        shell: bash
+        run: |
+          set -euo pipefail
+          cat .payload/part-* > /tmp/gw-source.b64
+          base64 --decode /tmp/gw-source.b64 > /tmp/gw-source.tar.gz
+          tar -tzf /tmp/gw-source.tar.gz > /tmp/gw-files.txt
+          mkdir -p grand-world
+          tar -xzf /tmp/gw-source.tar.gz -C grand-world
+          test -s grand-world/project.godot
+          test -s grand-world/Main.gd
+          test -s grand-world/Player.gd
+          test -s grand-world/export_presets.cfg
+          echo "Archive verified; files:"
+          wc -l /tmp/gw-files.txt
+          head -30 /tmp/gw-files.txt
+
+      - name: Enable ETC2 texture import for Android
+        shell: bash
+        run: |
+          set -euo pipefail
+          grep -q 'renderer/rendering_method="mobile"' grand-world/project.godot
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          p = Path("grand-world/project.godot")
+          s = p.read_text()
+          key = "textures/vram_compression/import_etc2_astc"
+          if re.search(r"(?m)^" + re.escape(key) + r"=", s):
+              s = re.sub(r"(?m)^" + re.escape(key) + r"=.*$", key + "=true", s)
+          else:
+              if "[rendering]" not in s:
+                  raise SystemExit("Missing [rendering] section")
+              s = s.replace("[rendering]", "[rendering]\n" + key + "=true", 1)
+          p.write_text(s)
+          if key + "=true" not in s:
+              raise SystemExit("ETC2 option not enabled")
+          PY
+          grep -q 'name="Android"' grand-world/export_presets.cfg
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools
+
+      - name: Install Android SDK packages
+        shell: bash
+        run: |
+          set -euo pipefail
+          yes | sdkmanager --licenses >/dev/null || true
+          sdkmanager "platform-tools" "platforms;android-34" "build-tools;34.0.0"
+
+      - name: Install Godot 4.3 and Android export templates
+        shell: bash
+        run: |
+          set -euo pipefail
+          V=4.3
+          wget -q https://github.com/godotengine/godot-builds/releases/download/4.3-stable/Godot_v4.3-stable_linux.x86_64.zip
+          unzip -q Godot_v4.3-stable_linux.x86_64.zip
+          sudo install -m 0755 Godot_v4.3-stable_linux.x86_64 /usr/local/bin/godot
+          wget -q https://github.com/godotengine/godot-builds/releases/download/4.3-stable/Godot_v4.3-stable_export_templates.tpz
+          mkdir -p "$HOME/.local/share/godot/export_templates/4.3.stable" /tmp/gw-templates
+          unzip -q Godot_v4.3-stable_export_templates.tpz -d /tmp/gw-templates
+          cp -R /tmp/gw-templates/templates/. "$HOME/.local/share/godot/export_templates/4.3.stable/"
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          p = Path("grand-world/export_presets.cfg")
+          s = p.read_text()
+          base = str(Path.home() / ".local/share/godot/export_templates/4.3.stable")
+          for key, value in [
+              ("custom_template/debug", base + "/android_debug.apk"),
+              ("custom_template/release", base + "/android_release.apk"),
+          ]:
+              line = key + '="' + value + '"'
+              if re.search(r"(?m)^" + re.escape(key) + r"=", s):
+                  s = re.sub(r"(?m)^" + re.escape(key) + r"=.*$", lambda _: line, s)
+              else:
+                  s += "\n" + line + "\n"
+          p.write_text(s)
+          PY
+          godot --version
+
+      - name: Configure Android SDK and debug signing
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$HOME/.config/godot" "$HOME/.android"
+          keytool -genkeypair -v -keystore "$HOME/.android/debug.keystore" -storepass android -alias androiddebugkey -keypass android -dname "CN=Android Debug,O=Android,C=US" -keyalg RSA -keysize 2048 -validity 10000
+          cat > "$HOME/.config/godot/editor_settings-4.tres" <<EOF_SETTINGS
+          [gd_resource type="EditorSettings" format=3]
+
+          [resource]
+          export/android/android_sdk_path = "$ANDROID_HOME"
+          export/android/java_sdk_path = "$JAVA_HOME"
+          export/android/debug_keystore = "$HOME/.android/debug.keystore"
+          export/android/debug_keystore_user = "androiddebugkey"
+          export/android/debug_keystore_pass = "android"
+          EOF_SETTINGS
+
+      - name: Import project
+        shell: bash
+        run: godot --headless --editor --path grand-world --quit
+
+      - name: Export Android APK
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p grand-world/build/android
+          godot --headless --verbose --path grand-world --export-debug "Android" "$GITHUB_WORKSPACE/grand-world/build/android/GrandWorld-debug.apk"
+          test -s grand-world/build/android/GrandWorld-debug.apk
+          ls -lh grand-world/build/android/GrandWorld-debug.apk
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: GRAND-WORLD-Android-APK
+          path: grand-world/build/android/GrandWorld-debug.apk
+          if-no-files-found: error
+          retention-days: 7
