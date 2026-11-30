@@ -30,7 +30,7 @@ jobs:
           test -f grand-world/Player.gd
           test -f grand-world/export_presets.cfg
           echo "Restored GRAND WORLD project files:"
-          find grand-world -maxdepth 2 -type f -printf '%P (%s bytes)\\n' | sort
+          find grand-world -maxdepth 2 -type f -printf '%P (%s bytes)\n' | sort
 
       - name: Check Android export preset
         shell: bash
@@ -71,8 +71,8 @@ jobs:
           mkdir -p /tmp/godot-templates
           unzip -q "Godot_v${GODOT_VERSION}-stable_export_templates.tpz" -d /tmp/godot-templates
           cp -R /tmp/godot-templates/templates/. "$HOME/.local/share/godot/export_templates/${GODOT_VERSION}.stable/"
-          sed -i "s|custom_template/debug=\\"\\"|custom_template/debug=\\"$HOME/.local/share/godot/export_templates/${GODOT_VERSION}.stable/android_debug.apk\\"|" grand-world/export_presets.cfg
-          sed -i "s|custom_template/release=\\"\\"|custom_template/release=\\"$HOME/.local/share/godot/export_templates/${GODOT_VERSION}.stable/android_release.apk\\"|" grand-world/export_presets.cfg
+          sed -i "s|custom_template/debug=\"\"|custom_template/debug=\"$HOME/.local/share/godot/export_templates/${GODOT_VERSION}.stable/android_debug.apk\"|" grand-world/export_presets.cfg
+          sed -i "s|custom_template/release=\"\"|custom_template/release=\"$HOME/.local/share/godot/export_templates/${GODOT_VERSION}.stable/android_release.apk\"|" grand-world/export_presets.cfg
           godot --version
 
       - name: Configure Android SDK and debug signing
@@ -80,11 +80,7 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p "$HOME/.config/godot" "$HOME/.android"
-          keytool -genkeypair -v \\
-            -keystore "$HOME/.android/debug.keystore" \\
-            -storepass android -alias androiddebugkey -keypass android \\
-            -dname "CN=Android Debug,O=Android,C=US" \\
-            -keyalg RSA -keysize 2048 -validity 10000
+          keytool -genkeypair -v -keystore "$HOME/.android/debug.keystore" -storepass android -alias androiddebugkey -keypass android -dname "CN=Android Debug,O=Android,C=US" -keyalg RSA -keysize 2048 -validity 10000
           cat > "$HOME/.config/godot/editor_settings-4.tres" <<EOF_SETTINGS
           [gd_resource type="EditorSettings" format=3]
 
