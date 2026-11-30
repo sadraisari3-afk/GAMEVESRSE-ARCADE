@@ -3,3 +3,4 @@ Run requested build: 2026-11-30
 Retry after SDK setup fix.
 Verbose export diagnostics.
 Install NDK and CMake.
+ETC2 ASTC enabled.
