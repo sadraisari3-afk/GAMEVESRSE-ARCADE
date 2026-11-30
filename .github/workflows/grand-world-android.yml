@@ -43,6 +43,8 @@ jobs:
       - name: Set up Android SDK
         if: steps.project_check.outputs.ready == 'true'
         uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools
 
       - name: Install Android SDK packages
         if: steps.project_check.outputs.ready == 'true'
