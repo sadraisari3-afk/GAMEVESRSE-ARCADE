@@ -34,6 +34,9 @@ jobs:
           echo "Project files restored:"
           find grand-world -maxdepth 2 -type f -printf '%P (%s bytes)\n' | sort
 
+      - name: Apply Android touch controls
+        run: python3 android-touch-controls.py grand-world
+
       - name: Configure Android-compatible renderer and export preset
         shell: bash
         run: |
