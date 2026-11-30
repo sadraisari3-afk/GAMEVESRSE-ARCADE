@@ -67,6 +67,8 @@ jobs:
           mkdir -p /tmp/godot-templates
           unzip -q "Godot_v${GODOT_VERSION}-stable_export_templates.tpz" -d /tmp/godot-templates
           cp -R /tmp/godot-templates/templates/. "$HOME/.local/share/godot/export_templates/${GODOT_VERSION}.stable/"
+          sed -i "s|custom_template/debug=\"\"|custom_template/debug=\"$HOME/.local/share/godot/export_templates/${GODOT_VERSION}.stable/android_debug.apk\"|" grand-world/export_presets.cfg
+          sed -i "s|custom_template/release=\"\"|custom_template/release=\"$HOME/.local/share/godot/export_templates/${GODOT_VERSION}.stable/android_release.apk\"|" grand-world/export_presets.cfg
           godot --version
 
       - name: Configure Android SDK and debug signing
