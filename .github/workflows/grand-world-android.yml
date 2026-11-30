@@ -50,7 +50,6 @@ jobs:
         if: steps.project_check.outputs.ready == 'true'
         shell: bash
         run: |
-          yes | sdkmanager --licenses >/dev/null
           sdkmanager "platform-tools" "platforms;android-34" "build-tools;34.0.0"
 
       - name: Download Godot 4.3 and Android export templates
