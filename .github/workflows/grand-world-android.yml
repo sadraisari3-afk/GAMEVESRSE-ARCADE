@@ -101,7 +101,7 @@ jobs:
         if: steps.project_check.outputs.ready == 'true'
         run: |
           mkdir -p grand-world/build/android
-          godot --headless --path grand-world --export-debug "Android" grand-world/build/android/GrandWorld-debug.apk
+          godot --headless --path grand-world --export-debug "Android" "$GITHUB_WORKSPACE/grand-world/build/android/GrandWorld-debug.apk"
 
       - name: Upload APK artifact
         if: steps.project_check.outputs.ready == 'true'
