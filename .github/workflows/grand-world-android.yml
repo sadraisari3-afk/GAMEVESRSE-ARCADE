@@ -135,7 +135,7 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p grand-world/build/android
-          godot --headless --path grand-world --export-debug "Android" "$GITHUB_WORKSPACE/grand-world/build/android/GrandWorld-debug.apk"
+          godot --headless --verbose --path grand-world --export-debug "Android" "$GITHUB_WORKSPACE/grand-world/build/android/GrandWorld-debug.apk" 2>&1 | tee /tmp/godot-android-export.log
           test -s grand-world/build/android/GrandWorld-debug.apk
           ls -lh grand-world/build/android/GrandWorld-debug.apk
 
