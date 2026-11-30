@@ -5,6 +5,7 @@ on:
   push:
     paths:
       - ".trigger/BUILD_ANDROID"
+      - ".github/workflows/grand-world-android.yml"
 
 permissions:
   contents: read
@@ -12,184 +13,66 @@ permissions:
 jobs:
   build-android:
     runs-on: ubuntu-22.04
-    timeout-minutes: 45
+    timeout-minutes: 60
     steps:
-      - name: Check out repository
+      - name: Checkout existing repository
         uses: actions/checkout@v4
 
-      - name: Restore the uploaded Godot project
+      - name: Restore uploaded GRAND WORLD project archive
         shell: bash
         run: |
           set -euo pipefail
-          cat .payload/part-* > /tmp/grand-world-source.b64
-          base64 --decode /tmp/grand-world-source.b64 > /tmp/grand-world-source.tar.gz
+          cat .payload/part-* > /tmp/grand-world.tar.gz.b64
+          base64 --decode /tmp/grand-world.tar.gz.b64 > /tmp/grand-world.tar.gz
+          gzip -t /tmp/grand-world.tar.gz
           mkdir -p grand-world
-          tar -xzf /tmp/grand-world-source.tar.gz -C grand-world
+          tar -xzf /tmp/grand-world.tar.gz -C grand-world --strip-components=1
           test -f grand-world/project.godot
           test -f grand-world/Main.gd
           test -f grand-world/Player.gd
-          test -f grand-world/export_presets.cfg
-          echo "Restored GRAND WORLD project files:"
+          test -f grand-world/main.tscn
+          echo "Project files restored:"
           find grand-world -maxdepth 2 -type f -printf '%P (%s bytes)\n' | sort
 
-      - name: Check Android export preset
+      - name: Configure Android-compatible renderer and export preset
         shell: bash
         run: |
           set -euo pipefail
-          grep -q 'name="Android"' grand-world/export_presets.cfg
-          grep -q 'renderer/rendering_method="mobile"' grand-world/project.godot
-
-      - name: Enable ETC2/ASTC compression for Android headless export
-        shell: bash
-        run: |
-          set -euo pipefail
-          if grep -q '^textures/vram_compression/import_etc2_astc=' grand-world/project.godot; then
-            sed -i 's/^textures\/vram_compression\/import_etc2_astc=.*/textures\/vram_compression\/import_etc2_astc=true/' grand-world/project.godot
-          else
-            sed -i '/^\[rendering\]$/a textures/vram_compression/import_etc2_astc=true' grand-world/project.godot
+          sed -i 's/renderer\/rendering_method="forward_plus"/renderer\/rendering_method="gl_compatibility"/' grand-world/project.godot
+          if ! grep -q '^renderer/rendering_method=' grand-world/project.godot; then
+            printf '\n[rendering]\nrenderer/rendering_method="gl_compatibility"\n' >> grand-world/project.godot
           fi
-          grep -q '^textures/vram_compression/import_etc2_astc=true        uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: "17"
+          cat > grand-world/export_presets.cfg <<'EOF'
+          [preset.0]
+          name="Android"
+          platform="Android"
+          runnable=true
+          dedicated_server=false
+          custom_features=""
+          export_filter="all_resources"
+          include_filter=""
+          exclude_filter=""
+          export_path="build/android/GrandWorld-debug.apk"
+          encryption_include_filters=""
+          encryption_exclude_filters=""
+          encrypt_pck=false
+          encrypt_directory=false
 
-      - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
-        with:
-          packages: platform-tools
-
-      - name: Install Android SDK packages
-        shell: bash
-        run: |
-          set -euo pipefail
-          yes | sdkmanager --licenses >/dev/null || true
-          sdkmanager "platform-tools" "platforms;android-34" "build-tools;34.0.0"
-
-      - name: Download Godot 4.3 and Android export templates
-        shell: bash
-        run: |
-          set -euo pipefail
-          GODOT_VERSION="4.3"
-          GODOT_RELEASE="4.3-stable"
-          wget -q "https://github.com/godotengine/godot-builds/releases/download/${GODOT_RELEASE}/Godot_v${GODOT_VERSION}-stable_linux.x86_64.zip"
-          unzip -q "Godot_v${GODOT_VERSION}-stable_linux.x86_64.zip"
-          sudo install -m 0755 "Godot_v${GODOT_VERSION}-stable_linux.x86_64" /usr/local/bin/godot
-          wget -q "https://github.com/godotengine/godot-builds/releases/download/${GODOT_RELEASE}/Godot_v${GODOT_VERSION}-stable_export_templates.tpz"
-          mkdir -p "$HOME/.local/share/godot/export_templates/${GODOT_VERSION}.stable"
-          mkdir -p /tmp/godot-templates
-          unzip -q "Godot_v${GODOT_VERSION}-stable_export_templates.tpz" -d /tmp/godot-templates
-          cp -R /tmp/godot-templates/templates/. "$HOME/.local/share/godot/export_templates/${GODOT_VERSION}.stable/"
-          sed -i "s|custom_template/debug=\"\"|custom_template/debug=\"$HOME/.local/share/godot/export_templates/${GODOT_VERSION}.stable/android_debug.apk\"|" grand-world/export_presets.cfg
-          sed -i "s|custom_template/release=\"\"|custom_template/release=\"$HOME/.local/share/godot/export_templates/${GODOT_VERSION}.stable/android_release.apk\"|" grand-world/export_presets.cfg
-          godot --version
-
-      - name: Configure Android SDK and debug signing
-        shell: bash
-        run: |
-          set -euo pipefail
-          mkdir -p "$HOME/.config/godot" "$HOME/.android"
-          keytool -genkeypair -v -keystore "$HOME/.android/debug.keystore" -storepass android -alias androiddebugkey -keypass android -dname "CN=Android Debug,O=Android,C=US" -keyalg RSA -keysize 2048 -validity 10000
-          cat > "$HOME/.config/godot/editor_settings-4.tres" <<EOF_SETTINGS
-          [gd_resource type="EditorSettings" format=3]
-
-          [resource]
-          export/android/android_sdk_path = "$ANDROID_HOME"
-          export/android/java_sdk_path = "$JAVA_HOME"
-          export/android/debug_keystore = "$HOME/.android/debug.keystore"
-          export/android/debug_keystore_user = "androiddebugkey"
-          export/android/debug_keystore_pass = "android"
-          EOF_SETTINGS
-
-      - name: Import project resources and validate scripts
-        run: godot --headless --editor --path grand-world --quit
-
-      - name: Export debug APK
-        shell: bash
-        run: |
-          set -euo pipefail
-          mkdir -p grand-world/build/android
-          godot --headless --path grand-world --export-debug "Android" "$GITHUB_WORKSPACE/grand-world/build/android/GrandWorld-debug.apk"
-          test -s grand-world/build/android/GrandWorld-debug.apk
-          ls -lh grand-world/build/android/GrandWorld-debug.apk
-
-      - name: Upload APK artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: GRAND-WORLD-Android-APK
-          path: grand-world/build/android/GrandWorld-debug.apk
-          if-no-files-found: error
-          retention-days: 7 grand-world/project.godot
-          grep -A8 '^\[rendering\]        uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: "17"
-
-      - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
-        with:
-          packages: platform-tools
-
-      - name: Install Android SDK packages
-        shell: bash
-        run: |
-          set -euo pipefail
-          yes | sdkmanager --licenses >/dev/null || true
-          sdkmanager "platform-tools" "platforms;android-34" "build-tools;34.0.0"
-
-      - name: Download Godot 4.3 and Android export templates
-        shell: bash
-        run: |
-          set -euo pipefail
-          GODOT_VERSION="4.3"
-          GODOT_RELEASE="4.3-stable"
-          wget -q "https://github.com/godotengine/godot-builds/releases/download/${GODOT_RELEASE}/Godot_v${GODOT_VERSION}-stable_linux.x86_64.zip"
-          unzip -q "Godot_v${GODOT_VERSION}-stable_linux.x86_64.zip"
-          sudo install -m 0755 "Godot_v${GODOT_VERSION}-stable_linux.x86_64" /usr/local/bin/godot
-          wget -q "https://github.com/godotengine/godot-builds/releases/download/${GODOT_RELEASE}/Godot_v${GODOT_VERSION}-stable_export_templates.tpz"
-          mkdir -p "$HOME/.local/share/godot/export_templates/${GODOT_VERSION}.stable"
-          mkdir -p /tmp/godot-templates
-          unzip -q "Godot_v${GODOT_VERSION}-stable_export_templates.tpz" -d /tmp/godot-templates
-          cp -R /tmp/godot-templates/templates/. "$HOME/.local/share/godot/export_templates/${GODOT_VERSION}.stable/"
-          sed -i "s|custom_template/debug=\"\"|custom_template/debug=\"$HOME/.local/share/godot/export_templates/${GODOT_VERSION}.stable/android_debug.apk\"|" grand-world/export_presets.cfg
-          sed -i "s|custom_template/release=\"\"|custom_template/release=\"$HOME/.local/share/godot/export_templates/${GODOT_VERSION}.stable/android_release.apk\"|" grand-world/export_presets.cfg
-          godot --version
-
-      - name: Configure Android SDK and debug signing
-        shell: bash
-        run: |
-          set -euo pipefail
-          mkdir -p "$HOME/.config/godot" "$HOME/.android"
-          keytool -genkeypair -v -keystore "$HOME/.android/debug.keystore" -storepass android -alias androiddebugkey -keypass android -dname "CN=Android Debug,O=Android,C=US" -keyalg RSA -keysize 2048 -validity 10000
-          cat > "$HOME/.config/godot/editor_settings-4.tres" <<EOF_SETTINGS
-          [gd_resource type="EditorSettings" format=3]
-
-          [resource]
-          export/android/android_sdk_path = "$ANDROID_HOME"
-          export/android/java_sdk_path = "$JAVA_HOME"
-          export/android/debug_keystore = "$HOME/.android/debug.keystore"
-          export/android/debug_keystore_user = "androiddebugkey"
-          export/android/debug_keystore_pass = "android"
-          EOF_SETTINGS
-
-      - name: Import project resources and validate scripts
-        run: godot --headless --editor --path grand-world --quit
-
-      - name: Export debug APK
-        shell: bash
-        run: |
-          set -euo pipefail
-          mkdir -p grand-world/build/android
-          godot --headless --path grand-world --export-debug "Android" "$GITHUB_WORKSPACE/grand-world/build/android/GrandWorld-debug.apk"
-          test -s grand-world/build/android/GrandWorld-debug.apk
-          ls -lh grand-world/build/android/GrandWorld-debug.apk
-
-      - name: Upload APK artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: GRAND-WORLD-Android-APK
-          path: grand-world/build/android/GrandWorld-debug.apk
-          if-no-files-found: error
-          retention-days: 7 grand-world/project.godot
+          [preset.0.options]
+          custom_template/debug=""
+          custom_template/release=""
+          gradle_build/use_gradle_build=false
+          architectures/armeabi-v7a=false
+          architectures/arm64-v8a=true
+          architectures/x86=false
+          architectures/x86_64=false
+          version/code=1
+          version/name="1.0"
+          package/unique_name="com.sadra.grandworld"
+          package/name="GRAND WORLD"
+          package/signed=true
+          screen/immersive_mode=true
+          EOF
 
       - name: Set up Java 17
         uses: actions/setup-java@v4
@@ -199,8 +82,6 @@ jobs:
 
       - name: Set up Android SDK
         uses: android-actions/setup-android@v3
-        with:
-          packages: platform-tools
 
       - name: Install Android SDK packages
         shell: bash
@@ -209,22 +90,21 @@ jobs:
           yes | sdkmanager --licenses >/dev/null || true
           sdkmanager "platform-tools" "platforms;android-34" "build-tools;34.0.0"
 
-      - name: Download Godot 4.3 and Android export templates
+      - name: Install Godot 4.3 and Android export templates
         shell: bash
         run: |
           set -euo pipefail
-          GODOT_VERSION="4.3"
-          GODOT_RELEASE="4.3-stable"
-          wget -q "https://github.com/godotengine/godot-builds/releases/download/${GODOT_RELEASE}/Godot_v${GODOT_VERSION}-stable_linux.x86_64.zip"
-          unzip -q "Godot_v${GODOT_VERSION}-stable_linux.x86_64.zip"
-          sudo install -m 0755 "Godot_v${GODOT_VERSION}-stable_linux.x86_64" /usr/local/bin/godot
-          wget -q "https://github.com/godotengine/godot-builds/releases/download/${GODOT_RELEASE}/Godot_v${GODOT_VERSION}-stable_export_templates.tpz"
-          mkdir -p "$HOME/.local/share/godot/export_templates/${GODOT_VERSION}.stable"
-          mkdir -p /tmp/godot-templates
-          unzip -q "Godot_v${GODOT_VERSION}-stable_export_templates.tpz" -d /tmp/godot-templates
-          cp -R /tmp/godot-templates/templates/. "$HOME/.local/share/godot/export_templates/${GODOT_VERSION}.stable/"
-          sed -i "s|custom_template/debug=\"\"|custom_template/debug=\"$HOME/.local/share/godot/export_templates/${GODOT_VERSION}.stable/android_debug.apk\"|" grand-world/export_presets.cfg
-          sed -i "s|custom_template/release=\"\"|custom_template/release=\"$HOME/.local/share/godot/export_templates/${GODOT_VERSION}.stable/android_release.apk\"|" grand-world/export_presets.cfg
+          VERSION="4.3"
+          RELEASE="4.3-stable"
+          wget -q "https://github.com/godotengine/godot-builds/releases/download/${RELEASE}/Godot_v${VERSION}-stable_linux.x86_64.zip"
+          unzip -q "Godot_v${VERSION}-stable_linux.x86_64.zip"
+          sudo install -m 0755 "Godot_v${VERSION}-stable_linux.x86_64" /usr/local/bin/godot
+          wget -q "https://github.com/godotengine/godot-builds/releases/download/${RELEASE}/Godot_v${VERSION}-stable_export_templates.tpz"
+          mkdir -p /tmp/godot-templates "$HOME/.local/share/godot/export_templates/${VERSION}.stable"
+          unzip -q "Godot_v${VERSION}-stable_export_templates.tpz" -d /tmp/godot-templates
+          cp -R /tmp/godot-templates/templates/. "$HOME/.local/share/godot/export_templates/${VERSION}.stable/"
+          sed -i "s|custom_template/debug=\"\"|custom_template/debug=\"$HOME/.local/share/godot/export_templates/${VERSION}.stable/android_debug.apk\"|" grand-world/export_presets.cfg
+          sed -i "s|custom_template/release=\"\"|custom_template/release=\"$HOME/.local/share/godot/export_templates/${VERSION}.stable/android_release.apk\"|" grand-world/export_presets.cfg
           godot --version
 
       - name: Configure Android SDK and debug signing
@@ -244,10 +124,10 @@ jobs:
           export/android/debug_keystore_pass = "android"
           EOF_SETTINGS
 
-      - name: Import project resources and validate scripts
+      - name: Import project and validate scripts
         run: godot --headless --editor --path grand-world --quit
 
-      - name: Export debug APK
+      - name: Export Android APK
         shell: bash
         run: |
           set -euo pipefail
