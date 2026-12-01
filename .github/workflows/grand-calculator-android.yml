@@ -1,4 +1,4 @@
-name: GRAND CALCULATOR Android APK
+name: GRAND CALCULATOR - Native Android APK
 
 on:
   workflow_dispatch:
@@ -11,11 +11,11 @@ permissions:
   contents: read
 
 jobs:
-  build-android:
+  build:
     runs-on: ubuntu-22.04
-    timeout-minutes: 60
+    timeout-minutes: 30
     steps:
-      - name: Checkout existing repository
+      - name: Checkout repository
         uses: actions/checkout@v4
 
       - name: Set up Java 17
@@ -27,66 +27,22 @@ jobs:
       - name: Set up Android SDK
         uses: android-actions/setup-android@v3
         with:
-          packages: "platform-tools"
+          packages: "platform-tools platforms;android-35 build-tools;35.0.0"
           cmdline-tools-version: "latest"
 
-      - name: Install Android SDK packages
-        shell: bash
-        run: |
-          set -euo pipefail
-          yes | sdkmanager --licenses >/dev/null || true
-          sdkmanager "platform-tools" "platforms;android-34" "build-tools;34.0.0" "cmdline-tools;latest" "cmake;3.10.2.4988404" "ndk;23.2.8568313"
+      - name: Set up Gradle 8.7
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.7"
 
-      - name: Install Godot 4.3 and Android export templates
-        shell: bash
-        run: |
-          set -euo pipefail
-          VERSION="4.3"
-          RELEASE="4.3-stable"
-          wget -q "https://github.com/godotengine/godot-builds/releases/download/${RELEASE}/Godot_v${VERSION}-stable_linux.x86_64.zip"
-          unzip -q "Godot_v${VERSION}-stable_linux.x86_64.zip"
-          sudo install -m 0755 "Godot_v${VERSION}-stable_linux.x86_64" /usr/local/bin/godot
-          wget -q "https://github.com/godotengine/godot-builds/releases/download/${RELEASE}/Godot_v${VERSION}-stable_export_templates.tpz"
-          mkdir -p /tmp/godot-templates "$HOME/.local/share/godot/export_templates/${VERSION}.stable"
-          unzip -q "Godot_v${VERSION}-stable_export_templates.tpz" -d /tmp/godot-templates
-          cp -R /tmp/godot-templates/templates/. "$HOME/.local/share/godot/export_templates/${VERSION}.stable/"
-          sed -i "s|custom_template/debug=\"\"|custom_template/debug=\"$HOME/.local/share/godot/export_templates/${VERSION}.stable/android_debug.apk\"|" grand-calculator/export_presets.cfg
-          sed -i "s|custom_template/release=\"\"|custom_template/release=\"$HOME/.local/share/godot/export_templates/${VERSION}.stable/android_release.apk\"|" grand-calculator/export_presets.cfg
-          godot --version
+      - name: Build native Android APK
+        working-directory: grand-calculator
+        run: gradle --no-daemon --stacktrace :app:assembleDebug
 
-      - name: Configure Android SDK and debug signing
-        shell: bash
-        run: |
-          set -euo pipefail
-          mkdir -p "$HOME/.config/godot" "$HOME/.android"
-          keytool -genkeypair -v -keystore "$HOME/.android/debug.keystore" -storepass android -alias androiddebugkey -keypass android -dname "CN=Android Debug,O=Android,C=US" -keyalg RSA -keysize 2048 -validity 10000
-          cat > "$HOME/.config/godot/editor_settings-4.tres" <<EOF_SETTINGS
-          [gd_resource type="EditorSettings" format=3]
-
-          [resource]
-          export/android/android_sdk_path = "$ANDROID_HOME"
-          export/android/java_sdk_path = "$JAVA_HOME"
-          export/android/debug_keystore = "$HOME/.android/debug.keystore"
-          export/android/debug_keystore_user = "androiddebugkey"
-          export/android/debug_keystore_pass = "android"
-          EOF_SETTINGS
-
-      - name: Import and validate project
-        run: godot --headless --editor --path grand-calculator --quit
-
-      - name: Export Android APK
-        shell: bash
-        run: |
-          set -euo pipefail
-          mkdir -p grand-calculator/build/android
-          godot --headless --verbose --path grand-calculator --export-debug "Android" "$GITHUB_WORKSPACE/grand-calculator/build/android/GrandCalculator-debug.apk" 2>&1 | tee /tmp/grand-calculator-export.log
-          test -s grand-calculator/build/android/GrandCalculator-debug.apk
-          ls -lh grand-calculator/build/android/GrandCalculator-debug.apk
-
-      - name: Upload APK artifact
+      - name: Upload GRAND CALCULATOR APK
         uses: actions/upload-artifact@v4
         with:
-          name: GRAND-CALCULATOR-Android-APK
-          path: grand-calculator/build/android/GrandCalculator-debug.apk
+          name: GRAND-CALCULATOR-NATIVE-APK
+          path: grand-calculator/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
-          retention-days: 7
+          retention-days: 14
