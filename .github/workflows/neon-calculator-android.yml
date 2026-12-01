@@ -22,9 +22,17 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          cat .calc-payload/part-* > /tmp/nova-calc.zip
+          cat \
+            .calc-payload/part-000 \
+            .calc-payload/part-001 \
+            .calc-payload/part-002 \
+            .calc-payload/part-003 \
+            .calc-payload/fix-004-0 \
+            .calc-payload/fix-004-1 \
+            .calc-payload/fix-004-2 \
+            .calc-payload/fix-004-3 \
+            .calc-payload/part-005 > /tmp/nova-calc.zip
           unzip -tq /tmp/nova-calc.zip
-          mkdir -p neon-calculator
           unzip -q /tmp/nova-calc.zip -d .
           test -f neon-calculator/settings.gradle
           test -f neon-calculator/app/src/main/java/com/sadra/neoncalc/MainActivity.java
