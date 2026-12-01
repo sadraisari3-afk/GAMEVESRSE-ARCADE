@@ -96,7 +96,7 @@ func _build_ui() -> void:
 	display_top.add_child(spacer)
 
 	var clear_hint := Label.new()
-	clear_hint.text = "DEG  •  READY"
+	clear_hint.text = "RAD  •  READY"
 	clear_hint.add_theme_font_size_override("font_size", 10)
 	clear_hint.add_theme_color_override("font_color", PURPLE)
 	display_top.add_child(clear_hint)
@@ -256,7 +256,7 @@ func _calculate() -> void:
 	history.push_front(expression_text + " = " + answer)
 	if history.size() > 3:
 		history.resize(3)
-	history_label.text = "   •   ".join(history)
+	history_label.text = "   •   ".join(PackedStringArray(history))
 
 	var completed := expression_text
 	expression_text = answer
