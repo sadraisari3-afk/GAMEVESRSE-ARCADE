@@ -1,13 +1,20 @@
 # GRAND CALCULATOR
 
-A neon-styled scientific calculator for Android, built with Godot 4.3.
+A native Android scientific calculator built with Kotlin and Jetpack Compose.
 
-Features:
-- Animated expression and result typing
+## Highlights
+- Portrait-first, touch-friendly Android interface
+- Polished dark and light themes
+- Live expression preview and animated result changes
 - Scientific functions: sin, cos, tan, square root, log and ln
-- Parentheses, powers, percentage, PI and previous answer
-- Recent calculation history
-- Responsive touch-friendly keypad
-- Neon blue/purple theme switch
+- Parentheses, powers, percentage, pi and previous answer
+- DEG/RAD angle mode
+- Recent calculations history
+- Runs as a regular Android app; no game engine required
 
-The Android APK is built by the GitHub Actions workflow in .github/workflows/grand-calculator-android.yml.
+## Build
+The native Android project is in this folder. GitHub Actions builds a debug APK with the workflow:
+
+`.github/workflows/grand-calculator-android.yml`
+
+Legacy Godot project files are retained in the repository but are not used by the native Android build.
