@@ -18,12 +18,16 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Restore Godot project source
+      - name: Restore and verify Godot source archive
         shell: bash
         run: |
           set -euo pipefail
           mkdir -p echoes-of-tomorrow/game
-          base64 --decode echoes-of-tomorrow/source.tar.gz.b64 | tar -xz -C echoes-of-tomorrow/game
+          cat echoes-of-tomorrow/source.parts/part-* > /tmp/echoes-source.tar.gz.b64
+          echo "4e36fb94f38740cb4657253ccb2bd198bdd9e08c7c1583591a8b124ea0369d73  /tmp/echoes-source.tar.gz" > /tmp/echoes-source.sha256
+          base64 --decode /tmp/echoes-source.tar.gz.b64 > /tmp/echoes-source.tar.gz
+          sha256sum --check /tmp/echoes-source.sha256
+          tar -xzf /tmp/echoes-source.tar.gz -C echoes-of-tomorrow/game
           test -s echoes-of-tomorrow/game/project.godot
           test -s echoes-of-tomorrow/game/Main.gd
           test -s echoes-of-tomorrow/game/Player.gd
