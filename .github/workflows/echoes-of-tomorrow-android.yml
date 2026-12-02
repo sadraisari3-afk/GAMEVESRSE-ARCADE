@@ -1,0 +1,122 @@
+name: ECHOES OF TOMORROW Android APK
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "echoes-of-tomorrow/**"
+      - ".github/workflows/echoes-of-tomorrow-android.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  build-android:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 60
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Restore Godot project source
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p echoes-of-tomorrow/game
+          base64 --decode echoes-of-tomorrow/source.tar.gz.b64 | tar -xz -C echoes-of-tomorrow/game
+          test -s echoes-of-tomorrow/game/project.godot
+          test -s echoes-of-tomorrow/game/Main.gd
+          test -s echoes-of-tomorrow/game/Player.gd
+          echo "Restored project files:"
+          find echoes-of-tomorrow/game -maxdepth 2 -type f -printf '%P (%s bytes)\n' | sort
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          packages: "platform-tools"
+          cmdline-tools-version: "latest"
+
+      - name: Install Android SDK packages
+        shell: bash
+        run: |
+          set -euo pipefail
+          yes | sdkmanager --licenses >/dev/null || true
+          sdkmanager "platform-tools" "platforms;android-34" "build-tools;34.0.0" "cmdline-tools;latest" "cmake;3.10.2.4988404" "ndk;23.2.8568313"
+
+      - name: Install Godot 4.3 and Android export templates
+        shell: bash
+        run: |
+          set -euo pipefail
+          wget -q "https://github.com/godotengine/godot-builds/releases/download/4.3-stable/Godot_v4.3-stable_linux.x86_64.zip"
+          unzip -q "Godot_v4.3-stable_linux.x86_64.zip"
+          sudo install -m 0755 "Godot_v4.3-stable_linux.x86_64" /usr/local/bin/godot
+          wget -q "https://github.com/godotengine/godot-builds/releases/download/4.3-stable/Godot_v4.3-stable_export_templates.tpz"
+          mkdir -p /tmp/godot-templates "$HOME/.local/share/godot/export_templates/4.3.stable"
+          unzip -q "Godot_v4.3-stable_export_templates.tpz" -d /tmp/godot-templates
+          cp -R /tmp/godot-templates/templates/. "$HOME/.local/share/godot/export_templates/4.3.stable/"
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          preset = Path("echoes-of-tomorrow/game/export_presets.cfg")
+          text = preset.read_text()
+          template_dir = Path.home() / ".local/share/godot/export_templates/4.3.stable"
+          replacements = {
+              "custom_template/debug": str(template_dir / "android_debug.apk"),
+              "custom_template/release": str(template_dir / "android_release.apk"),
+          }
+          for key, value in replacements.items():
+              line = f'{key}="{value}"'
+              if re.search(r"(?m)^" + re.escape(key) + r"=", text):
+                  text = re.sub(r"(?m)^" + re.escape(key) + r"=.*$", lambda _: line, text)
+              else:
+                  text += "\n" + line + "\n"
+          preset.write_text(text)
+          PY
+          godot --version
+
+      - name: Configure Android SDK and debug signing
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$HOME/.config/godot" "$HOME/.android"
+          keytool -genkeypair -v -keystore "$HOME/.android/debug.keystore" -storepass android -alias androiddebugkey -keypass android -dname "CN=Android Debug,O=Android,C=US" -keyalg RSA -keysize 2048 -validity 10000 -noprompt
+          cat > "$HOME/.config/godot/editor_settings-4.tres" <<EOF_SETTINGS
+          [gd_resource type="EditorSettings" format=3]
+
+          [resource]
+          export/android/android_sdk_path = "$ANDROID_HOME"
+          export/android/java_sdk_path = "$JAVA_HOME"
+          export/android/debug_keystore = "$HOME/.android/debug.keystore"
+          export/android/debug_keystore_user = "androiddebugkey"
+          export/android/debug_keystore_pass = "android"
+          EOF_SETTINGS
+
+      - name: Import and validate project
+        shell: bash
+        run: |
+          set -o pipefail
+          godot --headless --editor --path echoes-of-tomorrow/game --quit 2>&1 | tee /tmp/echoes-godot-import.log
+
+      - name: Export ARM64 Android APK
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p echoes-of-tomorrow/build
+          godot --headless --verbose --path echoes-of-tomorrow/game --export-debug "Android" "$GITHUB_WORKSPACE/echoes-of-tomorrow/build/EchoesOfTomorrow-debug.apk" 2>&1 | tee /tmp/echoes-godot-export.log
+          test -s echoes-of-tomorrow/build/EchoesOfTomorrow-debug.apk
+          "$ANDROID_HOME/build-tools/34.0.0/aapt" dump badging echoes-of-tomorrow/build/EchoesOfTomorrow-debug.apk | head -8
+          ls -lh echoes-of-tomorrow/build/EchoesOfTomorrow-debug.apk
+
+      - name: Upload installable APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: ECHOES-OF-TOMORROW-APK
+          path: echoes-of-tomorrow/build/EchoesOfTomorrow-debug.apk
+          if-no-files-found: error
+          retention-days: 14
