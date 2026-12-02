@@ -83,6 +83,26 @@ jobs:
               else:
                   text += "\n" + line + "\n"
           preset.write_text(text)
+
+          # Android requires ETC2/ASTC texture import, including in headless CI.
+          project = Path("echoes-of-tomorrow/game/project.godot")
+          project_text = project.read_text()
+          setting = "textures/vram_compression/import_etc2_astc="
+          project_lines = project_text.splitlines()
+          if any(line.startswith(setting) for line in project_lines):
+              project_lines = [
+                  setting + "true" if line.startswith(setting) else line
+                  for line in project_lines
+              ]
+              project_text = "\n".join(project_lines) + "\n"
+          else:
+              project_text = project_text.replace(
+                  "[rendering]\n",
+                  "[rendering]\ntextures/vram_compression/import_etc2_astc=true\n",
+                  1
+              )
+          project.write_text(project_text)
+          print("Enabled Android ETC2/ASTC texture compression.")
           PY
           godot --version
 
