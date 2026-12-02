@@ -1,0 +1,1 @@
+Build NEON SQUAD landscape mobile game from the Godot source generated in the Android workflow.
