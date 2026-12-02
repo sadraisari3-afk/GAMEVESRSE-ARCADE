@@ -4,3 +4,5 @@ Landscape Android arcade team shooter with two AI squadmates, touch movement and
 
 Build: `gradle --no-daemon assembleDebug`
 APK: `app/build/outputs/apk/debug/app-debug.apk`
+
+Build trigger revision: 2026-12-02 — playable endless squad mode.
