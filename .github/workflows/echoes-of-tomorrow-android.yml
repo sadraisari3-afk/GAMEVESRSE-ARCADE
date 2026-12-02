@@ -69,6 +69,8 @@ jobs:
           import re
           preset = Path("echoes-of-tomorrow/game/export_presets.cfg")
           text = preset.read_text()
+          # Orientation belongs in project.godot, not the Android export preset.
+          text = re.sub(r"(?m)^screen/orientation=.*(?:\\n|$)", "", text)
           template_dir = Path.home() / ".local/share/godot/export_templates/4.3.stable"
           replacements = {
               "custom_template/debug": str(template_dir / "android_debug.apk"),
