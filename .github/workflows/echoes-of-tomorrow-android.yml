@@ -34,6 +34,545 @@ jobs:
           echo "Restored project files:"
           find echoes-of-tomorrow/game -maxdepth 2 -type f -printf '%P (%s bytes)\n' | sort
 
+      - name: Create NEON SQUAD endless team arena game
+        shell: bash
+        run: |
+          set -euo pipefail
+          GAME="echoes-of-tomorrow/game"
+          cat > "$GAME/project.godot" <<'EOF_PROJECT'
+          config_version=5
+
+          [application]
+          config/name="NEON SQUAD"
+          run/main_scene="res://Main.tscn"
+          config/features=PackedStringArray("4.3", "GL Compatibility")
+
+          [display]
+          window/size/viewport_width=1280
+          window/size/viewport_height=720
+          window/size/window_width_override=1280
+          window/size/window_height_override=720
+          window/stretch/mode="canvas_items"
+
+          [display/window]
+          handheld/orientation=0
+
+          [rendering]
+          renderer/rendering_method="gl_compatibility"
+          renderer/rendering_method.mobile="gl_compatibility"
+          environment/defaults/default_clear_color=Color(0.008, 0.016, 0.04, 1)
+          EOF_PROJECT
+          cat > "$GAME/Main.tscn" <<'EOF_SCENE'
+          [gd_scene load_steps=2 format=3]
+
+          [ext_resource type="Script" path="res://Main.gd" id="1"]
+
+          [node name="Main" type="Node3D"]
+          script = ExtResource("1")
+          EOF_SCENE
+          cat > "$GAME/Main.gd" <<'EOF_SCRIPT'
+          extends Node3D
+
+          const PLAYER_SPEED := 8.0
+          const ARENA_LIMIT := 23.0
+          const MAX_ENEMIES := 20
+
+          var player: Node3D
+          var player_visual: Node3D
+          var camera_3d: Camera3D
+          var allies: Array = []
+          var enemies: Array = []
+          var bolts: Array = []
+          var health := 100.0
+          var kills := 0
+          var wave := 0
+          var wave_wait := 0.0
+          var fire_wait := 0.0
+          var damage_wait := 0.0
+          var fire_held := false
+          var move_touch := -1
+          var aim_touch := -1
+          var move_origin := Vector2.ZERO
+          var move_now := Vector2.ZERO
+          var move_axis := Vector2.ZERO
+          var aim_screen := Vector2.ZERO
+          var aim_direction := Vector3.FORWARD
+          var dash_wait := 0.0
+          var hud_title: Label
+          var hud_stats: Label
+          var hud_hint: Label
+          var health_bar: ProgressBar
+          var fire_button: Button
+          var dash_button: Button
+          var rng := RandomNumberGenerator.new()
+
+          func _ready() -> void:
+              rng.randomize()
+              _build_world()
+              _build_player()
+              _build_team()
+              _build_hud()
+              _start_next_wave()
+
+          func _process(delta: float) -> void:
+              fire_wait = maxf(0.0, fire_wait - delta)
+              damage_wait = maxf(0.0, damage_wait - delta)
+              dash_wait = maxf(0.0, dash_wait - delta)
+              _update_player(delta)
+              _update_allies(delta)
+              _update_enemies(delta)
+              _update_bolts(delta)
+              _update_camera()
+              if enemies.is_empty():
+                  wave_wait += delta
+                  if wave_wait >= 2.5:
+                      _start_next_wave()
+              if hud_stats:
+                  hud_stats.text = "WAVE %02d    ELIMS %04d    SQUAD %d/2" % [wave, kills, allies.size()]
+                  health_bar.value = health
+
+          func _input(event: InputEvent) -> void:
+              var view := get_viewport().get_visible_rect().size
+              if event is InputEventScreenTouch:
+                  if event.pressed:
+                      if event.position.x < view.x * 0.44 and event.position.y > view.y * 0.30:
+                          move_touch = event.index
+                          move_origin = event.position
+                          move_now = event.position
+                          _refresh_move_axis()
+                      elif event.position.x > view.x * 0.48:
+                          aim_touch = event.index
+                          aim_screen = event.position
+                          _aim_at(event.position)
+                  else:
+                      if event.index == move_touch:
+                          move_touch = -1
+                          move_axis = Vector2.ZERO
+                      if event.index == aim_touch:
+                          aim_touch = -1
+              elif event is InputEventScreenDrag:
+                  if event.index == move_touch:
+                      move_now = event.position
+                      _refresh_move_axis()
+                  elif event.index == aim_touch:
+                      aim_screen = event.position
+                      _aim_at(event.position)
+              elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
+                  fire_held = event.pressed
+                  if event.pressed:
+                      _aim_at(event.position)
+              elif event is InputEventMouseMotion:
+                  if Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):
+                      _aim_at(event.position)
+
+          func _refresh_move_axis() -> void:
+              var d := (move_now - move_origin) / 78.0
+              if d.length() > 1.0:
+                  d = d.normalized()
+              move_axis = d
+
+          func _aim_at(screen_pos: Vector2) -> void:
+              if not camera_3d:
+                  return
+              var ray_origin := camera_3d.project_ray_origin(screen_pos)
+              var ray_dir := camera_3d.project_ray_normal(screen_pos)
+              if absf(ray_dir.y) < 0.001:
+                  return
+              var distance := -ray_origin.y / ray_dir.y
+              if distance < 0.0:
+                  return
+              var point := ray_origin + ray_dir * distance
+              var flat := point - player.global_position
+              flat.y = 0.0
+              if flat.length() > 0.2:
+                  aim_direction = flat.normalized()
+
+          func _build_world() -> void:
+              var world_env := WorldEnvironment.new()
+              var env := Environment.new()
+              env.background_mode = Environment.BG_COLOR
+              env.background_color = Color(0.008, 0.016, 0.04)
+              env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+              env.ambient_light_color = Color(0.35, 0.48, 0.72)
+              env.ambient_light_energy = 0.8
+              world_env.environment = env
+              add_child(world_env)
+
+              var sun := DirectionalLight3D.new()
+              sun.rotation_degrees = Vector3(-58, -28, 0)
+              sun.light_energy = 1.35
+              sun.shadow_enabled = true
+              add_child(sun)
+
+              var floor := MeshInstance3D.new()
+              var floor_mesh := PlaneMesh.new()
+              floor_mesh.size = Vector2(54, 54)
+              floor.mesh = floor_mesh
+              floor.material_override = _material(Color(0.035, 0.075, 0.12), 0.85, 0.05)
+              floor.position.y = -0.08
+              add_child(floor)
+
+              for i in range(-24, 25, 3):
+                  _add_box(Vector3(float(i), 0.005, 0), Vector3(0.025, 0.01, 48), Color(0.05, 0.22, 0.3), self)
+                  _add_box(Vector3(0, 0.006, float(i)), Vector3(48, 0.01, 0.025), Color(0.05, 0.22, 0.3), self)
+
+              for side in [-1.0, 1.0]:
+                  _add_box(Vector3(side * 25.0, 0.9, 0), Vector3(0.7, 1.8, 52), Color(0.04, 0.19, 0.27), self)
+                  _add_box(Vector3(0, 0.9, side * 25.0), Vector3(52, 1.8, 0.7), Color(0.04, 0.19, 0.27), self)
+
+              var obstacle_positions := [
+                  Vector3(-8, 0, -6), Vector3(8, 0, -6),
+                  Vector3(-8, 0, 7), Vector3(8, 0, 7),
+                  Vector3(0, 0, -12), Vector3(0, 0, 12),
+                  Vector3(-15, 0, 1), Vector3(15, 0, -1)
+              ]
+              for p in obstacle_positions:
+                  _add_box(p + Vector3(0, 0.85, 0), Vector3(2.4, 1.7, 2.4), Color(0.07, 0.15, 0.22), self)
+                  _add_box(p + Vector3(0, 1.73, 0), Vector3(2.5, 0.08, 2.5), Color(0.0, 0.85, 1.0), self)
+
+              for i in range(4):
+                  var x := -18.0 + float(i) * 12.0
+                  _add_box(Vector3(x, 0.15, -21), Vector3(0.35, 0.3, 0.35), Color(0.0, 0.8, 1.0), self)
+                  _add_box(Vector3(x, 0.15, 21), Vector3(0.35, 0.3, 0.35), Color(1.0, 0.22, 0.28), self)
+
+          func _build_player() -> void:
+              player = Node3D.new()
+              player.position = Vector3(0, 0, 0)
+              add_child(player)
+              player_visual = _make_character(Color(0.05, 0.72, 1.0), false)
+              player.add_child(player_visual)
+
+              camera_3d = Camera3D.new()
+              camera_3d.current = true
+              camera_3d.fov = 53.0
+              add_child(camera_3d)
+              _update_camera()
+
+          func _build_team() -> void:
+              for i in range(2):
+                  var unit := Node3D.new()
+                  unit.position = player.position + Vector3(-2.2 if i == 0 else 2.2, 0, 2.0)
+                  add_child(unit)
+                  unit.add_child(_make_character(Color(0.15, 0.95, 0.8), false))
+                  allies.append({"node": unit, "cooldown": 0.4 + float(i) * 0.3, "side": -1.0 if i == 0 else 1.0})
+
+          func _make_character(color: Color, enemy: bool) -> Node3D:
+              var root := Node3D.new()
+              var body := MeshInstance3D.new()
+              var body_mesh := CylinderMesh.new()
+              body_mesh.top_radius = 0.38
+              body_mesh.bottom_radius = 0.5
+              body_mesh.height = 1.15
+              body.mesh = body_mesh
+              body.material_override = _material(color, 0.35, 0.15)
+              body.position.y = 0.62
+              root.add_child(body)
+
+              var head := MeshInstance3D.new()
+              var head_mesh := SphereMesh.new()
+              head_mesh.radius = 0.32
+              head_mesh.height = 0.64
+              head.mesh = head_mesh
+              head.material_override = _material(Color(0.55, 0.9, 1.0) if not enemy else Color(1.0, 0.64, 0.25), 0.2, 0.1)
+              head.position.y = 1.42
+              root.add_child(head)
+
+              var visor := MeshInstance3D.new()
+              var visor_mesh := BoxMesh.new()
+              visor_mesh.size = Vector3(0.42, 0.12, 0.16)
+              visor.mesh = visor_mesh
+              visor.material_override = _material(Color(0.0, 0.95, 1.0) if not enemy else Color(1.0, 0.16, 0.1), 0.15, 0.0)
+              visor.position = Vector3(0, 1.43, 0.27)
+              root.add_child(visor)
+              return root
+
+          func _material(color: Color, roughness: float, metallic: float) -> StandardMaterial3D:
+              var m := StandardMaterial3D.new()
+              m.albedo_color = color
+              m.roughness = roughness
+              m.metallic = metallic
+              m.emission_enabled = true
+              m.emission = color * 0.18
+              return m
+
+          func _add_box(pos: Vector3, size: Vector3, color: Color, parent: Node3D) -> void:
+              var n := MeshInstance3D.new()
+              var box := BoxMesh.new()
+              box.size = size
+              n.mesh = box
+              n.material_override = _material(color, 0.55, 0.15)
+              n.position = pos
+              parent.add_child(n)
+
+          func _build_hud() -> void:
+              var layer := CanvasLayer.new()
+              add_child(layer)
+
+              hud_title = Label.new()
+              hud_title.text = "NEON SQUAD"
+              hud_title.position = Vector2(24, 16)
+              hud_title.add_theme_font_size_override("font_size", 28)
+              hud_title.add_theme_color_override("font_color", Color(0.25, 0.92, 1.0))
+              layer.add_child(hud_title)
+
+              hud_stats = Label.new()
+              hud_stats.position = Vector2(24, 54)
+              hud_stats.add_theme_font_size_override("font_size", 20)
+              hud_stats.add_theme_color_override("font_color", Color(0.9, 0.97, 1.0))
+              layer.add_child(hud_stats)
+
+              health_bar = ProgressBar.new()
+              health_bar.position = Vector2(24, 88)
+              health_bar.size = Vector2(250, 18)
+              health_bar.max_value = 100
+              health_bar.value = 100
+              health_bar.show_percentage = false
+              layer.add_child(health_bar)
+
+              hud_hint = Label.new()
+              hud_hint.text = "LEFT: MOVE     RIGHT: AIM     PULSE: AUTO ENERGY"
+              hud_hint.anchor_left = 0.5
+              hud_hint.anchor_right = 0.5
+              hud_hint.anchor_top = 1
+              hud_hint.anchor_bottom = 1
+              hud_hint.offset_left = -230
+              hud_hint.offset_right = 230
+              hud_hint.offset_top = -36
+              hud_hint.offset_bottom = -8
+              hud_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+              hud_hint.add_theme_font_size_override("font_size", 14)
+              hud_hint.add_theme_color_override("font_color", Color(0.45, 0.7, 0.82))
+              layer.add_child(hud_hint)
+
+              var move_panel := Panel.new()
+              move_panel.position = Vector2(28, 420)
+              move_panel.size = Vector2(170, 125)
+              var panel_style := StyleBoxFlat.new()
+              panel_style.bg_color = Color(0.02, 0.12, 0.2, 0.42)
+              panel_style.border_color = Color(0.05, 0.7, 0.9, 0.65)
+              panel_style.set_border_width_all(2)
+              panel_style.set_corner_radius_all(18)
+              move_panel.add_theme_stylebox_override("panel", panel_style)
+              layer.add_child(move_panel)
+
+              var move_label := Label.new()
+              move_label.text = "MOVE"
+              move_label.position = Vector2(78, 462)
+              move_label.add_theme_font_size_override("font_size", 22)
+              move_label.add_theme_color_override("font_color", Color(0.5, 0.9, 1.0))
+              layer.add_child(move_label)
+
+              fire_button = Button.new()
+              fire_button.text = "PULSE\n∞"
+              fire_button.anchor_left = 1
+              fire_button.anchor_right = 1
+              fire_button.anchor_top = 1
+              fire_button.anchor_bottom = 1
+              fire_button.offset_left = -182
+              fire_button.offset_right = -24
+              fire_button.offset_top = -158
+              fire_button.offset_bottom = -22
+              fire_button.add_theme_font_size_override("font_size", 27)
+              var fire_style := StyleBoxFlat.new()
+              fire_style.bg_color = Color(0.0, 0.32, 0.46, 0.92)
+              fire_style.border_color = Color(0.0, 0.95, 1.0)
+              fire_style.set_border_width_all(3)
+              fire_style.set_corner_radius_all(28)
+              fire_button.add_theme_stylebox_override("normal", fire_style)
+              fire_button.add_theme_stylebox_override("hover", fire_style)
+              fire_button.add_theme_stylebox_override("pressed", fire_style)
+              fire_button.button_down.connect(func(): fire_held = true)
+              fire_button.button_up.connect(func(): fire_held = false)
+              layer.add_child(fire_button)
+
+              dash_button = Button.new()
+              dash_button.text = "DASH"
+              dash_button.anchor_left = 1
+              dash_button.anchor_right = 1
+              dash_button.anchor_top = 1
+              dash_button.anchor_bottom = 1
+              dash_button.offset_left = -330
+              dash_button.offset_right = -205
+              dash_button.offset_top = -120
+              dash_button.offset_bottom = -28
+              dash_button.add_theme_font_size_override("font_size", 20)
+              dash_button.pressed.connect(_dash)
+              layer.add_child(dash_button)
+
+          func _update_player(delta: float) -> void:
+              var axis := move_axis
+              if not OS.has_feature("android"):
+                  axis = Input.get_vector("ui_left", "ui_right", "ui_up", "ui_down")
+              var movement := Vector3(axis.x, 0, axis.y)
+              if Input.is_key_pressed(KEY_A):
+                  movement.x -= 1
+              if Input.is_key_pressed(KEY_D):
+                  movement.x += 1
+              if Input.is_key_pressed(KEY_W):
+                  movement.z -= 1
+              if Input.is_key_pressed(KEY_S):
+                  movement.z += 1
+              if movement.length() > 1.0:
+                  movement = movement.normalized()
+              var speed := PLAYER_SPEED * (1.8 if dash_wait > 0.0 else 1.0)
+              player.position += movement * speed * delta
+              player.position.x = clampf(player.position.x, -ARENA_LIMIT, ARENA_LIMIT)
+              player.position.z = clampf(player.position.z, -ARENA_LIMIT, ARENA_LIMIT)
+
+              var target_yaw := atan2(aim_direction.x, aim_direction.z)
+              player_visual.rotation.y = lerp_angle(player_visual.rotation.y, target_yaw, delta * 10.0)
+
+              if fire_held or Input.is_key_pressed(KEY_SPACE):
+                  if fire_wait <= 0.0:
+                      _spawn_bolt(player.global_position + Vector3(0, 0.85, 0) + aim_direction * 0.7, aim_direction, true, 24.0, 21.0)
+                      fire_wait = 0.19
+
+          func _update_allies(delta: float) -> void:
+              for i in range(allies.size()):
+                  var a: Dictionary = allies[i]
+                  var unit: Node3D = a["node"]
+                  var side: float = a["side"]
+                  var offset := Vector3(side * 2.3, 0, 2.0 if i == 0 else -2.0)
+                  var desired := player.position + offset
+                  unit.position = unit.position.lerp(desired, minf(1.0, delta * 3.2))
+                  var target := _nearest_enemy(unit.global_position)
+                  a["cooldown"] = float(a["cooldown"]) - delta
+                  if target != null and float(a["cooldown"]) <= 0.0:
+                      var dir: Vector3 = (target.global_position - unit.global_position).normalized()
+                      _spawn_bolt(unit.global_position + Vector3(0, 0.9, 0) + dir * 0.5, dir, true, 13.0, 17.0)
+                      a["cooldown"] = 0.72 + rng.randf() * 0.32
+                  allies[i] = a
+
+          func _update_enemies(delta: float) -> void:
+              for i in range(enemies.size() - 1, -1, -1):
+                  var e: Dictionary = enemies[i]
+                  var unit: Node3D = e["node"]
+                  var to_player: Vector3 = player.global_position - unit.global_position
+                  to_player.y = 0.0
+                  var distance := to_player.length()
+                  if distance > 2.0:
+                      unit.position += to_player.normalized() * float(e["speed"]) * delta
+                  unit.rotation.y = atan2(to_player.x, to_player.z)
+                  e["cooldown"] = float(e["cooldown"]) - delta
+                  if distance < 16.0 and float(e["cooldown"]) <= 0.0:
+                      var dir := (player.global_position + Vector3(0, 0.7, 0) - (unit.global_position + Vector3(0, 0.8, 0))).normalized()
+                      _spawn_bolt(unit.global_position + Vector3(0, 0.9, 0) + dir * 0.5, dir, false, 8.0, 11.0)
+                      e["cooldown"] = 1.8 + rng.randf() * 0.8
+                  enemies[i] = e
+
+          func _update_bolts(delta: float) -> void:
+              for i in range(bolts.size() - 1, -1, -1):
+                  var b: Dictionary = bolts[i]
+                  var node: Node3D = b["node"]
+                  node.position += b["velocity"] * delta
+                  b["life"] = float(b["life"]) - delta
+                  var hit := false
+                  if bool(b["friendly"]):
+                      for j in range(enemies.size() - 1, -1, -1):
+                          var e: Dictionary = enemies[j]
+                          var enemy_node: Node3D = e["node"]
+                          if node.global_position.distance_to(enemy_node.global_position + Vector3(0, 0.8, 0)) < 0.95:
+                              e["hp"] = float(e["hp"]) - float(b["damage"])
+                              if float(e["hp"]) <= 0.0:
+                                  enemy_node.queue_free()
+                                  enemies.remove_at(j)
+                                  kills += 1
+                              else:
+                                  enemies[j] = e
+                              hit = true
+                              break
+                  elif node.global_position.distance_to(player.global_position + Vector3(0, 0.8, 0)) < 0.95:
+                      if damage_wait <= 0.0:
+                          health -= float(b["damage"])
+                          damage_wait = 0.28
+                      hit = true
+
+                  if hit or float(b["life"]) <= 0.0 or absf(node.position.x) > 30 or absf(node.position.z) > 30:
+                      node.queue_free()
+                      bolts.remove_at(i)
+                  else:
+                      bolts[i] = b
+
+              if health <= 0.0:
+                  health = 100.0
+                  player.position = Vector3.ZERO
+                  damage_wait = 2.0
+                  hud_title.text = "SQUAD REDEPLOYED"
+
+          func _spawn_bolt(start: Vector3, direction: Vector3, friendly: bool, damage: float, speed: float) -> void:
+              var orb := MeshInstance3D.new()
+              var mesh := SphereMesh.new()
+              mesh.radius = 0.19 if friendly else 0.16
+              mesh.height = mesh.radius * 2.0
+              orb.mesh = mesh
+              var tint := Color(0.0, 0.92, 1.0) if friendly else Color(1.0, 0.2, 0.12)
+              orb.material_override = _material(tint, 0.15, 0.0)
+              orb.position = start
+              add_child(orb)
+              bolts.append({
+                  "node": orb,
+                  "velocity": direction.normalized() * speed,
+                  "friendly": friendly,
+                  "damage": damage,
+                  "life": 2.0
+              })
+
+          func _nearest_enemy(from: Vector3) -> Node3D:
+              var chosen: Node3D = null
+              var best := 19.0
+              for e in enemies:
+                  var n: Node3D = e["node"]
+                  var d := from.distance_to(n.global_position)
+                  if d < best:
+                      best = d
+                      chosen = n
+              return chosen
+
+          func _start_next_wave() -> void:
+              wave += 1
+              wave_wait = 0.0
+              var amount := mini(4 + wave * 2, MAX_ENEMIES)
+              for i in range(amount):
+                  var edge := rng.randi_range(0, 3)
+                  var pos := Vector3.ZERO
+                  if edge == 0:
+                      pos = Vector3(rng.randf_range(-20, 20), 0, -21)
+                  elif edge == 1:
+                      pos = Vector3(rng.randf_range(-20, 20), 0, 21)
+                  elif edge == 2:
+                      pos = Vector3(-21, 0, rng.randf_range(-20, 20))
+                  else:
+                      pos = Vector3(21, 0, rng.randf_range(-20, 20))
+                  var unit := Node3D.new()
+                  unit.position = pos
+                  unit.add_child(_make_character(Color(1.0, 0.16, 0.12), true))
+                  add_child(unit)
+                  enemies.append({
+                      "node": unit,
+                      "hp": 26.0 + float(wave) * 3.0,
+                      "speed": 2.4 + minf(float(wave) * 0.06, 1.8),
+                      "cooldown": 1.0 + rng.randf()
+                  })
+              hud_title.text = "NEON SQUAD  //  WAVE %02d" % wave
+
+          func _dash() -> void:
+              if dash_wait <= 0.0:
+                  dash_wait = 0.65
+                  var dir := Vector3(move_axis.x, 0, move_axis.y)
+                  if dir.length() < 0.15:
+                      dir = aim_direction
+                  player.position += dir.normalized() * 4.0
+                  player.position.x = clampf(player.position.x, -ARENA_LIMIT, ARENA_LIMIT)
+                  player.position.z = clampf(player.position.z, -ARENA_LIMIT, ARENA_LIMIT)
+
+          func _update_camera() -> void:
+              if not camera_3d or not player:
+                  return
+              var target := player.global_position
+              camera_3d.global_position = target + Vector3(0, 27, 18)
+              camera_3d.look_at(target, Vector3.UP)
+          EOF_SCRIPT
+          echo "NEON SQUAD game files created."
       - name: Set up Java 17
         uses: actions/setup-java@v4
         with:
