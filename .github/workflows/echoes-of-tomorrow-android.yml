@@ -135,9 +135,20 @@ jobs:
           set -euo pipefail
           mkdir -p echoes-of-tomorrow/build
           godot --headless --verbose --path echoes-of-tomorrow/game --export-debug "Android" "$GITHUB_WORKSPACE/echoes-of-tomorrow/build/EchoesOfTomorrow-debug.apk" 2>&1 | tee /tmp/echoes-godot-export.log
-          test -s echoes-of-tomorrow/build/EchoesOfTomorrow-debug.apk
-          "$ANDROID_HOME/build-tools/34.0.0/aapt" dump badging echoes-of-tomorrow/build/EchoesOfTomorrow-debug.apk | head -8
-          ls -lh echoes-of-tomorrow/build/EchoesOfTomorrow-debug.apk
+          APK="echoes-of-tomorrow/build/EchoesOfTomorrow-debug.apk"
+          test -s "$APK"
+          # Godot has already signed the APK. Verify signature and ZIP integrity.
+          "$ANDROID_HOME/build-tools/34.0.0/apksigner" verify --verbose "$APK"
+          unzip -t "$APK" >/dev/null
+          # Keep aapt's manifest inspection diagnostic non-fatal so a successfully
+          # exported and signed APK is still uploaded as a workflow artifact.
+          if ! "$ANDROID_HOME/build-tools/34.0.0/aapt" dump badging "$APK" > /tmp/echoes-apk-metadata.txt 2>&1; then
+            echo "::warning::aapt could not decode a manifest attribute; APK signature and archive integrity passed."
+            cat /tmp/echoes-apk-metadata.txt
+          else
+            head -8 /tmp/echoes-apk-metadata.txt
+          fi
+          ls -lh "$APK"
 
       - name: Upload installable APK
         uses: actions/upload-artifact@v4
