@@ -13,6 +13,8 @@ permissions:
 jobs:
   build-android:
     runs-on: ubuntu-latest
+    container:
+      image: barichello/godot-ci:4.3
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -23,13 +25,12 @@ jobs:
           test -f GRAND_WORLD_ANDROID_QUALITY/export_presets.cfg
           test -f GRAND_WORLD_ANDROID_QUALITY/Main.tscn
 
-      - name: Build Android APK
-        uses: barichello/godot-ci:4.3
-        with:
-          godot-version: 4.3
+      - name: Import project resources
+        run: godot --headless --path GRAND_WORLD_ANDROID_QUALITY --editor --quit
+
+      - name: Export Android APK
         run: |
           mkdir -p build
-          godot --headless --path GRAND_WORLD_ANDROID_QUALITY --editor --quit
           godot --headless --path GRAND_WORLD_ANDROID_QUALITY \
             --export-debug "Android - Full Graphics" build/GRAND_WORLD_ANDROID.apk
           test -s build/GRAND_WORLD_ANDROID.apk
