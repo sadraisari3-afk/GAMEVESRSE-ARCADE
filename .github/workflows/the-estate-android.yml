@@ -6,6 +6,7 @@ on:
     branches: [ main ]
     paths:
       - 'THE_ESTATE_SOURCE_PART_*.b64'
+      - 'THE_ESTATE_GAME_HTML_PART_*.xz.b64'
       - '.github/workflows/the-estate-android.yml'
 
 permissions:
@@ -45,6 +46,15 @@ jobs:
           test -s the-estate-android/app/src/main/assets/index.html
           grep -q 'صدرا ایثاری' the-estate-android/app/src/main/assets/index.html
           grep -q 'android:screenOrientation="landscape"' the-estate-android/app/src/main/AndroidManifest.xml
+
+      - name: Install latest three-chapter game
+        shell: bash
+        run: |
+          set -euo pipefail
+          cat THE_ESTATE_GAME_HTML_PART_*.xz.b64 | base64 --decode | xz --decompress --stdout > /tmp/THE_ESTATE_CHAPTERS_1_2_3.html
+          test -s /tmp/THE_ESTATE_CHAPTERS_1_2_3.html
+          grep -q 'صدرا ایثاری' /tmp/THE_ESTATE_CHAPTERS_1_2_3.html
+          cp /tmp/THE_ESTATE_CHAPTERS_1_2_3.html the-estate-android/app/src/main/assets/index.html
 
       - name: Build THE ESTATE APK
         run: gradle --no-daemon --stacktrace -p the-estate-android assembleDebug
