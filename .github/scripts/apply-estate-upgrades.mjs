@@ -1,0 +1,17 @@
+import fs from 'node:fs';
+import { spawnSync } from 'node:child_process';
+const htmlPath='the-estate-android/app/src/main/assets/index.html';
+const patch=fs.readFileSync('THE_ESTATE_UPGRADE_1_5.js','utf8');
+const html=fs.readFileSync(htmlPath,'utf8');
+const marker='// Set initial orientation and render immediately';
+if(!html.includes(marker))throw new Error('THE ESTATE insertion point missing');
+if(html.includes('complete gameplay upgrade layer 1–5'))throw new Error('Upgrade already injected');
+const updated=html.replace(marker,patch+'\n\n'+marker);
+fs.writeFileSync(htmlPath,updated,'utf8');
+const main=[...updated.matchAll(/<script>([\s\S]*?)<\/script>/gi)].find(m=>m[1].includes('complete gameplay upgrade layer 1–5'))?.[1];
+if(!main)throw new Error('Patched game script not found');
+fs.writeFileSync('/tmp/the-estate-inline-game.js',main,'utf8');
+const check=spawnSync('node',['--check','/tmp/the-estate-inline-game.js'],{encoding:'utf8'});
+if(check.status!==0)throw new Error('Game JavaScript syntax error:\n'+(check.stderr||check.stdout));
+for(const token of ['estateUpdateZombies(dt)','estateUpdateWeather(dt)','estateUpdateCompanion(dt)','estateUpdateAmbience(dt)','updateRescue=function(dt)','updateEscape=function(dt)','spawnFinalZombies()','estateAnimateLimb'])if(!updated.includes(token))throw new Error('Missing upgrade hook: '+token);
+console.log('THE ESTATE upgrades injected; inline JavaScript syntax verified; eight core hooks found.');
