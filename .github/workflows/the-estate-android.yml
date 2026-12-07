@@ -7,6 +7,8 @@ on:
     paths:
       - 'THE_ESTATE_SOURCE_PART_*.b64'
       - 'THE_ESTATE_GAME_HTML_PART_*.xz.b64'
+      - 'THE_ESTATE_UPGRADE_1_5.js.gz.b64'
+      - '.github/scripts/apply-estate-upgrades.mjs'
       - '.github/workflows/the-estate-android.yml'
 
 permissions:
@@ -56,6 +58,18 @@ jobs:
           grep -q 'صدرا ایثاری' /tmp/THE_ESTATE_CHAPTERS_1_2_3.html
           cp /tmp/THE_ESTATE_CHAPTERS_1_2_3.html the-estate-android/app/src/main/assets/index.html
 
+      - name: Install complete gameplay upgrades 1–5
+        shell: bash
+        run: |
+          set -euo pipefail
+          base64 --decode THE_ESTATE_UPGRADE_1_5.js.gz.b64 | gzip --decompress > THE_ESTATE_UPGRADE_1_5.js
+          node .github/scripts/apply-estate-upgrades.mjs
+          grep -q 'estateUpdateZombies(dt)' the-estate-android/app/src/main/assets/index.html
+          grep -q 'estateUpdateWeather(dt)' the-estate-android/app/src/main/assets/index.html
+          grep -q 'estateUpdateCompanion(dt)' the-estate-android/app/src/main/assets/index.html
+          grep -q 'estateUpdateAmbience(dt)' the-estate-android/app/src/main/assets/index.html
+          grep -q 'صدرا ایثاری' the-estate-android/app/src/main/assets/index.html
+
       - name: Build THE ESTATE APK
         run: gradle --no-daemon --stacktrace -p the-estate-android assembleDebug
 
@@ -67,10 +81,18 @@ jobs:
           test -s "$APK"
           "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify "$APK"
 
-      - name: Upload THE ESTATE APK
+      - name: Upload verified APK
         uses: actions/upload-artifact@v4
         with:
-          name: THE-ESTATE-APK
+          name: THE-ESTATE-APK-UPGRADE-1-5
           path: the-estate-android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Upload patched game source for inspection
+        uses: actions/upload-artifact@v4
+        with:
+          name: THE-ESTATE-SOURCE-UPGRADE-1-5
+          path: the-estate-android/app/src/main/assets/index.html
           if-no-files-found: error
           retention-days: 30
