@@ -77,18 +77,16 @@ jobs:
           BUILD_FILE="$(find the-estate-android/app -maxdepth 1 -type f -name 'build.gradle*' -print -quit)"
           test -n "$BUILD_FILE"
           python3 - "$BUILD_FILE" <<'PY'
-          import pathlib, re, sys
+          import pathlib, sys
           path = pathlib.Path(sys.argv[1])
-          source = path.read_text(encoding="utf-8")
-          updated, count = re.subn(
-              r'(\\bapplicationId\\s*(?:=\\s*)?["\\'])([^"\\']+)(["\\'])',
-              r'\\1com.sadra.theestate.upgrade15\\3',
-              source,
-              count=1
-          )
-          if count != 1:
-              raise SystemExit("Could not safely set the unique THE ESTATE install ID.")
-          path.write_text(updated, encoding="utf-8")
+          lines = path.read_text(encoding="utf-8").splitlines()
+          matches = [i for i, line in enumerate(lines) if line.strip().startswith("applicationId")]
+          if len(matches) != 1:
+              raise SystemExit(f"Expected exactly one applicationId line, found {len(matches)}")
+          i = matches[0]
+          indent = lines[i][:len(lines[i]) - len(lines[i].lstrip())]
+          lines[i] = indent + 'applicationId = "com.sadra.theestate.upgrade15"'
+          path.write_text("\n".join(lines) + "\n", encoding="utf-8")
           print("Debug application ID set to com.sadra.theestate.upgrade15")
           PY
 
