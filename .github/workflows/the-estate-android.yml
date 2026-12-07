@@ -80,8 +80,8 @@ jobs:
           cat THE_ESTATE_CHAPTER4_PART_*.b64 > /tmp/the-estate-chapter4.js.gz.b64
           base64 --decode /tmp/the-estate-chapter4.js.gz.b64 | gzip --decompress > THE_ESTATE_CHAPTER4.js
           node .github/scripts/apply-estate-chapter4.mjs
-          grep -q 'ch4ChooseBranch(\\'good\\')' the-estate-android/app/src/main/assets/index.html
-          grep -q 'ch4ChooseBranch(\\'revenge\\')' the-estate-android/app/src/main/assets/index.html
+          grep -q "ch4ChooseBranch('good')" the-estate-android/app/src/main/assets/index.html
+          grep -q "ch4ChooseBranch('revenge')" the-estate-android/app/src/main/assets/index.html
           grep -q 'ch4BuildFactory()' the-estate-android/app/src/main/assets/index.html
           grep -q 'ch4DoctorMessage()' the-estate-android/app/src/main/assets/index.html
           grep -q 'سازنده — صدرا ایثاری' the-estate-android/app/src/main/assets/index.html
@@ -103,7 +103,7 @@ jobs:
           indent = lines[i][:len(lines[i]) - len(lines[i].lstrip())]
           lines[i] = indent + 'applicationId = "com.sadra.theestate.chapter4"'
           path.write_text("\n".join(lines) + "\n", encoding="utf-8")
-          print("Debug application ID set to com.sadra.theestate.upgrade15")
+          print("Debug application ID set to com.sadra.theestate.chapter4")
           PY
 
       - name: Build THE ESTATE APK
@@ -116,7 +116,7 @@ jobs:
           APK='the-estate-android/app/build/outputs/apk/debug/app-debug.apk'
           test -s "$APK"
           "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify "$APK"
-          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$APK" | grep -q "package: name='com.sadra.theestate.upgrade15'"
+          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$APK" | grep -q "package: name='com.sadra.theestate.chapter4'"
 
       - name: Upload verified APK
         uses: actions/upload-artifact@v4
