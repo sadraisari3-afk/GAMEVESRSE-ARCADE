@@ -1,4 +1,5 @@
 name: THE ESTATE Android APK
+# Chapter IV build revision: installer syntax check corrected
 
 on:
   workflow_dispatch:
