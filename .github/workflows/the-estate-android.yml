@@ -70,6 +70,28 @@ jobs:
           grep -q 'estateUpdateAmbience(dt)' the-estate-android/app/src/main/assets/index.html
           grep -q 'صدرا ایثاری' the-estate-android/app/src/main/assets/index.html
 
+      - name: Set a non-conflicting install ID
+        shell: bash
+        run: |
+          set -euo pipefail
+          BUILD_FILE="$(find the-estate-android/app -maxdepth 1 -type f -name 'build.gradle*' -print -quit)"
+          test -n "$BUILD_FILE"
+          python3 - "$BUILD_FILE" <<'PY'
+          import pathlib, re, sys
+          path = pathlib.Path(sys.argv[1])
+          source = path.read_text(encoding="utf-8")
+          updated, count = re.subn(
+              r'(\\bapplicationId\\s*(?:=\\s*)?["\\'])([^"\\']+)(["\\'])',
+              r'\\1com.sadra.theestate.upgrade15\\3',
+              source,
+              count=1
+          )
+          if count != 1:
+              raise SystemExit("Could not safely set the unique THE ESTATE install ID.")
+          path.write_text(updated, encoding="utf-8")
+          print("Debug application ID set to com.sadra.theestate.upgrade15")
+          PY
+
       - name: Build THE ESTATE APK
         run: gradle --no-daemon --stacktrace -p the-estate-android assembleDebug
 
@@ -80,6 +102,7 @@ jobs:
           APK='the-estate-android/app/build/outputs/apk/debug/app-debug.apk'
           test -s "$APK"
           "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify "$APK"
+          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$APK" | grep -q "package: name='com.sadra.theestate.upgrade15'"
 
       - name: Upload verified APK
         uses: actions/upload-artifact@v4
