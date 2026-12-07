@@ -19,7 +19,7 @@ if (!patch.includes('function ch4Ending(kind)') || !patch.includes('function ch4
 
 const speedLine = 'const speed=3.15;';
 const speedCount = html.split(speedLine).length - 1;
-if (speedCount !== 1) throw new Error(\`Expected one movement-speed line, found \${speedCount}\`);
+if (speedCount !== 1) throw new Error(`Expected one movement-speed line, found ${speedCount}`);
 html = html.replace(speedLine, 'const speed=(currentChapter===4&&ch4.limping)?1.72:3.15;');
 const movementGate = 'if(started&&!cutscene){let mx=moveX,my=moveY;';
 if (!html.includes(movementGate)) throw new Error('Player movement loop not found');
