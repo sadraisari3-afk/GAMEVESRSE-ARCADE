@@ -1,8 +1,18 @@
 import crypto from 'node:crypto';
 
-const PHONE_RE = /^\+[1-9]\d{7,14}$/;
+const PHONE_RE = /^\+989\d{9}$/;
 const KEY_RE = /^[A-Za-z0-9+/=_-]{80,1024}$/;
-const normalizePhone = (value) => String(value ?? '').replace(/[\\s()-]/g, '');
+const normalizePhone = (value) => {
+  let phone = String(value ?? '').trim()
+    .replace(/[۰-۹]/g, digit => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(digit)))
+    .replace(/[٠-٩]/g, digit => String('٠١٢٣٤٥٦٧٨٩'.indexOf(digit)))
+    .replace(/[\s()-]/g, '');
+  if (phone.startsWith('0098')) phone = '+98' + phone.slice(4);
+  else if (phone.startsWith('98')) phone = '+' + phone;
+  else if (phone.startsWith('09') && phone.length === 11) phone = '+98' + phone.slice(1);
+  else if (phone.startsWith('9') && phone.length === 10) phone = '+98' + phone;
+  return PHONE_RE.test(phone) ? phone : '';
+};
 
 async function initFirebase() {
   const raw = process.env.FIREBASE_SERVICE_ACCOUNT_JSON;
@@ -23,26 +33,25 @@ async function initFirebase() {
 
 export function installFeatures({ app, io, q, auth, authLimit, sessionFor }) {
   const messagingPromise = initFirebase();
-  const twilioConfigured = Boolean(
-    process.env.TWILIO_ACCOUNT_SID &&
-    process.env.TWILIO_AUTH_TOKEN &&
-    process.env.TWILIO_VERIFY_SERVICE_SID
-  );
+  const kavenegarConfigured = Boolean(process.env.KAVENEGAR_API_KEY && process.env.KAVENEGAR_VERIFY_TEMPLATE);
 
-  async function twilioVerify(path, fields) {
-    const sid = process.env.TWILIO_ACCOUNT_SID;
-    const service = process.env.TWILIO_VERIFY_SERVICE_SID;
-    const basic = Buffer.from(`${sid}:${process.env.TWILIO_AUTH_TOKEN}`).toString('base64');
-    const response = await fetch(`https://verify.twilio.com/v2/Services/${service}/${path}`, {
+  const otpHash = (phone, code) => crypto.createHmac('sha256', process.env.JWT_SECRET)
+    .update(phone + ':' + code).digest('hex');
+
+  async function sendKavenegarOtp(phone, code) {
+    const key = process.env.KAVENEGAR_API_KEY;
+    const template = process.env.KAVENEGAR_VERIFY_TEMPLATE;
+    const receptor = '0' + phone.slice(3);
+    const response = await fetch('https://api.kavenegar.com/v1/' + encodeURIComponent(key) + '/verify/lookup.json', {
       method: 'POST',
-      headers: { Authorization: `Basic ${basic}`, 'Content-Type': 'application/x-www-form-urlencoded' },
-      body: new URLSearchParams(fields),
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: new URLSearchParams({ receptor, token: code, template }),
       signal: AbortSignal.timeout(12000)
     });
     const data = await response.json().catch(() => ({}));
-    if (!response.ok) {
-      const error = new Error('SMS_PROVIDER_ERROR');
-      error.providerCode = data.code || response.status;
+    if (!response.ok || data.return?.status !== 200) {
+      const error = new Error('KAVENEGAR_ERROR');
+      error.providerCode = data.return?.status || response.status;
       throw error;
     }
     return data;
@@ -51,12 +60,24 @@ export function installFeatures({ app, io, q, auth, authLimit, sessionFor }) {
   app.post('/v1/auth/phone/start', authLimit, async (req, res) => {
     const phone = normalizePhone(req.body?.phone);
     if (!PHONE_RE.test(phone)) return res.status(400).json({ error: 'PHONE_MUST_BE_E164' });
-    if (!twilioConfigured) return res.status(503).json({ error: 'PHONE_OTP_NOT_CONFIGURED' });
+    if (!kavenegarConfigured) return res.status(503).json({ error: 'PHONE_OTP_NOT_CONFIGURED', provider: 'kavenegar' });
     try {
-      const result = await twilioVerify('Verifications', { To: phone, Channel: 'sms' });
-      return res.status(202).json({ status: result.status, channel: result.channel || 'sms' });
+      const previous = await q('SELECT last_sent_at FROM phone_otps WHERE phone_e164=$1', [phone]);
+      if (previous.rows[0] && Date.now() - new Date(previous.rows[0].last_sent_at).getTime() < 60000) {
+        return res.status(429).json({ error: 'OTP_COOLDOWN' });
+      }
+      const code = String(crypto.randomInt(100000, 1000000));
+      await sendKavenegarOtp(phone, code);
+      await q(
+        'INSERT INTO phone_otps(phone_e164,code_hash,attempts,expires_at,last_sent_at) ' +
+        "VALUES($1,$2,0,NOW()+INTERVAL '5 minutes',NOW()) " +
+        'ON CONFLICT(phone_e164) DO UPDATE SET code_hash=EXCLUDED.code_hash,attempts=0, ' +
+        'expires_at=EXCLUDED.expires_at,last_sent_at=EXCLUDED.last_sent_at',
+        [phone, otpHash(phone, code)]
+      );
+      return res.status(202).json({ status: 'pending', channel: 'sms', maskedPhone: phone.slice(0, 5) + '******' + phone.slice(-2) });
     } catch (error) {
-      console.error('OTP start failed:', error.providerCode || error.message);
+      console.error('Kavenegar OTP send failed:', error.providerCode || error.message);
       return res.status(502).json({ error: 'OTP_SEND_FAILED' });
     }
   });
@@ -64,23 +85,33 @@ export function installFeatures({ app, io, q, auth, authLimit, sessionFor }) {
   app.post('/v1/auth/phone/verify', authLimit, async (req, res) => {
     const phone = normalizePhone(req.body?.phone);
     const code = String(req.body?.code ?? '').trim();
-    if (!PHONE_RE.test(phone) || !/^\d{4,10}$/.test(code)) {
+    if (!PHONE_RE.test(phone) || !/^\d{6}$/.test(code)) {
       return res.status(400).json({ error: 'INVALID_PHONE_OR_CODE' });
     }
-    if (!twilioConfigured) return res.status(503).json({ error: 'PHONE_OTP_NOT_CONFIGURED' });
+    if (!kavenegarConfigured) return res.status(503).json({ error: 'PHONE_OTP_NOT_CONFIGURED', provider: 'kavenegar' });
+    const saved = await q('SELECT code_hash,attempts,expires_at FROM phone_otps WHERE phone_e164=$1', [phone]);
+    if (!saved.rows[0] || new Date(saved.rows[0].expires_at).getTime() <= Date.now()) {
+      return res.status(401).json({ error: 'OTP_EXPIRED' });
+    }
+    if (saved.rows[0].attempts >= 5) return res.status(429).json({ error: 'OTP_TOO_MANY_ATTEMPTS' });
+    const expected = Buffer.from(saved.rows[0].code_hash, 'hex');
+    const supplied = Buffer.from(otpHash(phone, code), 'hex');
+    if (expected.length !== supplied.length || !crypto.timingSafeEqual(expected, supplied)) {
+      await q('UPDATE phone_otps SET attempts=attempts+1 WHERE phone_e164=$1', [phone]);
+      return res.status(401).json({ error: 'OTP_NOT_APPROVED' });
+    }
+    await q('DELETE FROM phone_otps WHERE phone_e164=$1', [phone]);
     try {
-      const result = await twilioVerify('VerificationCheck', { To: phone, Code: code });
-      if (result.status !== 'approved') return res.status(401).json({ error: 'OTP_NOT_APPROVED' });
-      const username = `phone_${crypto.createHash('sha256').update(phone).digest('hex').slice(0, 20)}`;
-      const user = await q(`INSERT INTO users(username,display_name,phone_e164,phone_verified_at)
-        VALUES($1,$2,$3,NOW())
-        ON CONFLICT (phone_e164) WHERE phone_e164 IS NOT NULL
-        DO UPDATE SET phone_verified_at=NOW()
-        RETURNING *`, [username, `کاربر ${phone.slice(-4)}`, phone]);
+      const username = 'phone_' + crypto.createHash('sha256').update(phone).digest('hex').slice(0, 20);
+      const user = await q(
+        'INSERT INTO users(username,display_name,phone_e164,phone_verified_at) VALUES($1,$2,$3,NOW()) ' +
+        'ON CONFLICT (phone_e164) WHERE phone_e164 IS NOT NULL DO UPDATE SET phone_verified_at=NOW() RETURNING *',
+        [username, 'کاربر ' + phone.slice(-4), phone]
+      );
       return res.json(await sessionFor(user.rows[0]));
     } catch (error) {
-      console.error('OTP verify failed:', error.providerCode || error.message);
-      return res.status(502).json({ error: 'OTP_VERIFY_FAILED' });
+      console.error('OTP account creation failed:', error.message);
+      return res.status(500).json({ error: 'OTP_ACCOUNT_FAILED' });
     }
   });
 
@@ -194,7 +225,7 @@ export function installFeatures({ app, io, q, auth, authLimit, sessionFor }) {
 
   async function notifyConversationMessage(conversationId, senderId, message) {
     const members = await q('SELECT user_id FROM conversation_members WHERE conversation_id=$1 AND user_id<>$2', [conversationId, senderId]);
-    await sendPushToUsers(members.rows.map(row => row.user_id), 'پیام جدید در صدرا', 'برای مشاهده پیام وارد صدرا شوید', {
+    await sendPushToUsers(members.rows.map(row => row.user_id), 'پیام جدید در نوا', 'برای مشاهده پیام وارد نوا شوید', {
       conversationId, messageId: message.id, type: 'message'
     });
   }
@@ -242,7 +273,7 @@ export function installFeatures({ app, io, q, auth, authLimit, sessionFor }) {
           io.to(`user:${recipientId}`).emit(eventName, relay);
           callback({ ok: true });
           if (eventName === 'call:offer') {
-            await sendPushToUsers([recipientId], 'تماس ورودی صدرا', 'برای پاسخ‌دادن صدرا را باز کنید', {
+            await sendPushToUsers([recipientId], 'تماس ورودی نوا', 'برای پاسخ‌دادن نوا را باز کنید', {
               type: 'incoming_call', conversationId, callId, fromUserId: self.id
             });
           }
@@ -254,5 +285,5 @@ export function installFeatures({ app, io, q, auth, authLimit, sessionFor }) {
     }
   });
 
-  return { notifyConversationMessage, isPushConfigured: async () => Boolean(await messagingPromise), isOtpConfigured: () => twilioConfigured };
+  return { notifyConversationMessage, isPushConfigured: async () => Boolean(await messagingPromise), isOtpConfigured: () => kavenegarConfigured };
 }
