@@ -1,6 +1,6 @@
 import crypto from 'node:crypto';
 
-const PHONE_RE = /^\\+[1-9]\\d{7,14}$/;
+const PHONE_RE = /^\+[1-9]\d{7,14}$/;
 const KEY_RE = /^[A-Za-z0-9+/=_-]{80,1024}$/;
 const normalizePhone = (value) => String(value ?? '').replace(/[\\s()-]/g, '');
 
@@ -64,7 +64,7 @@ export function installFeatures({ app, io, q, auth, authLimit, sessionFor }) {
   app.post('/v1/auth/phone/verify', authLimit, async (req, res) => {
     const phone = normalizePhone(req.body?.phone);
     const code = String(req.body?.code ?? '').trim();
-    if (!PHONE_RE.test(phone) || !/^\\d{4,10}$/.test(code)) {
+    if (!PHONE_RE.test(phone) || !/^\d{4,10}$/.test(code)) {
       return res.status(400).json({ error: 'INVALID_PHONE_OR_CODE' });
     }
     if (!twilioConfigured) return res.status(503).json({ error: 'PHONE_OTP_NOT_CONFIGURED' });
