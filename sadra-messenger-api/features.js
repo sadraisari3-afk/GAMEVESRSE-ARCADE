@@ -1,16 +1,18 @@
 import crypto from 'node:crypto';
-import { initializeApp, cert, getApps } from 'firebase-admin/app';
-import { getMessaging } from 'firebase-admin/messaging';
 
 const PHONE_RE = /^\\+[1-9]\\d{7,14}$/;
 const KEY_RE = /^[A-Za-z0-9+/=_-]{80,1024}$/;
 const normalizePhone = (value) => String(value ?? '').replace(/[\\s()-]/g, '');
 
-function initFirebase() {
+async function initFirebase() {
   const raw = process.env.FIREBASE_SERVICE_ACCOUNT_JSON;
   if (!raw) return null;
   try {
     const serviceAccount = JSON.parse(raw);
+    const [{ initializeApp, cert, getApps }, { getMessaging }] = await Promise.all([
+      import('firebase-admin/app'),
+      import('firebase-admin/messaging')
+    ]);
     const app = getApps()[0] || initializeApp({ credential: cert(serviceAccount) });
     return getMessaging(app);
   } catch (error) {
@@ -20,7 +22,7 @@ function initFirebase() {
 }
 
 export function installFeatures({ app, io, q, auth, authLimit, sessionFor }) {
-  const messaging = initFirebase();
+  const messagingPromise = initFirebase();
   const twilioConfigured = Boolean(
     process.env.TWILIO_ACCOUNT_SID &&
     process.env.TWILIO_AUTH_TOKEN &&
@@ -170,7 +172,9 @@ export function installFeatures({ app, io, q, auth, authLimit, sessionFor }) {
   });
 
   async function sendPushToUsers(userIds, title, body, data = {}) {
-    if (!messaging || userIds.length === 0) return;
+    if (userIds.length === 0) return;
+    const messaging = await messagingPromise;
+    if (!messaging) return;
     const tokens = await q('SELECT token FROM push_tokens WHERE user_id=ANY($1::uuid[])', [userIds]);
     for (let offset = 0; offset < tokens.rows.length; offset += 500) {
       const batch = tokens.rows.slice(offset, offset + 500).map(row => row.token);
@@ -250,5 +254,5 @@ export function installFeatures({ app, io, q, auth, authLimit, sessionFor }) {
     }
   });
 
-  return { notifyConversationMessage, isPushConfigured: () => Boolean(messaging), isOtpConfigured: () => twilioConfigured };
+  return { notifyConversationMessage, isPushConfigured: async () => Boolean(await messagingPromise), isOtpConfigured: () => twilioConfigured };
 }
