@@ -1,0 +1,37 @@
+databases:
+  - name: sadra-messenger-db
+    plan: free
+    region: frankfurt
+    postgresMajorVersion: "18"
+    databaseName: sadra_messenger_db
+    user: sadra_messenger_db_user
+
+services:
+  - type: web
+    name: sadra-messenger-api
+    runtime: node
+    plan: free
+    region: frankfurt
+    buildCommand: >-
+      tr -d '[:space:]' < SADRA_MESSENGER_API_V1.zip.b64 |
+      base64 -d > /tmp/sadra.zip &&
+      unzip -oq /tmp/sadra.zip -d . &&
+      cd sadra-messenger-api &&
+      npm install --omit=dev
+    startCommand: cd sadra-messenger-api && npm start
+    healthCheckPath: /healthz
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: PORT
+        value: "10000"
+      - key: DATABASE_URL
+        fromDatabase:
+          name: sadra-messenger-db
+          property: connectionString
+      - key: JWT_SECRET
+        generateValue: true
+      - key: ACCESS_TOKEN_TTL
+        value: 15m
+      - key: REFRESH_TOKEN_DAYS
+        value: "30"
