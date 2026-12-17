@@ -27,9 +27,17 @@ jobs:
           cat apk-source/part*.b64 | base64 --decode > /tmp/sadra-android.zip
           unzip -t /tmp/sadra-android.zip
           unzip -oq /tmp/sadra-android.zip -d .
-          sed -i 's/import com\\.google\\.i18n\\.phonenumbers\\./import io.michaelrocks.libphonenumber.android./g' android/app/src/main/java/com/sadra/messenger/MainActivity.java
-          sed -i 's/PhoneNumberUtil\\.getInstance()/PhoneNumberUtil.createInstance(this)/g' android/app/src/main/java/com/sadra/messenger/MainActivity.java
-          sed -i 's/import org\\.webrtc\\.JavaAudioDeviceModule;/import org.webrtc.audio.JavaAudioDeviceModule;/g' android/app/src/main/java/com/sadra/messenger/CallManager.java
+          python3 - <<'PY'
+          from pathlib import Path
+          main = Path("android/app/src/main/java/com/sadra/messenger/MainActivity.java")
+          source = main.read_text()
+          source = source.replace("com.google.i18n.phonenumbers", "io.michaelrocks.libphonenumber.android")
+          source = source.replace("PhoneNumberUtil.getInstance()", "PhoneNumberUtil.createInstance(this)")
+          main.write_text(source)
+          call = Path("android/app/src/main/java/com/sadra/messenger/CallManager.java")
+          source = call.read_text().replace("org.webrtc.JavaAudioDeviceModule", "org.webrtc.audio.JavaAudioDeviceModule")
+          call.write_text(source)
+          PY
 
       - name: Set up Java 17
         uses: actions/setup-java@v4
