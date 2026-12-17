@@ -107,3 +107,13 @@ CREATE TABLE IF NOT EXISTS call_sessions (
  CHECK(caller_id<>callee_id)
 );
 CREATE INDEX IF NOT EXISTS call_sessions_callee_idx ON call_sessions(callee_id,status,expires_at);
+
+
+CREATE TABLE IF NOT EXISTS phone_otps (
+ phone_e164 VARCHAR(16) PRIMARY KEY,
+ code_hash CHAR(64) NOT NULL,
+ attempts SMALLINT NOT NULL DEFAULT 0,
+ expires_at TIMESTAMPTZ NOT NULL,
+ last_sent_at TIMESTAMPTZ NOT NULL,
+ created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
