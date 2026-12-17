@@ -1,12 +1,12 @@
 {
   "name": "sadra-messenger-api",
-  "version": "1.1.2",
+  "version": "1.2.0",
   "private": true,
   "type": "module",
   "engines": { "node": ">=20" },
   "scripts": {
     "start": "node migrate.js && node server.js",
-    "check": "node --check server.js && node --check migrate.js",
+    "check": "node --check server.js && node --check features.js && node --check migrate.js",
     "test": "node --test"
   },
   "dependencies": {
@@ -15,6 +15,7 @@
     "express": "^4.21.2",
     "express-async-errors": "^3.1.1",
     "express-rate-limit": "^7.5.0",
+    "firebase-admin": "^13.5.0",
     "helmet": "^8.0.0",
     "jsonwebtoken": "^9.0.2",
     "pg": "^8.13.1",
