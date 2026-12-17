@@ -37,14 +37,8 @@ jobs:
           call = Path("android/app/src/main/java/com/sadra/messenger/CallManager.java")
           source = call.read_text().replace("org.webrtc.JavaAudioDeviceModule", "org.webrtc.audio.JavaAudioDeviceModule")
           source = source.replace(
-              """                                JSONObject wrapper = new JSONObject();
-                                wrapper.put("candidate", item);
-                                handleCandidate(wrapper);""",
-              """                                try {
-                                    JSONObject wrapper = new JSONObject();
-                                    wrapper.put("candidate", item);
-                                    handleCandidate(wrapper);
-                                } catch (Exception ignored) {}"""
+              'wrapper.put("candidate", item);',
+              'try { wrapper.put("candidate", item); } catch (Exception ignored) {}'
           )
           call.write_text(source)
           PY
