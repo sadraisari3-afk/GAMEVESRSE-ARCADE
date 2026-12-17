@@ -12,12 +12,7 @@ services:
     runtime: node
     plan: free
     region: frankfurt
-    buildCommand: >-
-      tr -d '[:space:]' < SADRA_MESSENGER_API_V1.zip.b64 |
-      base64 -d > /tmp/sadra.zip &&
-      unzip -oq /tmp/sadra.zip -d . &&
-      cd sadra-messenger-api &&
-      npm install --omit=dev
+    buildCommand: cd sadra-messenger-api && npm install --omit=dev
     startCommand: cd sadra-messenger-api && npm start
     healthCheckPath: /healthz
     envVars:
