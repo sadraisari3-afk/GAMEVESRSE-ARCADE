@@ -1,4 +1,4 @@
-name: Build SADRA Messenger APK
+name: Build HamPayam Android APK
 
 on:
   push:
@@ -6,6 +6,7 @@ on:
       - sadra-apk-build
     paths:
       - 'apk-source/**'
+      - '.github/scripts/apply-hampayam.py.gz.b64'
       - '.github/workflows/android-apk.yml'
   workflow_dispatch:
 
@@ -15,7 +16,7 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 45
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -24,31 +25,16 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          cat apk-source/part*.b64 | base64 --decode > /tmp/sadra-android.zip
-          unzip -t /tmp/sadra-android.zip
-          unzip -oq /tmp/sadra-android.zip -d .
-          python3 - <<'PY'
-          from pathlib import Path
-          main = Path("android/app/src/main/java/com/sadra/messenger/MainActivity.java")
-          source = main.read_text()
-          source = source.replace("com.google.i18n.phonenumbers", "io.michaelrocks.libphonenumber.android")
-          source = source.replace("PhoneNumberUtil.getInstance()", "PhoneNumberUtil.createInstance(this)")
-          main.write_text(source)
-          call = Path("android/app/src/main/java/com/sadra/messenger/CallManager.java")
-          source = call.read_text().replace("org.webrtc.JavaAudioDeviceModule", "org.webrtc.audio.JavaAudioDeviceModule")
-          source = source.replace(
-              'wrapper.put("candidate", item);',
-              'try { wrapper.put("candidate", item); } catch (Exception ignored) {}'
-          )
-          call.write_text(source)
-          PY
+          cat apk-source/part*.b64 | base64 --decode > /tmp/hampayam-android.zip
+          unzip -t /tmp/hampayam-android.zip
+          unzip -oq /tmp/hampayam-android.zip -d .
 
-      - name: Upload decoded Android source for inspection
-        uses: actions/upload-artifact@v4
-        with:
-          name: SADRA-ANDROID-SOURCE
-          path: /tmp/sadra-android.zip
-          retention-days: 1
+      - name: Apply HamPayam fixes
+        shell: bash
+        run: |
+          set -euo pipefail
+          base64 --decode .github/scripts/apply-hampayam.py.gz.b64 | gzip -dc > /tmp/apply_hampayam.py
+          python3 /tmp/apply_hampayam.py
 
       - name: Set up Java 17
         uses: actions/setup-java@v4
@@ -61,9 +47,21 @@ jobs:
         with:
           gradle-version: '8.13'
 
-      - name: Build debug APK
+      - name: Build debug APK with repository retry
         working-directory: android
-        run: gradle --no-daemon :app:assembleDebug
+        shell: bash
+        run: |
+          set -euo pipefail
+          for attempt in 1 2 3; do
+            if gradle --no-daemon --stacktrace :app:assembleDebug; then
+              exit 0
+            fi
+            if [ "$attempt" -eq 3 ]; then
+              exit 1
+            fi
+            echo "Gradle build failed on attempt $attempt; retrying after dependency mirror/cache warmup."
+            sleep $((attempt * 15))
+          done
 
       - name: Verify APK
         shell: bash
@@ -73,11 +71,12 @@ jobs:
           test -s "$APK"
           file "$APK"
           sha256sum "$APK"
+          unzip -t "$APK" >/dev/null
 
       - name: Upload installable APK
         uses: actions/upload-artifact@v4
         with:
-          name: SADRA-MESSENGER-APK
+          name: HAM-PAYAM-APK
           path: android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 14
