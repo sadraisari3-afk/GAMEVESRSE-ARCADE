@@ -87,7 +87,7 @@ app.use(rateLimit({windowMs:60000,limit:120,standardHeaders:true,legacyHeaders:f
 const authLimit=rateLimit({windowMs:900000,limit:12,standardHeaders:true,legacyHeaders:false});
 const featureServices = installFeatures({ app, io, q, auth, authLimit, sessionFor });
 app.get('/healthz',async(_req,res)=>{ try { await q('SELECT 1'); res.json({ok:true,service:'sadra-messenger-api',database:'connected'}); } catch { res.status(503).json({ok:false,database:'unavailable'}); } });
-app.get('/v1',(_req,res)=>res.json({name:'SADRA MESSENGER API',version:'1.2.0',realtime:'/socket.io'}));
+app.get('/v1',(_req,res)=>res.json({name:'NAVA MESSENGER API',version:'1.3.0',realtime:'/socket.io'}));
 
 app.post('/v1/auth/guest',authLimit,async(req,res)=>{ const username='guest_'+crypto.randomBytes(8).toString('hex'); const r=await q('INSERT INTO users(username,display_name,is_guest) VALUES($1,$2,TRUE) RETURNING *',[username,'Guest '+username.slice(-4)]); res.status(201).json(await sessionFor(r.rows[0])); });
 app.post('/v1/auth/register',authLimit,async(req,res)=>{ const s=z.object({username:z.string().transform(normalize).pipe(userSchema),password:z.string().min(12).max(72),displayName:z.string().trim().min(1).max(48).optional()}).safeParse(req.body); if(!s.success)return res.status(400).json({error:'INVALID_INPUT'}); const hash=await bcrypt.hash(s.data.password,12); try { const r=await q('INSERT INTO users(username,display_name,password_hash) VALUES($1,$2,$3) RETURNING *',[s.data.username,s.data.displayName||s.data.username,hash]); res.status(201).json(await sessionFor(r.rows[0])); } catch(e){if(e.code==='23505')return res.status(409).json({error:'USERNAME_TAKEN'});throw e;} });
@@ -106,6 +106,7 @@ app.delete('/v1/users/:id/block',auth,async(req,res)=>{await q('DELETE FROM user
 app.post('/v1/users/:id/report',auth,async(req,res)=>{const s=z.object({details:z.string().trim().min(10).max(1200)}).safeParse(req.body);if(!s.success||req.params.id===req.user.id)return res.status(400).json({error:'INVALID_REPORT'});const r=await q('INSERT INTO user_reports(reporter_id,reported_user_id,details) VALUES($1,$2,$3) RETURNING id,created_at',[req.user.id,req.params.id,s.data.details]);res.status(201).json({reportId:r.rows[0].id,createdAt:r.rows[0].created_at});});
 
 app.get('/v1/conversations',auth,async(req,res)=>{const r=await q(`SELECT c.id,c.kind,c.title,c.created_at,
+ (SELECT u.display_name FROM conversation_members cm2 JOIN users u ON u.id=cm2.user_id WHERE cm2.conversation_id=c.id AND cm2.user_id<>$1 ORDER BY u.display_name LIMIT 1) AS peer_name,
  (SELECT row_to_json(m) FROM (SELECT id,sender_id,body,created_at FROM messages WHERE conversation_id=c.id ORDER BY created_at DESC LIMIT 1)m) AS last_message
  FROM conversations c JOIN conversation_members cm ON cm.conversation_id=c.id WHERE cm.user_id=$1
  ORDER BY c.created_at DESC LIMIT 100`,[req.user.id]);res.json({conversations:r.rows});});
@@ -123,5 +124,5 @@ io.on('connection',socket=>{socket.data.window=Date.now();socket.data.count=0;so
 
 app.use((err,req,res,next)=>{if(res.headersSent)return next(err);if(err.message==='ORIGIN_NOT_ALLOWED')return res.status(403).json({error:'ORIGIN_NOT_ALLOWED'});console.error(err.message);res.status(500).json({error:'INTERNAL_SERVER_ERROR'});});
 const port=Number(process.env.PORT||10000);
-server.listen(port,'0.0.0.0',()=>console.log('SADRA MESSENGER API listening on '+port));
+server.listen(port,'0.0.0.0',()=>console.log('NAVA MESSENGER API listening on '+port));
 process.on('SIGTERM',()=>server.close(()=>pool.end(()=>process.exit(0))));
