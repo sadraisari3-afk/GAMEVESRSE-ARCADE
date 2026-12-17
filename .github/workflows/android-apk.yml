@@ -27,6 +27,9 @@ jobs:
           cat apk-source/part*.b64 | base64 --decode > /tmp/sadra-android.zip
           unzip -t /tmp/sadra-android.zip
           unzip -oq /tmp/sadra-android.zip -d .
+          sed -i 's/import com\\.google\\.i18n\\.phonenumbers\\./import io.michaelrocks.libphonenumber.android./g' android/app/src/main/java/com/sadra/messenger/MainActivity.java
+          sed -i 's/PhoneNumberUtil\\.getInstance()/PhoneNumberUtil.createInstance(this)/g' android/app/src/main/java/com/sadra/messenger/MainActivity.java
+          sed -i 's/import org\\.webrtc\\.JavaAudioDeviceModule;/import org.webrtc.audio.JavaAudioDeviceModule;/g' android/app/src/main/java/com/sadra/messenger/CallManager.java
 
       - name: Set up Java 17
         uses: actions/setup-java@v4
