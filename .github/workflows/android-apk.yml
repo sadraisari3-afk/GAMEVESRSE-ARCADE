@@ -43,6 +43,13 @@ jobs:
           call.write_text(source)
           PY
 
+      - name: Upload decoded Android source for inspection
+        uses: actions/upload-artifact@v4
+        with:
+          name: SADRA-ANDROID-SOURCE
+          path: /tmp/sadra-android.zip
+          retention-days: 1
+
       - name: Set up Java 17
         uses: actions/setup-java@v4
         with:
