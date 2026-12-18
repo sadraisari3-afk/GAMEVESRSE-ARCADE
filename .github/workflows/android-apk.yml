@@ -61,6 +61,22 @@ jobs:
               raise SystemExit("ICE candidate JSON line was not found")
           call_file.write_text("\n".join(lines) + "\n")
 
+          api_file = Path("android/app/src/main/java/com/sadra/messenger/Api.java")
+          api_source = api_file.read_text()
+          old_timeouts = [
+              ".callTimeout(java.time.Duration.ofSeconds(25))",
+              ".connectTimeout(java.time.Duration.ofSeconds(15))",
+              ".readTimeout(java.time.Duration.ofSeconds(25))"
+          ]
+          for old_timeout in old_timeouts:
+              if old_timeout not in api_source:
+                  raise SystemExit(f"Expected timeout setting missing: {old_timeout}")
+          api_source = api_source.replace(old_timeouts[0], ".callTimeout(java.time.Duration.ofSeconds(100))")
+          api_source = api_source.replace(old_timeouts[1], ".connectTimeout(java.time.Duration.ofSeconds(70))")
+          api_source = api_source.replace(old_timeouts[2], ".readTimeout(java.time.Duration.ofSeconds(90))")
+          api_file.write_text(api_source)
+          print("Render cold-start tolerance: 70s connect / 90s read / 100s total")
+
           build_file = Path("android/app/build.gradle")
           rows = build_file.read_text().splitlines()
           app_ids = [i for i, line in enumerate(rows) if line.strip().startswith("applicationId ")]
