@@ -46,19 +46,24 @@ jobs:
           p.write_text(source)
           p = Path("android/app/src/main/java/com/sadra/messenger/CallManager.java")
           source = p.read_text()
-          old = """                                JSONObject wrapper = new JSONObject();
-                                wrapper.put("candidate", item);
-                                handleCandidate(wrapper);"""
-          new = """                                try {
-                                    JSONObject wrapper = new JSONObject();
-                                    wrapper.put("candidate", item);
-                                    handleCandidate(wrapper);
-                                } catch (org.json.JSONException ignored) {
-                                    notifyState("نامزد اتصال تماس نامعتبر بود");
-                                }"""
-          if old not in source:
-              raise SystemExit("Expected ICE candidate block not found")
-          p.write_text(source.replace(old, new, 1))
+          lines = source.splitlines()
+          patched = False
+          for i, line in enumerate(lines):
+              if 'wrapper.put("candidate", item)' in line:
+                  indent = line[:len(line) - len(line.lstrip())]
+                  lines[i:i+2] = [
+                      indent + "try {",
+                      indent + '    wrapper.put("candidate", item);',
+                      indent + "    handleCandidate(wrapper);",
+                      indent + "} catch (org.json.JSONException ignored) {",
+                      indent + '    notifyState("نامزد اتصال تماس نامعتبر بود");',
+                      indent + "}"
+                  ]
+                  patched = True
+                  break
+          if not patched:
+              raise SystemExit("ICE candidate JSON line was not found")
+          p.write_text("\n".join(lines) + "\n")
           PY
 
       - name: Set up Java 17
