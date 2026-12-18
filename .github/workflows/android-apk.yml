@@ -135,7 +135,7 @@ jobs:
           main_source = main_source.replace("شماره تلفن همراه (با کد کشور)", "شماره موبایل ایران (+98)")
           main_file.write_text(main_source)
 
-                    build_file = Path("android/app/build.gradle")
+          build_file = Path("android/app/build.gradle")
           rows = build_file.read_text().splitlines()
           app_ids = [i for i, line in enumerate(rows) if line.strip().startswith("applicationId ")]
           codes = [i for i, line in enumerate(rows) if line.strip().startswith("versionCode ")]
