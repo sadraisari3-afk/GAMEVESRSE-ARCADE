@@ -80,8 +80,12 @@ async function saveMessage(conversationId,senderId,body,clientMessageId) {
 app.disable('x-powered-by');
 app.set('trust proxy',1);
 app.use(helmet());
-const allowed = (process.env.CORS_ORIGINS||'').split(',').map(s=>s.trim()).filter(Boolean);
-app.use(cors({ origin(origin,cb) { if(!origin||allowed.includes(origin)) return cb(null,true); return cb(new Error('ORIGIN_NOT_ALLOWED')); }, methods:['GET','POST','PUT','DELETE','OPTIONS'], allowedHeaders:['Authorization','Content-Type'] }));
+const allowed = new Set([
+  ...(process.env.CORS_ORIGINS||'').split(',').map(s=>s.trim()).filter(Boolean),
+  process.env.RENDER_EXTERNAL_URL,
+  'https://sadra-messenger-api.onrender.com'
+].filter(Boolean));
+app.use(cors({ origin(origin,cb) { if(!origin||allowed.has(origin)) return cb(null,true); return cb(new Error('ORIGIN_NOT_ALLOWED')); }, methods:['GET','POST','PUT','DELETE','OPTIONS'], allowedHeaders:['Authorization','Content-Type'] }));
 app.use(express.json({limit:'128kb'}));
 app.use(rateLimit({windowMs:60000,limit:120,standardHeaders:true,legacyHeaders:false}));
 const authLimit=rateLimit({windowMs:900000,limit:12,standardHeaders:true,legacyHeaders:false});
