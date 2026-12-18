@@ -42,10 +42,12 @@ export function installFeatures({ app, io, q, auth, authLimit, sessionFor }) {
     const key = process.env.KAVENEGAR_API_KEY;
     const template = process.env.KAVENEGAR_VERIFY_TEMPLATE;
     const receptor = '0' + phone.slice(3);
-    const response = await fetch('https://api.kavenegar.com/v1/' + encodeURIComponent(key) + '/verify/lookup.json', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-      body: new URLSearchParams({ receptor, token: code, template }),
+    const query = new URLSearchParams({ receptor, token: code, template });
+    const url = 'https://api.kavenegar.com/v1/' + encodeURIComponent(key) +
+      '/verify/lookup.json?' + query.toString();
+    const response = await fetch(url, {
+      method: 'GET',
+      headers: { 'Accept': 'application/json' },
       signal: AbortSignal.timeout(12000)
     });
     const data = await response.json().catch(() => ({}));
