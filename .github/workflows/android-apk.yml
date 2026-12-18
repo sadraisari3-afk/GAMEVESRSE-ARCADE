@@ -78,7 +78,64 @@ jobs:
           api_file.write_text(api_source)
           print("Render cold-start tolerance: 70s connect / 90s read / 100s total")
 
-          build_file = Path("android/app/build.gradle")
+
+          api_file = Path("android/app/src/main/java/com/sadra/messenger/Api.java")
+          api_source = api_file.read_text()
+          helper_marker = "    public static JSONObject read(Response response) throws IOException {"
+          helper = """    public static void requestAfterHealth(String method, String path, JSONObject body, String token, Callback callback) {
+                  request("GET", "/healthz", null, null, new Callback() {
+                      @Override public void onFailure(Call call, IOException error) {
+                          callback.onFailure(call, new IOException("سرور هنوز آماده پاسخ‌گویی نیست", error));
+                      }
+                      @Override public void onResponse(Call call, Response response) {
+                          boolean ready = response.isSuccessful();
+                          response.close();
+                          if (ready) request(method, path, body, token, callback);
+                          else callback.onFailure(call, new IOException("سلامت سرور تأیید نشد"));
+                      }
+                  });
+              }
+
+          """
+          if "requestAfterHealth(" not in api_source:
+              if helper_marker not in api_source:
+                  raise SystemExit("Api.java helper insertion point not found")
+              api_source = api_source.replace(helper_marker, helper + helper_marker, 1)
+          api_file.write_text(api_source)
+
+          main_file = Path("android/app/src/main/java/com/sadra/messenger/MainActivity.java")
+          main_source = main_file.read_text()
+          main_source = main_source.replace(
+              'Api.request("POST", "/v1/auth/phone/start"',
+              'Api.requestAfterHealth("POST", "/v1/auth/phone/start"'
+          )
+          main_source = main_source.replace(
+              'Api.request("POST", "/v1/auth/phone/verify"',
+              'Api.requestAfterHealth("POST", "/v1/auth/phone/verify"'
+          )
+          main_source = main_source.replace(
+              'Api.request("POST", "/v1/auth/guest"',
+              'Api.requestAfterHealth("POST", "/v1/auth/guest"'
+          )
+          main_source = main_source.replace(
+              'Api.request("PUT", "/v1/me/e2ee-key"',
+              'Api.requestAfterHealth("PUT", "/v1/me/e2ee-key"'
+          )
+          main_source = main_source.replace(
+              'Api.request("GET", "/v1/conversations"',
+              'Api.requestAfterHealth("GET", "/v1/conversations"'
+          )
+          rows = main_source.splitlines()
+          phone_lines = [i for i, line in enumerate(rows) if "phone.matches(" in line]
+          if len(phone_lines) != 1:
+              raise SystemExit(f"Expected one phone validation expression, found {len(phone_lines)}")
+          rows[phone_lines[0]] = r'        if (!phone.matches("\\+989[0-9]{9}")) { toast("فقط شماره موبایل ایران با +98 پذیرفته می‌شود"); return; }'
+          main_source = "\n".join(rows) + "\n"
+          main_source = main_source.replace("مثلاً +4915123456789", "مثلاً +989xxxxxxxxx")
+          main_source = main_source.replace("شماره تلفن همراه (با کد کشور)", "شماره موبایل ایران (+98)")
+          main_file.write_text(main_source)
+
+                    build_file = Path("android/app/build.gradle")
           rows = build_file.read_text().splitlines()
           app_ids = [i for i, line in enumerate(rows) if line.strip().startswith("applicationId ")]
           codes = [i for i, line in enumerate(rows) if line.strip().startswith("versionCode ")]
@@ -124,7 +181,7 @@ jobs:
       - name: Restore established HamPayam signing key
         uses: actions/download-artifact@v4
         with:
-          name: HAM-PAYAM-1.3.4-SIGNED-RELEASE
+          name: HAM-PAYAM-1.3.3-SIGNED-RELEASE
           run-id: 50267513540
           github-token: ${{ secrets.GITHUB_TOKEN }}
           repository: ${{ github.repository }}
@@ -174,24 +231,12 @@ jobs:
           file "$FINAL"
           sha256sum "$FINAL"
 
-          cp "$KEYSTORE" "$OUT/HamPayam-Release-2026.jks"
-          cat > "$OUT/SIGNING-INFO.txt" <<EOF
-          HamPayam Android signing information
-          Alias: hampayam-release
-          Keystore: HamPayam-Release-2026.jks
-          Store password: $STORE_PASS
-          Key password: $STORE_PASS
-          Package: ir.hampayam.messenger
-          Version: 1.3.4 (versionCode 6)
-          Signature schemes: v1, v2, v3
-          The established signing key is reused for compatible future updates.
-          EOF
           rm -f "$ALIGNED"
 
       - name: Upload signed HamPayam release bundle
         uses: actions/upload-artifact@v4
         with:
           name: HAM-PAYAM-1.3.3-SIGNED-RELEASE
-          path: out/*
+          path: out/HAM-PAYAM-1.3.4-RELEASE.apk
           if-no-files-found: error
           retention-days: 14
