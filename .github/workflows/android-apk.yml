@@ -73,8 +73,8 @@ jobs:
           gradle = re.sub(r'applicationId\\s+["\\'][^"\\']+["\\']', 'applicationId "ir.hampayam.messenger"', gradle, count=1)
           if 'ir.hampayam.messenger' not in gradle:
               raise SystemExit("Failed to set HamPayam applicationId")
-          gradle = re.sub(r'versionCode\\s+\\d+', 'versionCode 3', gradle, count=1)
-          gradle = re.sub(r'versionName\\s+["\\'][^"\\']+["\\']', 'versionName "1.3.1"', gradle, count=1)
+          gradle = re.sub(r'versionCode\\s+\\d+', 'versionCode 4', gradle, count=1)
+          gradle = re.sub(r'versionName\\s+["\\'][^"\\']+["\\']', 'versionName "1.3.2"', gradle, count=1)
           build_file.write_text(gradle)
           print("Verified applicationId: ir.hampayam.messenger")
           PY
