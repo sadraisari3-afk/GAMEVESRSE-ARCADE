@@ -100,7 +100,7 @@ jobs:
               insert_at = api_source.rfind("}")
               if insert_at < 0:
                   raise SystemExit("Api.java class closing brace not found")
-              api_source = api_source[:insert_at] + "\\n" + helper + "\\n" + api_source[insert_at:]
+              api_source = api_source[:insert_at] + "\n" + helper + "\n" + api_source[insert_at:]
           api_file.write_text(api_source)
 
           main_file = Path("android/app/src/main/java/com/sadra/messenger/MainActivity.java")
