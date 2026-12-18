@@ -106,20 +106,69 @@ jobs:
             sleep $((attempt * 15))
           done
 
-      - name: Verify APK
+      - name: Align, sign, and verify installable APK
         shell: bash
         run: |
           set -euo pipefail
-          APK="android/app/build/outputs/apk/release/app-release-unsigned.apk"
-          test -s "$APK"
-          file "$APK"
-          sha256sum "$APK"
-          unzip -t "$APK" >/dev/null
+          UNSIGNED="android/app/build/outputs/apk/release/app-release-unsigned.apk"
+          test -s "$UNSIGNED"
+          SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
+          test -n "$SDK_ROOT"
+          BUILD_TOOLS="$(find "$SDK_ROOT/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -n 1)"
+          test -x "$BUILD_TOOLS/zipalign"
+          test -x "$BUILD_TOOLS/apksigner"
 
-      - name: Upload installable APK
+          OUT="$GITHUB_WORKSPACE/out"
+          mkdir -p "$OUT"
+          ALIGNED="$OUT/HAM-PAYAM-1.3.3-aligned.apk"
+          FINAL="$OUT/HAM-PAYAM-1.3.3-RELEASE.apk"
+          KEYSTORE="$OUT/HamPayam-Release-2026.jks"
+
+          "$BUILD_TOOLS/zipalign" -f -p 4 "$UNSIGNED" "$ALIGNED"
+
+          STORE_PASS="$(openssl rand -hex 24)"
+          keytool -genkeypair -noprompt \
+            -keystore "$KEYSTORE" \
+            -storetype JKS \
+            -alias hampayam-release \
+            -keyalg RSA -keysize 3072 -validity 10000 \
+            -storepass "$STORE_PASS" -keypass "$STORE_PASS" \
+            -dname "CN=HamPayam, OU=Android, O=HamPayam, L=Tehran, ST=Tehran, C=IR"
+
+          "$BUILD_TOOLS/apksigner" sign \
+            --ks "$KEYSTORE" \
+            --ks-key-alias hampayam-release \
+            --ks-pass "pass:$STORE_PASS" \
+            --key-pass "pass:$STORE_PASS" \
+            --v1-signing-enabled true \
+            --v2-signing-enabled true \
+            --v3-signing-enabled true \
+            --out "$FINAL" \
+            "$ALIGNED"
+
+          "$BUILD_TOOLS/apksigner" verify --verbose --print-certs "$FINAL"
+          "$BUILD_TOOLS/zipalign" -c -v 4 "$FINAL"
+          unzip -t "$FINAL" >/dev/null
+          file "$FINAL"
+          sha256sum "$FINAL"
+
+          cat > "$OUT/SIGNING-INFO.txt" <<EOF
+          HamPayam Android signing information
+          Alias: hampayam-release
+          Keystore: HamPayam-Release-2026.jks
+          Store password: $STORE_PASS
+          Key password: $STORE_PASS
+          Package: ir.hampayam.messenger
+          Version: 1.3.3 (versionCode 5)
+          Signature schemes: v1, v2, v3
+          Keep this keystore and these credentials private. They are required for future updates.
+          EOF
+          rm -f "$ALIGNED"
+
+      - name: Upload signed HamPayam release bundle
         uses: actions/upload-artifact@v4
         with:
-          name: HAM-PAYAM-UNSIGNED-RELEASE
-          path: android/app/build/outputs/apk/release/app-release-unsigned.apk
+          name: HAM-PAYAM-1.3.3-SIGNED-RELEASE
+          path: out/*
           if-no-files-found: error
           retention-days: 14
