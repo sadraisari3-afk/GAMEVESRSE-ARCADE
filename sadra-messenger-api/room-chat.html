@@ -1,0 +1,367 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#10172b">
+  <title>نوا روم | گفت‌وگوی زنده</title>
+  <style nonce="__NONCE__">
+    :root{color-scheme:dark;--bg:#0d1426;--panel:#151f35;--panel2:#1b2943;--line:#2c3b58;--text:#f4f7ff;--muted:#a9b6ce;--accent:#8b9cff;--accent2:#56d6c5;--danger:#ff8b9a}
+    *{box-sizing:border-box}
+    body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 85% 0%,#263964 0,transparent 42%),radial-gradient(ellipse at 0% 90%,#173b48 0,transparent 35%),var(--bg);color:var(--text);font-family:Tahoma,"Segoe UI",sans-serif}
+    button,input,textarea{font:inherit}
+    button{cursor:pointer}
+    .wrap{width:min(920px,100%);margin:0 auto;padding:24px 18px 34px}
+    header{display:flex;align-items:center;justify-content:space-between;margin-bottom:26px}
+    .brand{display:flex;align-items:center;gap:12px;font-weight:800;font-size:20px;letter-spacing:-.4px}
+    .brand-mark{width:42px;height:42px;border-radius:15px;background:linear-gradient(145deg,#8b9cff,#50d6c6);display:grid;place-items:center;color:#10172b;font-size:22px;box-shadow:0 10px 28px #536bdc55}
+    .tag{font-size:12px;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:8px 12px}
+    .card{background:linear-gradient(150deg,#192640f2,#121c31f2);border:1px solid #344463;border-radius:26px;box-shadow:0 24px 70px #0005}
+    .join-card{max-width:570px;margin:6vh auto 0;padding:34px}
+    .eyebrow{display:inline-flex;align-items:center;gap:8px;color:#a8f4e7;background:#173d42;border:1px solid #286267;border-radius:999px;padding:7px 12px;font-size:12px;margin-bottom:18px}
+    h1{font-size:clamp(26px,5vw,39px);line-height:1.35;margin:0 0 10px;letter-spacing:-1px}
+    .sub{color:var(--muted);line-height:1.9;margin:0 0 28px;font-size:14px}
+    .field{display:block;margin:17px 0}
+    .field span{display:block;color:#dce5f8;font-size:13px;margin:0 0 9px}
+    .field input{width:100%;height:52px;border-radius:14px;border:1px solid #364865;background:#0e192c;color:var(--text);padding:0 15px;outline:none;transition:.2s}
+    .field input:focus{border-color:var(--accent);box-shadow:0 0 0 3px #8b9cff22}
+    .actions{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:24px}
+    .btn{min-height:50px;border:0;border-radius:14px;padding:0 18px;font-weight:700;transition:transform .15s,filter .15s}
+    .btn:active{transform:scale(.98)}
+    .primary{background:linear-gradient(120deg,#8497ff,#6a7ce8);color:#10172b}
+    .secondary{background:#263653;color:#edf2ff;border:1px solid #405375}
+    .btn:disabled{opacity:.55;cursor:not-allowed}
+    .notice{font-size:12px;color:#aebbd2;line-height:1.9;margin-top:22px;padding:12px 14px;border-radius:13px;background:#101a2d;border:1px solid #2a3a56}
+    .status{font-size:12px;color:var(--muted);min-height:22px;margin-top:14px}
+    .status.error{color:var(--danger)}
+    .room-card{display:none;overflow:hidden;margin-top:12px;min-height:min(720px,82vh)}
+    .room-card.active{display:flex;flex-direction:column}
+    .room-head{padding:18px 20px;display:flex;align-items:center;justify-content:space-between;gap:12px;border-bottom:1px solid var(--line);background:#192640}
+    .room-info{min-width:0}
+    .room-title{font-size:18px;font-weight:800;overflow-wrap:anywhere}
+    .room-meta{font-size:12px;color:var(--muted);margin-top:7px}
+    .room-actions{display:flex;align-items:center;gap:8px;flex-shrink:0}
+    .mini{border:1px solid #405375;background:#263653;color:#edf2ff;border-radius:11px;padding:9px 12px;font-size:12px}
+    .online{display:flex;align-items:center;gap:7px;background:#173a38;border:1px solid #28605a;border-radius:999px;padding:8px 10px;color:#a6f0df;font-size:12px;white-space:nowrap}
+    .dot{width:7px;height:7px;border-radius:50%;background:#56d6c5;box-shadow:0 0 10px #56d6c5}
+    .messages{padding:20px;display:flex;flex:1;min-height:300px;max-height:58vh;overflow:auto;flex-direction:column;gap:12px;scroll-behavior:smooth}
+    .empty{color:var(--muted);text-align:center;margin:auto;font-size:13px;line-height:2}
+    .msg{max-width:min(78%,540px);padding:11px 14px;border-radius:17px;background:#243450;border:1px solid #354969;align-self:flex-start;overflow-wrap:anywhere}
+    .msg.mine{align-self:flex-end;background:linear-gradient(135deg,#354a7a,#2a406a);border-color:#5168a0}
+    .msg-name{font-size:11px;color:#a9c2ff;margin-bottom:6px;font-weight:700}
+    .msg.mine .msg-name{color:#b6f1e7}
+    .msg-body{font-size:14px;line-height:1.85;white-space:pre-wrap;overflow-wrap:anywhere}
+    .msg-time{font-size:10px;color:#a8b6ce;text-align:left;margin-top:6px;direction:ltr}
+    .composer{padding:14px 16px 16px;border-top:1px solid var(--line);background:#111c30}
+    .composer form{display:flex;gap:10px;align-items:flex-end}
+    .composer textarea{resize:none;flex:1;min-height:48px;max-height:120px;border-radius:14px;border:1px solid #364865;background:#0d1729;color:var(--text);padding:13px 14px;outline:none;line-height:1.6}
+    .composer textarea:focus{border-color:var(--accent)}
+    .send{height:48px;min-width:78px;border:0;border-radius:14px;background:linear-gradient(120deg,#69d8c8,#92e9dd);color:#10202a;font-weight:800}
+    .conn{font-size:11px;color:var(--muted);margin:9px 4px 0;min-height:18px}
+    .conn.bad{color:var(--danger)}
+    .hidden{display:none!important}
+    @media(max-width:600px){.wrap{padding:16px 12px 25px}.tag{display:none}.join-card{padding:25px 20px;margin-top:4vh}.room-head{padding:14px 12px}.room-title{font-size:16px}.room-actions{gap:5px}.mini{padding:8px 9px}.online{padding:7px 8px}.messages{padding:14px 10px;max-height:62vh}.msg{max-width:88%}.composer{padding:12px 10px}.send{min-width:62px}.actions{gap:8px}.btn{padding:0 10px;font-size:13px}}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div class="brand"><div class="brand-mark">ن</div><span>نوا روم</span></div>
+      <div class="tag">گفت‌وگوی زنده و ساده</div>
+    </header>
+
+    <main>
+      <section id="joinView" class="card join-card">
+        <div class="eyebrow"><span class="dot"></span> اتاق‌های زنده</div>
+        <h1>یه اتاق بساز،<br>با هم حرف بزنید.</h1>
+        <p class="sub">یک نام برای خودت و یک نام برای اتاق انتخاب کن. اتاق را بساز یا نام اتاق دوستت را وارد کن تا به گفت‌وگو بپیوندی.</p>
+        <label class="field"><span>اسم نمایشی تو</span><input id="displayName" maxlength="24" autocomplete="nickname" placeholder="مثلاً سارا"></label>
+        <label class="field"><span>اسم اتاق</span><input id="roomName" maxlength="48" autocomplete="off" placeholder="مثلاً دوستان"></label>
+        <div class="actions">
+          <button id="createBtn" class="btn primary" type="button">ساخت اتاق</button>
+          <button id="joinBtn" class="btn secondary" type="button">ورود به اتاق</button>
+        </div>
+        <div id="homeStatus" class="status" role="status">در حال اتصال امن به سرور…</div>
+        <div class="notice">نکتهٔ امنیتی: هرکس نام اتاق را بداند می‌تواند وارد شود. نام واقعی، شماره، آدرس، مدرسه یا اطلاعات خصوصی‌ات را در گفت‌وگو نفرست.</div>
+      </section>
+
+      <section id="roomView" class="card room-card">
+        <div class="room-head">
+          <div class="room-info">
+            <div class="room-title" id="roomTitle">اتاق</div>
+            <div class="room-meta">پیام‌ها برای اعضای اتاق زنده ارسال می‌شوند</div>
+          </div>
+          <div class="room-actions">
+            <div class="online"><span class="dot"></span><span id="onlineCount">۱</span> آنلاین</div>
+            <button id="shareBtn" class="mini" type="button">اشتراک</button>
+            <button id="leaveBtn" class="mini" type="button">خروج</button>
+          </div>
+        </div>
+        <div id="messages" class="messages" aria-live="polite">
+          <div class="empty">هنوز پیامی نیست.<br>اولین پیام را بفرست!</div>
+        </div>
+        <div class="composer">
+          <form id="messageForm">
+            <textarea id="messageInput" maxlength="2000" rows="1" placeholder="پیامت رو بنویس…" aria-label="متن پیام"></textarea>
+            <button id="sendBtn" class="send" type="submit">ارسال</button>
+          </form>
+          <div id="connectionStatus" class="conn">در حال اتصال…</div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script nonce="__NONCE__">
+  (() => {
+    'use strict';
+    const $ = id => document.getElementById(id);
+    let session = null;
+    let socket = null;
+    let currentRoom = null;
+    let currentDisplayName = '';
+    let reconnectingAuth = false;
+    const STORAGE_KEY = 'nava_room_session_v1';
+
+    function showStatus(message, error) {
+      const el = $('homeStatus');
+      el.textContent = message || '';
+      el.classList.toggle('error', Boolean(error));
+    }
+    function connectionStatus(message, error) {
+      $('connectionStatus').textContent = message || '';
+      $('connectionStatus').classList.toggle('bad', Boolean(error));
+    }
+    function saveSession() {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(session)); } catch (_) {}
+    }
+    async function refreshSession() {
+      if (!session || !session.refreshToken) throw new Error('SESSION_EXPIRED');
+      const response = await fetch('/v1/auth/refresh', {
+        method: 'POST',
+        headers: {'Content-Type':'application/json'},
+        body: JSON.stringify({refreshToken:session.refreshToken})
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(data.error || 'SESSION_EXPIRED');
+      session = data;
+      saveSession();
+    }
+    async function ensureSession() {
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (saved) {
+          session = JSON.parse(saved);
+          if (session && session.refreshToken) {
+            await refreshSession();
+            return;
+          }
+        }
+      } catch (_) {}
+      const response = await fetch('/v1/auth/guest', {method:'POST'});
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(data.error || 'SERVER_UNAVAILABLE');
+      session = data;
+      saveSession();
+    }
+    async function api(path, options) {
+      const opts = options || {};
+      const run = () => fetch(path, {
+        method: opts.method || 'GET',
+        headers: Object.assign({'Content-Type':'application/json'}, session ? {'Authorization':'Bearer ' + session.accessToken} : {}, opts.headers || {}),
+        body: opts.body ? JSON.stringify(opts.body) : undefined
+      });
+      let response = await run();
+      if (response.status === 401 && session && session.refreshToken) {
+        await refreshSession();
+        response = await run();
+      }
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(data.error || ('HTTP_' + response.status));
+      return data;
+    }
+    function validateFields() {
+      const displayName = $('displayName').value.trim();
+      const roomName = $('roomName').value.trim();
+      if ([...displayName].length < 2 || [...displayName].length > 24) throw new Error('اسم نمایشی باید بین ۲ تا ۲۴ حرف باشد.');
+      if ([...roomName].length < 2 || [...roomName].length > 48) throw new Error('نام اتاق باید بین ۲ تا ۴۸ حرف باشد.');
+      return {displayName, roomName};
+    }
+    function formatTime(value) {
+      try { return new Date(value).toLocaleTimeString('fa-IR', {hour:'2-digit',minute:'2-digit'}); }
+      catch (_) { return ''; }
+    }
+    function appendMessage(message) {
+      const empty = $('messages').querySelector('.empty');
+      if (empty) empty.remove();
+      const row = document.createElement('article');
+      row.className = 'msg' + (session && message.senderId === session.user.id ? ' mine' : '');
+      const name = document.createElement('div');
+      name.className = 'msg-name';
+      name.textContent = message.senderName || 'کاربر';
+      const body = document.createElement('div');
+      body.className = 'msg-body';
+      body.textContent = message.body || '';
+      const time = document.createElement('div');
+      time.className = 'msg-time';
+      time.textContent = formatTime(message.createdAt);
+      row.append(name, body, time);
+      $('messages').appendChild(row);
+      $('messages').scrollTop = $('messages').scrollHeight;
+    }
+    function replaceMessages(messages) {
+      $('messages').replaceChildren();
+      if (!messages || !messages.length) {
+        const empty = document.createElement('div');
+        empty.className = 'empty';
+        empty.innerHTML = 'هنوز پیامی نیست.<br>اولین پیام را بفرست!';
+        $('messages').appendChild(empty);
+        return;
+      }
+      messages.forEach(appendMessage);
+    }
+    async function loadMessages() {
+      const data = await api('/v1/rooms/' + encodeURIComponent(currentRoom.id) + '/messages');
+      replaceMessages(data.messages || []);
+    }
+    function connectSocket() {
+      if (socket) socket.disconnect();
+      socket = io({auth:{token:session.accessToken}, reconnection:true, reconnectionAttempts:Infinity, reconnectionDelay:700, reconnectionDelayMax:5000});
+      socket.on('connect', async () => {
+        connectionStatus('متصل؛ پیام‌ها زنده ارسال می‌شوند.');
+        socket.emit('public-room:join', {roomId:currentRoom.id}, async result => {
+          if (!result || !result.ok) {
+            connectionStatus('ورود زنده به اتاق ناموفق بود. دوباره تلاش کن.', true);
+            return;
+          }
+          try { await loadMessages(); } catch (_) {}
+        });
+      });
+      socket.on('public-room:message', message => appendMessage(message));
+      socket.on('public-room:presence', data => {
+        $('onlineCount').textContent = Number(data && data.count || 1).toLocaleString('fa-IR');
+      });
+      socket.on('disconnect', () => connectionStatus('اتصال قطع شد؛ در حال تلاش برای وصل مجدد…', true));
+      socket.on('connect_error', async error => {
+        connectionStatus('اتصال برقرار نشد؛ در حال تلاش دوباره…', true);
+        if (!reconnectingAuth && session && session.refreshToken && error && ['INVALID_TOKEN','SESSION_EXPIRED'].includes(error.message)) {
+          reconnectingAuth = true;
+          try {
+            await refreshSession();
+            socket.auth = {token:session.accessToken};
+            socket.connect();
+          } catch (_) {
+            connectionStatus('نشست منقضی شده؛ صفحه را دوباره باز کن.', true);
+          } finally {
+            reconnectingAuth = false;
+          }
+        }
+      });
+    }
+    async function openRoom(room) {
+      currentRoom = room;
+      $('roomTitle').textContent = 'اتاق «' + room.name + '»';
+      $('joinView').classList.add('hidden');
+      $('roomView').classList.add('active');
+      $('onlineCount').textContent = '۱';
+      $('messages').replaceChildren();
+      const empty = document.createElement('div');
+      empty.className = 'empty';
+      empty.textContent = 'در حال دریافت پیام‌ها…';
+      $('messages').appendChild(empty);
+      try { await loadMessages(); } catch (error) { connectionStatus('دریافت پیام‌ها ناموفق بود.', true); }
+      connectSocket();
+      $('messageInput').focus();
+    }
+    async function createRoom() {
+      try {
+        const fields = validateFields();
+        currentDisplayName = fields.displayName;
+        $('createBtn').disabled = $('joinBtn').disabled = true;
+        showStatus('در حال ساخت اتاق…');
+        const result = await api('/v1/rooms', {method:'POST', body:fields});
+        await openRoom(result.room);
+      } catch (error) {
+        const message = error.message === 'ROOM_EXISTS' ? 'این نام اتاق قبلاً ساخته شده؛ روی «ورود به اتاق» بزن.' : error.message;
+        showStatus(message || 'ساخت اتاق انجام نشد.', true);
+      } finally {
+        $('createBtn').disabled = $('joinBtn').disabled = false;
+      }
+    }
+    async function joinRoom() {
+      try {
+        const fields = validateFields();
+        currentDisplayName = fields.displayName;
+        $('createBtn').disabled = $('joinBtn').disabled = true;
+        showStatus('در حال ورود به اتاق…');
+        const result = await api('/v1/rooms/join', {method:'POST', body:fields});
+        await openRoom(result.room);
+      } catch (error) {
+        const messages = {
+          ROOM_NOT_FOUND:'اتاقی با این نام پیدا نشد. نام را دقیق بررسی کن.',
+          ROOM_FULL:'ظرفیت این اتاق تکمیل شده است.'
+        };
+        showStatus(messages[error.message] || error.message || 'ورود به اتاق انجام نشد.', true);
+      } finally {
+        $('createBtn').disabled = $('joinBtn').disabled = false;
+      }
+    }
+    function leaveRoom() {
+      if (socket) { socket.disconnect(); socket = null; }
+      currentRoom = null;
+      $('roomView').classList.remove('active');
+      $('joinView').classList.remove('hidden');
+      showStatus('از اتاق خارج شدی. می‌توانی اتاق دیگری بسازی یا وارد شوی.');
+    }
+    async function sendMessage(event) {
+      event.preventDefault();
+      const body = $('messageInput').value.trim();
+      if (!body || !socket || !socket.connected || !currentRoom) return;
+      $('sendBtn').disabled = true;
+      socket.emit('public-room:message', {roomId:currentRoom.id, body}, result => {
+        $('sendBtn').disabled = false;
+        if (result && result.ok) {
+          $('messageInput').value = '';
+          $('messageInput').focus();
+        } else {
+          connectionStatus(result && result.error === 'RATE_LIMITED' ? 'کمی آهسته‌تر پیام بفرست.' : 'پیام ارسال نشد؛ دوباره تلاش کن.', true);
+        }
+      });
+    }
+    async function shareRoom() {
+      if (!currentRoom) return;
+      const link = location.origin + '/rooms?room=' + encodeURIComponent(currentRoom.name);
+      try {
+        if (navigator.share) await navigator.share({title:'نوا روم', text:'برای ورود به اتاق «' + currentRoom.name + '» این لینک را باز کن:', url:link});
+        else {
+          await navigator.clipboard.writeText(link);
+          connectionStatus('لینک اتاق کپی شد.');
+        }
+      } catch (_) {
+        try {
+          await navigator.clipboard.writeText(link);
+          connectionStatus('لینک اتاق کپی شد.');
+        } catch (__) { connectionStatus('امکان کپی لینک در این مرورگر وجود ندارد.', true); }
+      }
+    }
+    $('createBtn').addEventListener('click', createRoom);
+    $('joinBtn').addEventListener('click', joinRoom);
+    $('leaveBtn').addEventListener('click', leaveRoom);
+    $('shareBtn').addEventListener('click', shareRoom);
+    $('messageForm').addEventListener('submit', sendMessage);
+    $('messageInput').addEventListener('keydown', event => {
+      if (event.key === 'Enter' && !event.shiftKey) {
+        event.preventDefault();
+        $('messageForm').requestSubmit();
+      }
+    });
+    const roomFromLink = new URLSearchParams(location.search).get('room');
+    if (roomFromLink) $('roomName').value = roomFromLink;
+    ensureSession().then(() => {
+      if (!$('displayName').value) $('displayName').value = session.user.displayName || '';
+      showStatus('آماده‌ای! اسم اتاق را وارد کن یا یک اتاق بساز.');
+    }).catch(() => showStatus('اتصال به سرور برقرار نشد. اینترنت را بررسی و صفحه را تازه‌سازی کن.', true));
+  })();
+  </script>
+</body>
+</html>
