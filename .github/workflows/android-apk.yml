@@ -12,6 +12,7 @@ on:
 
 permissions:
   contents: read
+  actions: read
 
 jobs:
   build:
@@ -85,12 +86,12 @@ jobs:
           if len(app_ids) != 1 or len(codes) != 1 or len(names) != 1:
               raise SystemExit(f"Gradle fields not unique: appId={len(app_ids)}, code={len(codes)}, name={len(names)}")
           for i, value in ((app_ids[0], 'applicationId "ir.hampayam.messenger"'),
-                           (codes[0], "versionCode 5"),
-                           (names[0], 'versionName "1.3.3"')):
+                           (codes[0], "versionCode 6"),
+                           (names[0], 'versionName "1.3.4"')):
               indent = rows[i][:len(rows[i]) - len(rows[i].lstrip())]
               rows[i] = indent + value
           build_file.write_text("\n".join(rows) + "\n")
-          print("applicationId=ir.hampayam.messenger; version=1.3.3; versionCode=5")
+          print("applicationId=ir.hampayam.messenger; version=1.3.4; versionCode=6")
           PY
 
       - name: Set up Java 17
@@ -120,6 +121,15 @@ jobs:
             sleep $((attempt * 15))
           done
 
+      - name: Restore established HamPayam signing key
+        uses: actions/download-artifact@v4
+        with:
+          name: HAM-PAYAM-1.3.4-SIGNED-RELEASE
+          run-id: 50267513540
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          repository: ${{ github.repository }}
+          path: signing
+
       - name: Align, sign, and verify installable APK
         shell: bash
         run: |
@@ -134,20 +144,18 @@ jobs:
 
           OUT="$GITHUB_WORKSPACE/out"
           mkdir -p "$OUT"
-          ALIGNED="$OUT/HAM-PAYAM-1.3.3-aligned.apk"
-          FINAL="$OUT/HAM-PAYAM-1.3.3-RELEASE.apk"
-          KEYSTORE="$OUT/HamPayam-Release-2026.jks"
+          ALIGNED="$OUT/HAM-PAYAM-1.3.4-aligned.apk"
+          FINAL="$OUT/HAM-PAYAM-1.3.4-RELEASE.apk"
+          KEYSTORE="$GITHUB_WORKSPACE/signing/HamPayam-Release-2026.jks"
+          INFO="$GITHUB_WORKSPACE/signing/SIGNING-INFO.txt"
+
+          test -s "$KEYSTORE"
+          test -s "$INFO"
+          STORE_PASS="$(sed -n 's/^Store password: //p' "$INFO" | head -n 1)"
+          test -n "$STORE_PASS"
+          keytool -list -keystore "$KEYSTORE" -storepass "$STORE_PASS" -alias hampayam-release >/dev/null
 
           "$BUILD_TOOLS/zipalign" -f -p 4 "$UNSIGNED" "$ALIGNED"
-
-          STORE_PASS="$(openssl rand -hex 24)"
-          keytool -genkeypair -noprompt \
-            -keystore "$KEYSTORE" \
-            -storetype JKS \
-            -alias hampayam-release \
-            -keyalg RSA -keysize 3072 -validity 10000 \
-            -storepass "$STORE_PASS" -keypass "$STORE_PASS" \
-            -dname "CN=HamPayam, OU=Android, O=HamPayam, L=Tehran, ST=Tehran, C=IR"
 
           "$BUILD_TOOLS/apksigner" sign \
             --ks "$KEYSTORE" \
@@ -166,6 +174,7 @@ jobs:
           file "$FINAL"
           sha256sum "$FINAL"
 
+          cp "$KEYSTORE" "$OUT/HamPayam-Release-2026.jks"
           cat > "$OUT/SIGNING-INFO.txt" <<EOF
           HamPayam Android signing information
           Alias: hampayam-release
@@ -173,9 +182,9 @@ jobs:
           Store password: $STORE_PASS
           Key password: $STORE_PASS
           Package: ir.hampayam.messenger
-          Version: 1.3.3 (versionCode 5)
+          Version: 1.3.4 (versionCode 6)
           Signature schemes: v1, v2, v3
-          Keep this keystore and these credentials private. They are required for future updates.
+          The established signing key is reused for compatible future updates.
           EOF
           rm -f "$ALIGNED"
 
