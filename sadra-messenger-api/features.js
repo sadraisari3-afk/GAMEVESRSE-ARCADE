@@ -1,4 +1,5 @@
 import crypto from 'node:crypto';
+import { readFile } from 'node:fs/promises';
 
 const PHONE_RE = /^\+989\d{9}$/;
 const KEY_RE = /^[A-Za-z0-9+/=_-]{80,1024}$/;
@@ -285,6 +286,183 @@ export function installFeatures({ app, io, q, auth, authLimit, sessionFor }) {
         }
       });
     }
+  });
+
+
+  // Public, name-based live rooms (messages are stored in Postgres).
+  const roomsReady = q(
+    "CREATE TABLE IF NOT EXISTS public_rooms (" +
+    "id UUID PRIMARY KEY DEFAULT gen_random_uuid(), " +
+    "room_name VARCHAR(48) NOT NULL, room_key VARCHAR(100) NOT NULL UNIQUE, " +
+    "created_by UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE, " +
+    "created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()); " +
+    "CREATE TABLE IF NOT EXISTS public_room_members (" +
+    "room_id UUID NOT NULL REFERENCES public_rooms(id) ON DELETE CASCADE, " +
+    "user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE, " +
+    "display_name VARCHAR(24) NOT NULL, joined_at TIMESTAMPTZ NOT NULL DEFAULT NOW(), " +
+    "PRIMARY KEY(room_id,user_id)); " +
+    "CREATE TABLE IF NOT EXISTS public_room_messages (" +
+    "id UUID PRIMARY KEY DEFAULT gen_random_uuid(), " +
+    "room_id UUID NOT NULL REFERENCES public_rooms(id) ON DELETE CASCADE, " +
+    "sender_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE, " +
+    "sender_name VARCHAR(24) NOT NULL, body VARCHAR(2000) NOT NULL CHECK(length(trim(body))>0), " +
+    "created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()); " +
+    "CREATE INDEX IF NOT EXISTS public_room_messages_page_idx ON public_room_messages(room_id,created_at DESC); " +
+    "CREATE INDEX IF NOT EXISTS public_room_members_user_idx ON public_room_members(user_id,room_id)"
+  ).then(() => true).catch(error => {
+    console.error('Public room database setup failed:', error.message);
+    return false;
+  });
+
+  const cleanRoomName = value => {
+    const name = String(value ?? '').normalize('NFKC').trim().replace(/\s+/gu, ' ');
+    if ([...name].length < 2 || [...name].length > 48 || !/^[\p{L}\p{N}][\p{L}\p{N} _.-]*$/u.test(name)) return null;
+    return { name, key: name.toLowerCase() };
+  };
+  const cleanRoomDisplayName = value => {
+    const name = String(value ?? '').normalize('NFKC').trim().replace(/\s+/gu, ' ');
+    if ([...name].length < 2 || [...name].length > 24 || !/^[\p{L}\p{N}_ .-]+$/u.test(name)) return null;
+    return name;
+  };
+  const roomIdIsValid = value => /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(String(value || ''));
+
+  app.get('/rooms', async (_req, res, next) => {
+    try {
+      const nonce = crypto.randomBytes(18).toString('base64');
+      const html = await readFile(new URL('./room-chat.html', import.meta.url), 'utf8');
+      res.setHeader('Content-Security-Policy',
+        "default-src 'self'; script-src 'self' 'nonce-" + nonce +
+        "'; style-src 'self' 'nonce-" + nonce +
+        "'; connect-src 'self' ws: wss:; img-src 'self' data:; font-src 'self' data:; " +
+        "object-src 'none'; base-uri 'self'; frame-ancestors 'none'");
+      res.type('html').send(html.replaceAll('__NONCE__', nonce));
+    } catch (error) { next(error); }
+  });
+
+  app.post('/v1/rooms', auth, async (req, res) => {
+    if (!await roomsReady) return res.status(503).json({ error: 'ROOMS_UNAVAILABLE' });
+    const room = cleanRoomName(req.body?.roomName);
+    const displayName = cleanRoomDisplayName(req.body?.displayName);
+    if (!room || !displayName) return res.status(400).json({ error: 'INVALID_ROOM_OR_NAME' });
+    try {
+      const created = await q(
+        'INSERT INTO public_rooms(room_name,room_key,created_by) VALUES($1,$2,$3) RETURNING id,room_name AS name,created_at',
+        [room.name, room.key, req.user.id]
+      );
+      await q(
+        'INSERT INTO public_room_members(room_id,user_id,display_name) VALUES($1,$2,$3)',
+        [created.rows[0].id, req.user.id, displayName]
+      );
+      return res.status(201).json({ room: created.rows[0] });
+    } catch (error) {
+      if (error.code === '23505') return res.status(409).json({ error: 'ROOM_EXISTS' });
+      throw error;
+    }
+  });
+
+  app.post('/v1/rooms/join', auth, async (req, res) => {
+    if (!await roomsReady) return res.status(503).json({ error: 'ROOMS_UNAVAILABLE' });
+    const room = cleanRoomName(req.body?.roomName);
+    const displayName = cleanRoomDisplayName(req.body?.displayName);
+    if (!room || !displayName) return res.status(400).json({ error: 'INVALID_ROOM_OR_NAME' });
+    const found = await q(
+      'SELECT id,room_name AS name,created_at FROM public_rooms WHERE room_key=$1',
+      [room.key]
+    );
+    if (!found.rows[0]) return res.status(404).json({ error: 'ROOM_NOT_FOUND' });
+    const member = await q(
+      'SELECT 1 FROM public_room_members WHERE room_id=$1 AND user_id=$2',
+      [found.rows[0].id, req.user.id]
+    );
+    if (!member.rowCount) {
+      const count = await q('SELECT COUNT(*)::int AS count FROM public_room_members WHERE room_id=$1', [found.rows[0].id]);
+      if (count.rows[0].count >= 100) return res.status(409).json({ error: 'ROOM_FULL' });
+    }
+    await q(
+      'INSERT INTO public_room_members(room_id,user_id,display_name) VALUES($1,$2,$3) ' +
+      'ON CONFLICT(room_id,user_id) DO UPDATE SET display_name=EXCLUDED.display_name,joined_at=NOW()',
+      [found.rows[0].id, req.user.id, displayName]
+    );
+    return res.json({ room: found.rows[0] });
+  });
+
+  app.get('/v1/rooms/:id/messages', auth, async (req, res) => {
+    if (!await roomsReady) return res.status(503).json({ error: 'ROOMS_UNAVAILABLE' });
+    if (!roomIdIsValid(req.params.id)) return res.status(400).json({ error: 'INVALID_ROOM' });
+    const member = await q(
+      'SELECT 1 FROM public_room_members WHERE room_id=$1 AND user_id=$2',
+      [req.params.id, req.user.id]
+    );
+    if (!member.rowCount) return res.status(403).json({ error: 'NOT_A_ROOM_MEMBER' });
+    const result = await q(
+      'SELECT id,sender_id AS "senderId",sender_name AS "senderName",body,created_at AS "createdAt" ' +
+      'FROM public_room_messages WHERE room_id=$1 ORDER BY created_at DESC LIMIT 60',
+      [req.params.id]
+    );
+    return res.json({ messages: result.rows.reverse() });
+  });
+
+  io.on('connection', socket => {
+    socket.data.publicRoomWindow = Date.now();
+    socket.data.publicRoomCount = 0;
+    socket.on('public-room:join', async (payload = {}, callback = () => {}) => {
+      const reply = typeof callback === 'function' ? callback : () => {};
+      try {
+        if (!await roomsReady) return reply({ ok: false, error: 'ROOMS_UNAVAILABLE' });
+        const roomId = String(payload?.roomId || '');
+        if (!roomIdIsValid(roomId)) return reply({ ok: false, error: 'INVALID_ROOM' });
+        const member = await q(
+          'SELECT 1 FROM public_room_members WHERE room_id=$1 AND user_id=$2',
+          [roomId, socket.data.user.id]
+        );
+        if (!member.rowCount) return reply({ ok: false, error: 'NOT_A_ROOM_MEMBER' });
+        const channel = 'public-room:' + roomId;
+        await socket.join(channel);
+        reply({ ok: true });
+        const count = io.sockets.adapter.rooms.get(channel)?.size || 1;
+        io.to(channel).emit('public-room:presence', { count });
+      } catch (error) {
+        console.error('Public room join failed:', error.message);
+        reply({ ok: false, error: 'SERVER_ERROR' });
+      }
+    });
+    socket.on('public-room:message', async (payload = {}, callback = () => {}) => {
+      const reply = typeof callback === 'function' ? callback : () => {};
+      try {
+        if (!await roomsReady) return reply({ ok: false, error: 'ROOMS_UNAVAILABLE' });
+        const roomId = String(payload?.roomId || '');
+        if (!roomIdIsValid(roomId)) return reply({ ok: false, error: 'INVALID_ROOM' });
+        const channel = 'public-room:' + roomId;
+        if (!socket.rooms.has(channel)) return reply({ ok: false, error: 'NOT_IN_ROOM' });
+        const body = typeof payload?.body === 'string' ? payload.body.trim() : '';
+        if (!body || body.length > 2000) return reply({ ok: false, error: 'INVALID_MESSAGE' });
+        if (Date.now() - socket.data.publicRoomWindow > 60000) {
+          socket.data.publicRoomWindow = Date.now();
+          socket.data.publicRoomCount = 0;
+        }
+        if (++socket.data.publicRoomCount > 20) return reply({ ok: false, error: 'RATE_LIMITED' });
+        const inserted = await q(
+          'INSERT INTO public_room_messages(room_id,sender_id,sender_name,body) ' +
+          'SELECT $1,$2,display_name,$3 FROM public_room_members WHERE room_id=$1 AND user_id=$2 ' +
+          'RETURNING id,sender_name AS "senderName",body,created_at AS "createdAt"',
+          [roomId, socket.data.user.id, body]
+        );
+        if (!inserted.rows[0]) return reply({ ok: false, error: 'NOT_A_ROOM_MEMBER' });
+        const message = { ...inserted.rows[0], senderId: socket.data.user.id };
+        io.to(channel).emit('public-room:message', message);
+        reply({ ok: true });
+      } catch (error) {
+        console.error('Public room message failed:', error.message);
+        reply({ ok: false, error: 'SERVER_ERROR' });
+      }
+    });
+    socket.on('disconnecting', () => {
+      for (const channel of socket.rooms) {
+        if (!channel.startsWith('public-room:')) continue;
+        const count = Math.max(0, (io.sockets.adapter.rooms.get(channel)?.size || 1) - 1);
+        socket.to(channel).emit('public-room:presence', { count });
+      }
+    });
   });
 
   return { notifyConversationMessage, isPushConfigured: async () => Boolean(await messagingPromise), isOtpConfigured: () => kavenegarConfigured };
