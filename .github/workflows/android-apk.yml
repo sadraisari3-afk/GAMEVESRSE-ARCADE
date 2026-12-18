@@ -125,12 +125,12 @@ jobs:
               'Api.request("GET", "/v1/conversations"',
               'Api.requestAfterHealth("GET", "/v1/conversations"'
           )
-          rows = main_source.splitlines()
-          phone_lines = [i for i, line in enumerate(rows) if "phone.matches(" in line]
-          if len(phone_lines) != 1:
-              raise SystemExit(f"Expected one phone validation expression, found {len(phone_lines)}")
-          rows[phone_lines[0]] = r'        if (!phone.matches("\\+989[0-9]{9}")) { toast("فقط شماره موبایل ایران با +98 پذیرفته می‌شود"); return; }'
-          main_source = "\n".join(rows) + "\n"
+          old_phone_pattern = r'phone.matches("\\+[1-9][0-9]{7,14}")'
+          new_phone_pattern = r'phone.matches("\\+989[0-9]{9}")'
+          if old_phone_pattern not in main_source:
+              raise SystemExit("International phone validation pattern not found")
+          main_source = main_source.replace(old_phone_pattern, new_phone_pattern)
+          main_source = main_source.replace("شماره را با + و کد کشور وارد کن", "فقط شماره موبایل ایران با +98 پذیرفته می‌شود")
           main_source = main_source.replace("مثلاً +4915123456789", "مثلاً +989xxxxxxxxx")
           main_source = main_source.replace("شماره تلفن همراه (با کد کشور)", "شماره موبایل ایران (+98)")
           main_file.write_text(main_source)
