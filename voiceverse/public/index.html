@@ -7,8 +7,8 @@
   <meta name="description" content="VOICEVERSE — مترجم گفتاری فارسی به انگلیسی">
   <title>VOICEVERSE AI</title>
   <link rel="manifest" href="/manifest.webmanifest">
-  <link rel="stylesheet" href="/styles.css?v=12">
-  <script src="/app.js?v=12" defer></script>
+  <link rel="stylesheet" href="/styles.css?v=13">
+  <script src="/app.js?v=13" defer></script>
 </head>
 <body>
   <main class="screen" id="app" data-mode="orb" data-state="idle">
@@ -21,7 +21,7 @@
           <button class="top-icon" id="settingsButton" aria-label="تنظیمات صدا" aria-expanded="false">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h7m4 0h5M4 18h3m4 0h9M4 12h12"/><circle cx="13" cy="6" r="2"/><circle cx="9" cy="18" r="2"/><circle cx="18" cy="12" r="2"/></svg>
           </button>
-          <button class="top-icon" id="focusButton" aria-label="حالت تمرکز" aria-pressed="false">
+          <button class="top-icon" id="focusButton" aria-label="فعال‌سازی بارش برف" aria-pressed="false">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2v20M4.93 5l14.14 14M2 12h20M4.93 19 19.07 5M8 3.1 12 7l4-3.9M8 20.9 12 17l4 3.9M2.8 8l5.2 4-5.2 4M21.2 8 16 12l5.2 4"/></svg>
           </button>
         </div>
@@ -54,6 +54,7 @@
         <div class="orb-glow"></div>
         <div class="orb" id="orb">
           <div class="orb-sky"></div>
+          <div class="snow-layer" id="snowLayer" aria-hidden="true"></div>
           <div class="cloud cloud-a"></div>
           <div class="cloud cloud-b"></div>
           <div class="cloud cloud-c"></div>
