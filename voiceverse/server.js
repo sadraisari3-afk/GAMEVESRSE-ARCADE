@@ -67,7 +67,7 @@ async function googleTranslate(text) {
 
   const upstream = await fetch(endpoint, {
     headers: { "User-Agent": "VOICEVERSE/1.0" },
-    signal: AbortSignal.timeout(10_000),
+    signal: AbortSignal.timeout(7_000),
   });
   if (!upstream.ok) throw new Error("Primary translation provider unavailable");
   const translation = cleanGooglePayload(await upstream.json());
@@ -79,7 +79,7 @@ async function fallbackTranslate(text) {
   const endpoint = new URL("https://api.mymemory.translated.net/get");
   endpoint.searchParams.set("q", text);
   endpoint.searchParams.set("langpair", "fa|en");
-  const upstream = await fetch(endpoint, { signal: AbortSignal.timeout(10_000) });
+  const upstream = await fetch(endpoint, { signal: AbortSignal.timeout(7_000) });
   if (!upstream.ok) throw new Error("Fallback translation provider unavailable");
   const payload = await upstream.json();
   const translation = String(payload?.responseData?.translatedText || "").trim();
@@ -118,6 +118,7 @@ app.post("/api/translate", rateLimit, async (req, res) => {
     res.set("Cache-Control", "no-store");
     return res.json({ translation, cached: false });
   } catch {
+    console.error("[VOICEVERSE] translation providers failed");
     return res.status(502).json({
       error: "سرویس ترجمه در دسترس نیست. اتصال اینترنت را بررسی کن و دوباره امتحان کن.",
     });
