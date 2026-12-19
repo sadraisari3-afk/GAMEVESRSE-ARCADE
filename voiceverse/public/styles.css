@@ -187,3 +187,60 @@ button { -webkit-tap-highlight-color: transparent; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
 }
+
+
+/* VOICEVERSE mobile layout: keep the Persian text composer visible on first load. */
+@media (max-width: 560px) {
+  .screen { min-height: 0; }
+  .center-stage {
+    padding: max(86px, calc(env(safe-area-inset-top) + 78px)) 12px
+      max(94px, calc(env(safe-area-inset-bottom) + 82px));
+    overflow-y: auto;
+  }
+  .orb-wrap {
+    width: 140px; height: 140px; min-width: 140px; min-height: 140px;
+    margin: 0 0 7px;
+  }
+  .status-line { min-height: 20px; margin-bottom: 8px; font-size: 11px; }
+  .translation-card {
+    max-height: 88px; min-height: 76px; padding: 8px 10px 6px;
+  }
+  .translation-block { padding: 1px 0 3px; }
+  .block-label { margin-bottom: 2px; font-size: 9px; }
+  .source-text, .english-text { font-size: 11px; line-height: 1.45; }
+  .translation-footer { padding-top: 2px; font-size: 8px; }
+  .replay-button { padding: 4px 7px; font-size: 9px; }
+  .manual-heading {
+    display: block !important; margin: 8px 0 5px; font-size: 11px;
+  }
+  .manual-panel {
+    display: block !important; flex: 0 0 auto; margin: 0;
+    padding: 9px; border-radius: 13px;
+  }
+  .manual-panel label { margin-bottom: 4px; font-size: 10px; }
+  .manual-panel textarea {
+    display: block; min-height: 54px; height: 54px; max-height: 72px;
+    resize: none; padding: 8px; font-size: 12px;
+  }
+  .manual-actions { margin-top: 6px; gap: 7px; }
+  .translate-button { padding: 8px 11px; font-size: 10px; }
+  .bottom-bar {
+    left: 12px; right: 12px;
+    bottom: max(10px, env(safe-area-inset-bottom));
+    gap: 8px;
+  }
+  .prompt-pill { min-height: 58px; padding: 7px 10px; }
+  .mic-button, .stop-button { width: 58px; height: 58px; flex-basis: 58px; }
+}
+@media (max-width: 560px) and (max-height: 700px) {
+  .center-stage {
+    padding-top: max(78px, calc(env(safe-area-inset-top) + 70px));
+    padding-bottom: max(82px, calc(env(safe-area-inset-bottom) + 72px));
+  }
+  .orb-wrap {
+    width: 112px; height: 112px; min-width: 112px; min-height: 112px;
+    margin-bottom: 5px;
+  }
+  .translation-card { min-height: 68px; max-height: 76px; }
+  .status-line { margin-bottom: 5px; }
+}
