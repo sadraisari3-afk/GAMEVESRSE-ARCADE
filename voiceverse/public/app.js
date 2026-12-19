@@ -450,11 +450,26 @@
   $("backToOrbButton").addEventListener("click", openOrbMode);
   $("menuButton").addEventListener("click", () => togglePopover("menu"));
   $("settingsButton").addEventListener("click", () => togglePopover("settings"));
+  const snowLayer = $("snowLayer");
+  const snowflakeCount = 24;
+  for (let index = 0; index < snowflakeCount; index += 1) {
+    const flake = document.createElement("span");
+    flake.className = "snowflake";
+    flake.style.setProperty("--snow-left", ((index * 37 + 11) % 100) + "%");
+    flake.style.setProperty("--snow-delay", (-((index * 7) % 90) / 10) + "s");
+    flake.style.setProperty("--snow-duration", (5.8 + ((index * 13) % 42) / 10) + "s");
+    flake.style.setProperty("--snow-size", (2.5 + ((index * 5) % 4)) + "px");
+    flake.style.setProperty("--snow-drift", (((index * 17) % 45) - 22) + "px");
+    snowLayer.append(flake);
+  }
+
   $("focusButton").addEventListener("click", () => {
     const button = $("focusButton");
     const enabled = button.getAttribute("aria-pressed") !== "true";
     button.setAttribute("aria-pressed", String(enabled));
-    screen.classList.toggle("focus-mode", enabled);
+    screen.classList.toggle("snow-mode", enabled);
+    button.setAttribute("aria-label", enabled ? "خاموش کردن بارش برف" : "فعال‌سازی بارش برف");
+    button.title = enabled ? "خاموش کردن بارش برف" : "فعال‌سازی بارش برف";
   });
   micButton.addEventListener("click", () => {
     if (active) finishRecognition();
