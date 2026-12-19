@@ -4,10 +4,6 @@
   const $ = (id) => document.getElementById(id);
   const screen = $("app");
   const micButton = $("micButton");
-  const stopButton = $("stopButton");
-  const statusText = $("statusText");
-  const promptTitle = $("promptTitle");
-  const promptHint = $("promptHint");
   const sourceText = $("sourceText");
   const englishText = $("englishText");
   const translationState = $("translationState");
@@ -16,49 +12,47 @@
   const toastText = $("toastText");
   const settingsPopover = $("settingsPopover");
   const menuPopover = $("menuPopover");
-  const manualPanel = $("manualPanel");
   const manualText = $("manualText");
-  const translateButton = $("translateButton");
   const voiceSelect = $("voiceSelect");
   const rateSelect = $("rateSelect");
-  const focusButton = $("focusButton");
-
   const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+
   let recognition = null;
   let active = false;
+  let busy = false;
   let currentState = "idle";
   let finalTranscript = "";
-  let interimTranscript = "";
-  let restartTimer = null;
   let toastTimer = null;
-  let busy = false;
   let lastTranslation = "";
   let selectedVoiceURI = "auto";
   let voiceList = [];
 
   const labels = {
-    idle: ["برای شروع، روی میکروفون بزن", "میکروفون را بزن و فارسی صحبت کن", "آماده‌ای؟"],
-    listening: ["دارم گوش می‌دم…", "فارسی صحبت کن؛ برای پایان جمله دوباره میکروفون را بزن", "گوش می‌دم…"],
+    idle: ["آماده‌ای؟", "برای شروع، میکروفون را بزن", "برای شروع، روی میکروفون بزن"],
+    listening: ["دارم گوش می‌دم…", "حالا فارسی صحبت کن؛ برای ارسال دوباره میکروفون را بزن", "گوش می‌دم…"],
     translating: ["دارم ترجمه می‌کنم…", "جملهٔ فارسی در حال تبدیل به انگلیسی است", "در حال ترجمه…"],
-    speaking: ["ترجمهٔ انگلیسی در حال پخش است", "بعد از پخش دوباره گوش می‌دهم", "دارم انگلیسی می‌خونم…"],
-    error: ["مشکلی پیش آمد", "پیام خطا را بررسی کن یا متن را دستی وارد کن", "خطا"],
+    speaking: ["ترجمهٔ انگلیسی پخش می‌شود", "پس از شنیدن ترجمه، برای جملهٔ بعدی میکروفون را بزن", "دارم انگلیسی می‌خونم…"],
+    error: ["مشکلی پیش آمد", "پیام خطا را بررسی کن یا متن را تایپ کن", "خطا"],
   };
 
   function updateStatus(state, message) {
     currentState = state;
     screen.dataset.state = state;
     const set = labels[state] || labels.idle;
-    statusText.textContent = message || set[0];
-    promptTitle.textContent = set[2];
-    promptHint.textContent = set[1];
-    micButton.setAttribute("aria-label", active ? "پایان جمله و ارسال برای ترجمه" : "شروع گفت‌وگو");
+    $("statusText").textContent = message || set[2];
+    $("promptTitle").textContent = set[0];
+    $("promptHint").textContent = set[1];
+    micButton.setAttribute("aria-label", active ? "پایان صحبت و ارسال" : "شروع ضبط صدا");
+    micButton.classList.toggle("is-active", active);
     micButton.disabled = state === "translating";
     const loader = micButton.querySelector(".mic-loading");
     const micIcon = micButton.querySelector(".mic-svg");
     loader.hidden = state !== "translating";
     micIcon.hidden = state === "translating";
     if (state === "speaking" || state === "translating") {
-      translationState.textContent = state === "speaking" ? "در حال خواندن ترجمهٔ انگلیسی…" : "در حال آماده‌سازی ترجمه…";
+      translationState.textContent = state === "speaking"
+        ? "در حال خواندن ترجمهٔ انگلیسی…"
+        : "در حال آماده‌سازی ترجمه…";
     }
   }
 
@@ -66,26 +60,12 @@
     clearTimeout(toastTimer);
     toastText.textContent = message;
     toast.hidden = false;
-    toastTimer = setTimeout(() => { toast.hidden = true; }, 7000);
+    toastTimer = setTimeout(() => { toast.hidden = true; }, 7500);
   }
 
   function closeToast() {
     clearTimeout(toastTimer);
     toast.hidden = true;
-  }
-
-  function clearRestartTimer() {
-    if (restartTimer) clearTimeout(restartTimer);
-    restartTimer = null;
-  }
-
-  function scheduleListening(delay = 650) {
-    clearRestartTimer();
-    if (!active || busy) return;
-    restartTimer = setTimeout(() => {
-      restartTimer = null;
-      startRecognition();
-    }, delay);
   }
 
   function getBestEnglishVoice() {
@@ -104,23 +84,22 @@
     if (!window.speechSynthesis) return;
     voiceList = window.speechSynthesis.getVoices();
     const previous = voiceSelect.value || selectedVoiceURI;
-    voiceSelect.innerHTML = "";
+    voiceSelect.replaceChildren();
     const auto = document.createElement("option");
     auto.value = "auto";
     auto.textContent = "انتخاب خودکار صدای انگلیسی";
     voiceSelect.append(auto);
-    const englishVoices = voiceList.filter((voice) => /^en/i.test(voice.lang));
-    englishVoices.forEach((voice) => {
+    voiceList.filter((voice) => /^en/i.test(voice.lang)).forEach((voice) => {
       const option = document.createElement("option");
       option.value = voice.voiceURI;
       option.textContent = voice.name + " · " + voice.lang;
       voiceSelect.append(option);
     });
-    voiceSelect.value = englishVoices.some((voice) => voice.voiceURI === previous) ? previous : "auto";
+    voiceSelect.value = voiceList.some((voice) => voice.voiceURI === previous) ? previous : "auto";
     selectedVoiceURI = voiceSelect.value;
   }
 
-  function speakEnglish(text, resumeListening = false) {
+  function speakEnglish(text) {
     return new Promise((resolve) => {
       if (!("speechSynthesis" in window) || !("SpeechSynthesisUtterance" in window)) {
         updateStatus("error", "مرورگر این دستگاه امکان پخش صدا را ندارد.");
@@ -132,12 +111,8 @@
       window.speechSynthesis.cancel();
       const utterance = new SpeechSynthesisUtterance(text);
       const chosenVoice = getBestEnglishVoice();
-      if (chosenVoice) {
-        utterance.voice = chosenVoice;
-        utterance.lang = chosenVoice.lang || "en-US";
-      } else {
-        utterance.lang = "en-US";
-      }
+      utterance.lang = chosenVoice?.lang || "en-US";
+      if (chosenVoice) utterance.voice = chosenVoice;
       utterance.rate = Number(rateSelect.value) || 1;
       utterance.pitch = 1;
       utterance.volume = 1;
@@ -146,14 +121,7 @@
       const finish = (ok) => {
         if (finished) return;
         finished = true;
-        if (ok) {
-          if (resumeListening && active) {
-            updateStatus("idle", "آمادهٔ شنیدن جملهٔ بعدی");
-            scheduleListening(450);
-          } else if (!active) {
-            updateStatus("idle", "ترجمه آماده است؛ برای پخش دوباره دکمهٔ صدا را بزن.");
-          }
-        }
+        if (ok) updateStatus("idle", "ترجمه آماده است؛ برای جملهٔ بعدی میکروفون را بزن.");
         resolve(ok);
       };
 
@@ -163,9 +131,8 @@
         finish(false);
         updateStatus("error", "صدای انگلیسی پخش نشد.");
         showToast(event?.error === "voice-unavailable"
-          ? "صدای انتخاب‌شده در دسترس نیست. حالت انتخاب خودکار را امتحان کن."
+          ? "صدای انتخاب‌شده در دسترس نیست؛ انتخاب خودکار را امتحان کن."
           : "پخش صدا انجام نشد. صدای رسانه و خروجی صدای گوشی را بررسی کن.");
-        if (resumeListening && active) scheduleListening(1400);
       };
 
       try {
@@ -179,7 +146,7 @@
     });
   }
 
-  async function translateText(text, autoSpeak = true, resumeListening = false) {
+  async function translateText(text, autoSpeak = true) {
     const clean = String(text || "").trim();
     if (!clean) {
       showToast("اول یک جملهٔ فارسی بگو یا بنویس.");
@@ -191,6 +158,7 @@
     updateStatus("translating");
     sourceText.textContent = clean;
     englishText.textContent = "Translating…";
+    translationState.textContent = "در حال ترجمهٔ فارسی به انگلیسی…";
     replayButton.disabled = true;
 
     try {
@@ -213,7 +181,7 @@
       busy = false;
 
       if (autoSpeak) {
-        await speakEnglish(translated, resumeListening);
+        await speakEnglish(translated);
       } else {
         updateStatus("idle", "ترجمه آماده است.");
       }
@@ -223,49 +191,49 @@
       englishText.textContent = "Translation is not available right now.";
       translationState.textContent = "اتصال ترجمه با خطا روبه‌رو شد.";
       showToast(error instanceof Error ? error.message : "اتصال به سرویس ترجمه برقرار نشد.");
-      if (resumeListening && active) scheduleListening(1800);
     }
   }
 
   function recognitionFailed(code) {
-    if (code === "no-speech" || code === "aborted") return;
+    if (code === "aborted" && !active) return;
     active = false;
     busy = false;
-    clearRestartTimer();
-    updateStatus("error", "میکروفون یا تشخیص گفتار با خطا روبه‌رو شد.");
+    recognition = null;
     const messages = {
-      "not-allowed": "اجازهٔ میکروفون داده نشده. کنار آدرس سایت روی آیکن قفل بزن و Microphone را روی Allow بگذار.",
+      "not-allowed": "اجازهٔ میکروفون داده نشده. کنار آدرس سایت روی آیکن تنظیمات بزن و Microphone را روی Allow بگذار.",
       "service-not-allowed": "سرویس تشخیص گفتار در این مرورگر اجازهٔ اجرا ندارد. Chrome را امتحان کن.",
       "network": "سرویس تشخیص گفتار به اینترنت وصل نشد. اتصال را بررسی کن و دوباره امتحان کن.",
       "audio-capture": "میکروفون در دسترس نیست. مجوز و اتصال میکروفون را بررسی کن.",
-      "language-not-supported": "این مرورگر تشخیص گفتار فارسی را پشتیبانی نمی‌کند. از بخش نوشتن متن استفاده کن.",
+      "language-not-supported": "این مرورگر تشخیص گفتار فارسی را پشتیبانی نمی‌کند. از کادر نوشتن متن استفاده کن.",
+      "no-speech": "صدایی دریافت نشد. میکروفون را بزن و واضح‌تر صحبت کن.",
+      "aborted": "ضبط صدا متوقف شد.",
     };
-    showToast(messages[code] || "تشخیص گفتار انجام نشد. می‌توانی جمله را دستی بنویسی.");
+    updateStatus(code === "no-speech" || code === "aborted" ? "idle" : "error");
+    if (code !== "aborted") showToast(messages[code] || "تشخیص گفتار انجام نشد. جمله را می‌توانی دستی تایپ کنی.");
   }
 
   function startRecognition() {
-    if (!active || busy) return;
+    if (busy || active) return;
     if (!SpeechRecognition) {
-      active = false;
       updateStatus("error", "تشخیص گفتار فارسی در این مرورگر پشتیبانی نمی‌شود.");
-      showToast("Chrome به‌روز را باز کن؛ یا از «نوشتن متن به‌جای صحبت کردن» استفاده کن.");
-      manualPanel.hidden = false;
-      manualText.focus();
+      showToast("Chrome به‌روز را امتحان کن یا جمله را در کادر نوشتن متن تایپ کن.");
       return;
     }
 
     try {
+      closeToast();
+      window.speechSynthesis?.cancel();
       const instance = new SpeechRecognition();
       recognition = instance;
       finalTranscript = "";
-      interimTranscript = "";
+      active = true;
       instance.lang = "fa-IR";
-      instance.continuous = false;
+      instance.continuous = true;
       instance.interimResults = true;
       instance.maxAlternatives = 1;
 
       instance.onstart = () => {
-        if (active) updateStatus("listening");
+        if (active) updateStatus("listening", "حالا فارسی صحبت کن؛ برای ارسال دوباره میکروفون را بزن.");
       };
 
       instance.onresult = (event) => {
@@ -278,103 +246,75 @@
           else interim += transcript;
         }
         if (final.trim()) finalTranscript = (finalTranscript + " " + final).trim();
-        interimTranscript = interim;
-        if (interim) {
-          sourceText.textContent = interim;
-          translationState.textContent = "دارم حرفت را می‌شنوم…";
-        }
+        sourceText.textContent = [finalTranscript, interim].filter(Boolean).join(" ");
+        translationState.textContent = "صدای تو دریافت شد؛ برای ترجمه میکروفون را دوباره بزن.";
       };
 
-      instance.onerror = (event) => recognitionFailed(event?.error || "unknown");
+      instance.onerror = (event) => {
+        if (event?.error === "aborted" && !active) return;
+        recognitionFailed(event?.error || "unknown");
+      };
+
       instance.onend = () => {
         if (recognition === instance) recognition = null;
         if (!active) return;
+        active = false;
+        micButton.classList.remove("is-active");
         const phrase = finalTranscript.trim();
         finalTranscript = "";
-        interimTranscript = "";
         if (phrase) {
-          void translateText(phrase, true, true);
-        } else if (!busy) {
-          updateStatus("listening", "هنوز صدایی نشنیدم؛ دوباره صحبت کن.");
-          scheduleListening(750);
+          void translateText(phrase, true);
+        } else {
+          updateStatus("idle", "صدایی دریافت نشد؛ دوباره میکروفون را بزن.");
+          showToast("گفتاری تشخیص داده نشد. مجوز میکروفون و اتصال اینترنت را بررسی کن.");
         }
       };
 
       instance.start();
-    } catch (error) {
-      const text = error instanceof Error ? error.message.toLowerCase() : "";
-      if (text.includes("already")) return;
-      recognitionFailed("not-allowed");
-    }
-  }
-
-  async function requestMicrophone() {
-    if (!navigator.mediaDevices?.getUserMedia) {
-      throw new Error("این مرورگر اجازهٔ دسترسی به میکروفون را از صفحهٔ وب نمی‌دهد. Chrome را با اتصال امن HTTPS باز کن.");
-    }
-    const stream = await navigator.mediaDevices.getUserMedia({
-      audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
-      video: false,
-    });
-    stream.getTracks().forEach((track) => track.stop());
-  }
-
-  async function startConversation() {
-    if (!SpeechRecognition) {
-      updateStatus("error", "این مرورگر تشخیص گفتار فارسی ندارد.");
-      showToast("لطفاً Chrome به‌روز را امتحان کن یا از ورود متن استفاده کن.");
-      manualPanel.hidden = false;
-      return;
-    }
-    try {
-      closeToast();
-      updateStatus("translating", "در حال بررسی مجوز میکروفون…");
-      await requestMicrophone();
-      active = true;
-      updateStatus("listening", "حالا به فارسی صحبت کن.");
-      startRecognition();
+      updateStatus("listening", "در انتظار اجازهٔ میکروفون و صدای تو…");
     } catch (error) {
       active = false;
-      updateStatus("error", "میکروفون در دسترس نیست.");
-      showToast(error?.name === "NotAllowedError" || error?.name === "SecurityError"
-        ? "اجازهٔ میکروفون برای این سایت مسدود است. مجوز Microphone را روی Allow بگذار."
-        : (error instanceof Error ? error.message : "میکروفون در دسترس نیست."));
+      recognition = null;
+      updateStatus("error", "میکروفون شروع نشد.");
+      const detail = error instanceof Error ? error.message : "";
+      showToast(detail.toLowerCase().includes("already")
+        ? "میکروفون در حال استفاده است؛ کمی صبر کن و دوباره بزن."
+        : "مرورگر نتوانست میکروفون را شروع کند. صفحه را با Chrome و HTTPS باز کن.");
+    }
+  }
+
+  function finishRecognition() {
+    if (!active || !recognition) return;
+    updateStatus("translating", "در حال دریافت جملهٔ کامل…");
+    try {
+      recognition.stop();
+    } catch {
+      active = false;
+      updateStatus("error", "ضبط صدا متوقف نشد.");
+      showToast("میکروفون را دوباره بررسی کن.");
     }
   }
 
   function stopConversation() {
     active = false;
     busy = false;
-    clearRestartTimer();
-    if (recognition) {
-      const current = recognition;
-      recognition = null;
-      try { current.abort(); } catch { /* already stopped */ }
+    finalTranscript = "";
+    const current = recognition;
+    recognition = null;
+    if (current) {
+      try { current.abort(); } catch { /* recognition already ended */ }
     }
-    if (window.speechSynthesis) window.speechSynthesis.cancel();
-    updateStatus("idle");
+    window.speechSynthesis?.cancel();
     micButton.classList.remove("is-active");
+    updateStatus("idle", "گفت‌وگو متوقف شد.");
   }
 
-  async function handleMicButton() {
-    if (!active) {
-      await startConversation();
-      if (active) micButton.classList.add("is-active");
+  function handleMicButton() {
+    if (active) {
+      finishRecognition();
       return;
     }
-    if (currentState === "listening" && recognition) {
-      try { recognition.stop(); } catch { /* already stopping */ }
-      return;
-    }
-    if (currentState === "speaking") {
-      window.speechSynthesis?.cancel();
-      updateStatus("idle", "آمادهٔ شنیدن جملهٔ بعدی");
-      scheduleListening(300);
-      return;
-    }
-    if (currentState === "error") {
-      scheduleListening(200);
-    }
+    startRecognition();
   }
 
   function togglePopover(which) {
@@ -401,24 +341,20 @@
   stopButton.addEventListener("click", stopConversation);
   $("toastClose").addEventListener("click", closeToast);
 
-  $("manualToggle").addEventListener("click", () => {
-    manualPanel.hidden = !manualPanel.hidden;
-    if (!manualPanel.hidden) manualText.focus();
-  });
   manualText.addEventListener("input", () => {
     $("charCount").textContent = manualText.value.length.toLocaleString("fa-IR") + " / ۱۵۰۰";
   });
-  translateButton.addEventListener("click", () => {
-    void translateText(manualText.value, true, false);
+  $("translateButton").addEventListener("click", () => {
+    void translateText(manualText.value, true);
   });
 
   replayButton.addEventListener("click", () => {
-    if (lastTranslation) void speakEnglish(lastTranslation, false);
+    if (lastTranslation) void speakEnglish(lastTranslation);
   });
   $("testVoiceButton").addEventListener("click", () => {
     settingsPopover.hidden = true;
     $("settingsButton").setAttribute("aria-expanded", "false");
-    void speakEnglish("Hello! Your English voice is ready. Speak Persian and I will translate it into English.", false);
+    void speakEnglish("Hello! Your English voice is ready. Speak Persian and I will translate it into English.");
   });
   voiceSelect.addEventListener("change", () => { selectedVoiceURI = voiceSelect.value; });
 
@@ -430,14 +366,11 @@
   document.addEventListener("visibilitychange", () => {
     if (document.hidden && active) stopConversation();
   });
-
   window.addEventListener("pagehide", stopConversation);
 
   if (!SpeechRecognition) {
-    updateStatus("error", "این مرورگر تشخیص گفتار فارسی ندارد؛ از ورود متن استفاده کن.");
+    updateStatus("error", "این مرورگر تشخیص گفتار فارسی ندارد؛ از کادر نوشتن متن استفاده کن.");
   } else {
     updateStatus("idle");
   }
-
-  $("testVoiceButton").addEventListener("contextmenu", (event) => event.preventDefault());
 })();
