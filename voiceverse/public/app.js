@@ -4,6 +4,7 @@
   const $ = (id) => document.getElementById(id);
   const screen = $("app");
   const micButton = $("micButton");
+  const stopButton = $("stopButton");
   const sourceText = $("sourceText");
   const englishText = $("englishText");
   const translationState = $("translationState");
@@ -341,6 +342,9 @@
   micButton.addEventListener("click", handleMicButton);
   stopButton.addEventListener("click", stopConversation);
   $("toastClose").addEventListener("click", closeToast);
+
+  manualText.addEventListener("focus", () => screen.classList.add("typing-mode"));
+  manualText.addEventListener("blur", () => screen.classList.remove("typing-mode"));
 
   manualText.addEventListener("input", () => {
     $("charCount").textContent = manualText.value.length.toLocaleString("fa-IR") + " / ۱۵۰۰";
