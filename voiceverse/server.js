@@ -139,37 +139,35 @@ async function myMemoryTranslate(text) {
   return translated;
 }
 
+
 async function translateWithFallbacks(text) {
+  // Try providers one at a time; don't send duplicate/fallback traffic when Google works.
   const providers = [
-    { name: "google-cloud", run: () => googleCloudTranslate(text) },
-    { name: "google-translate", run: () => googleWebTranslate("https://translate.googleapis.com", text) },
-    { name: "google-translate-web", run: () => googleWebTranslate("https://translate.google.com", text) },
-    { name: "mymemory", run: () => myMemoryTranslate(text) },
+    { name: "google-cloud", enabled: Boolean(process.env.GOOGLE_TRANSLATE_API_KEY), run: () => googleCloudTranslate(text) },
+    { name: "google-translate", enabled: true, run: () => googleWebTranslate("https://translate.googleapis.com", text) },
+    { name: "google-translate-web", enabled: true, run: () => googleWebTranslate("https://translate.google.com", text) },
+    { name: "mymemory", enabled: true, run: () => myMemoryTranslate(text) }
   ];
 
-  const activeProviders = providers.filter((provider) =>
-    provider.name !== "google-cloud" || Boolean(process.env.GOOGLE_TRANSLATE_API_KEY)
-  );
-
-  try {
-    return await Promise.any(activeProviders.map(async (provider) => {
-      try {
-        const translation = await provider.run();
-        return { translation, provider: provider.name };
-      } catch (error) {
-        if (error && typeof error === "object") error.provider = provider.name;
-        throw error;
-      }
-    }));
-  } catch (aggregate) {
-    const failures = Array.isArray(aggregate?.errors)
-      ? aggregate.errors.map((error) =>
-          (error?.provider || "unknown") + ":" + (error?.code || error?.message || "failed")
-        )
-      : ["unknown:failed"];
-    console.error("[VOICEVERSE] all translation providers failed", failures.join(" | "));
-    throw new Error("ALL_TRANSLATION_PROVIDERS_FAILED");
+  const failures = [];
+  for (const provider of providers) {
+    if (!provider.enabled) continue;
+    try {
+      const translation = await provider.run();
+      return { translation, provider: provider.name };
+    } catch (error) {
+      failures.push({
+        provider: provider.name,
+        code: String(error?.code || error?.cause?.code || "REQUEST_FAILED"),
+        message: String(error?.message || "Request failed").slice(0, 160)
+      });
+    }
   }
+
+  console.error("[VOICEVERSE] all translation providers failed", JSON.stringify(failures));
+  const error = new Error("ALL_TRANSLATION_PROVIDERS_FAILED");
+  error.providerFailures = failures;
+  throw error;
 }
 
 app.get("/healthz", (_req, res) => {
@@ -177,38 +175,31 @@ app.get("/healthz", (_req, res) => {
 });
 
 
-app.get("/api/translate-check", async (_req, res) => {
-  const sample = "سلام دنیا";
-  const checks = [
-    { name: "Google Cloud", enabled: Boolean(process.env.GOOGLE_TRANSLATE_API_KEY), run: () => googleCloudTranslate(sample) },
-    { name: "Google Translate API host", enabled: true, run: () => googleWebTranslate("https://translate.googleapis.com", sample) },
-    { name: "Google Translate web host", enabled: true, run: () => googleWebTranslate("https://translate.google.com", sample) },
-    { name: "MyMemory fallback", enabled: true, run: () => myMemoryTranslate(sample) }
-  ];
 
-  const results = await Promise.all(checks.map(async (check) => {
-    if (!check.enabled) return { provider: check.name, status: "not_configured" };
-    try {
-      const translation = await check.run();
-      return { provider: check.name, status: "ok", translation };
-    } catch (error) {
-      return {
-        provider: check.name,
-        status: "failed",
-        code: String(error?.code || error?.cause?.code || "REQUEST_FAILED"),
-        message: String(error?.message || "Request failed").slice(0, 180)
-      };
-    }
-  }));
-
-  const ok = results.some((result) => result.status === "ok");
-  res.set("Cache-Control", "no-store");
-  return res.status(ok ? 200 : 502).json({
-    ok,
-    test: sample,
-    renderRegion: "Frankfurt",
-    results
-  });
+app.get("/api/translate-check", async (req, res) => {
+  const sample = typeof req.query.text === "string" && req.query.text.trim()
+    ? req.query.text.trim().slice(0, 250)
+    : "امروز هوا خیلی خوب است و من می‌خواهم به دوستم کمک کنم.";
+  try {
+    const result = await translateWithFallbacks(sample);
+    res.set("Cache-Control", "no-store");
+    return res.status(200).json({
+      ok: true,
+      test: sample,
+      translation: result.translation,
+      provider: result.provider,
+      message: "Translation provider answered successfully."
+    });
+  } catch (error) {
+    res.set("Cache-Control", "no-store");
+    return res.status(502).json({
+      ok: false,
+      test: sample,
+      message: "All translation providers failed from the Render server.",
+      googleCloudConfigured: Boolean(process.env.GOOGLE_TRANSLATE_API_KEY),
+      failures: error?.providerFailures || []
+    });
+  }
 });
 
 app.post("/api/translate", rateLimit, async (req, res) => {
@@ -244,9 +235,10 @@ app.post("/api/translate", rateLimit, async (req, res) => {
       provider: result.provider,
       cached: false,
     });
-  } catch {
+  } catch (error) {
     return res.status(502).json({
       error: "همهٔ مسیرهای ترجمه پاسخ ندادند. اتصال را بررسی کن و دوباره امتحان کن.",
+      failures: error?.providerFailures || [],
     });
   }
 });
