@@ -178,6 +178,10 @@
     if (busy) return;
 
     busy = true;
+    const translateButton = $("translateButton");
+    const previousButtonText = translateButton.textContent;
+    translateButton.disabled = true;
+    translateButton.textContent = "در حال ترجمه…";
     closeToast();
     updateStatus("translating", "متن دریافت شد؛ در حال ترجمه به انگلیسی…");
     sourceText.textContent = clean;
@@ -226,14 +230,15 @@
         $("charCount").textContent = "۰ / ۱۵۰۰";
       }
     } catch (error) {
+      const detail = error instanceof Error ? error.message : "اتصال به سرویس ترجمه برقرار نشد.";
       if (error?.name === "AbortError") {
-        englishText.textContent = "Translation timed out.";
-        translationState.textContent = "زمان پاسخ ترجمه تمام شد.";
-        showToast("سرویس ترجمه در ۲۲ ثانیه پاسخ نداد. دوباره تلاش کن.");
+        englishText.textContent = "زمان پاسخ ترجمه تمام شد. دوباره تلاش کن.";
+        translationState.textContent = "Timeout";
+        showToast("سرویس ترجمه در ۲۲ ثانیه پاسخ نداد.");
       } else {
-        englishText.textContent = "Translation failed.";
-        translationState.textContent = "ترجمه انجام نشد.";
-        showToast(error instanceof Error ? error.message : "اتصال به سرویس ترجمه برقرار نشد.");
+        englishText.textContent = detail;
+        translationState.textContent = "خطای ترجمه";
+        showToast(detail);
       }
       updateStatus("error", "ترجمه ناموفق بود؛ برنامه قفل نشده و دوباره قابل استفاده است.");
       return;
@@ -241,6 +246,8 @@
       clearTimeout(timeoutId);
       requestController = null;
       busy = false;
+      translateButton.disabled = false;
+      translateButton.textContent = previousButtonText;
       micButton.disabled = false;
       if (currentState === "translating") updateStatus("idle", "ترجمه آماده است.");
     }
