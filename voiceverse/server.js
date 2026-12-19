@@ -1,0 +1,125 @@
+import express from "express";
+import helmet from "helmet";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+const app = express();
+const PORT = Number(process.env.PORT || 10000);
+
+app.disable("x-powered-by");
+app.set("trust proxy", 1);
+app.use(helmet({
+  crossOriginEmbedderPolicy: false,
+  contentSecurityPolicy: {
+    directives: {
+      defaultSrc: ["'self'"],
+      scriptSrc: ["'self'"],
+      styleSrc: ["'self'"],
+      imgSrc: ["'self'", "data:"],
+      mediaSrc: ["'self'", "blob:"],
+      connectSrc: ["'self'"],
+      fontSrc: ["'self'", "data:"],
+      objectSrc: ["'none'"],
+      frameAncestors: ["'none'"],
+      upgradeInsecureRequests: [],
+    },
+  },
+}));
+app.use(express.json({ limit: "32kb" }));
+
+const requests = new Map();
+const CACHE_TTL = 1000 * 60 * 30;
+const translationCache = new Map();
+
+function rateLimit(req, res, next) {
+  const now = Date.now();
+  const key = req.ip || "unknown";
+  const record = requests.get(key) || { start: now, count: 0 };
+  if (now - record.start > 60_000) {
+    record.start = now;
+    record.count = 0;
+  }
+  record.count += 1;
+  requests.set(key, record);
+  if (record.count > 30) {
+    return res.status(429).json({ error: "تعداد درخواست‌ها زیاد است. یک دقیقه دیگر دوباره امتحان کن." });
+  }
+  next();
+}
+
+function cleanTranslationPayload(data) {
+  if (!Array.isArray(data) || !Array.isArray(data[0])) return "";
+  return data[0]
+    .map((part) => Array.isArray(part) && typeof part[0] === "string" ? part[0] : "")
+    .join("")
+    .trim();
+}
+
+app.get("/healthz", (_req, res) => {
+  res.status(200).json({ ok: true, service: "VOICEVERSE AI" });
+});
+
+app.post("/api/translate", rateLimit, async (req, res) => {
+  const text = typeof req.body?.text === "string" ? req.body.text.trim() : "";
+  if (!text) return res.status(400).json({ error: "اول به فارسی صحبت کن یا متن بنویس." });
+  if (text.length > 1500) return res.status(413).json({ error: "متن خیلی طولانی است؛ لطفاً آن را کوتاه‌تر بگو." });
+
+  const cacheKey = text;
+  const cached = translationCache.get(cacheKey);
+  if (cached && Date.now() - cached.createdAt < CACHE_TTL) {
+    return res.json({ translation: cached.translation, cached: true });
+  }
+
+  try {
+    const endpoint = new URL("https://translate.googleapis.com/translate_a/single");
+    endpoint.searchParams.set("client", "gtx");
+    endpoint.searchParams.set("sl", "fa");
+    endpoint.searchParams.set("tl", "en");
+    endpoint.searchParams.set("dt", "t");
+    endpoint.searchParams.set("q", text);
+
+    const upstream = await fetch(endpoint, {
+      headers: { "User-Agent": "VOICEVERSE/1.0" },
+      signal: AbortSignal.timeout(12_000),
+    });
+    if (!upstream.ok) {
+      return res.status(502).json({ error: "سرویس ترجمه فعلاً پاسخ نمی‌دهد. دوباره امتحان کن." });
+    }
+
+    const payload = await upstream.json();
+    const translation = cleanTranslationPayload(payload);
+    if (!translation) {
+      return res.status(502).json({ error: "ترجمه‌ای دریافت نشد. جمله را دوباره بگو." });
+    }
+
+    translationCache.set(cacheKey, { translation, createdAt: Date.now() });
+    if (translationCache.size > 500) {
+      const oldest = translationCache.keys().next().value;
+      if (oldest) translationCache.delete(oldest);
+    }
+    res.set("Cache-Control", "no-store");
+    return res.json({ translation, cached: false });
+  } catch (error) {
+    const timedOut = error?.name === "TimeoutError" || error?.name === "AbortError";
+    return res.status(502).json({
+      error: timedOut
+        ? "سرویس ترجمه دیر پاسخ داد. دوباره تلاش کن."
+        : "اتصال به سرویس ترجمه برقرار نشد. اینترنت را بررسی کن.",
+    });
+  }
+});
+
+app.use(express.static(path.join(__dirname, "public"), {
+  extensions: ["html"],
+  maxAge: process.env.NODE_ENV === "production" ? "1h" : 0,
+}));
+
+app.get("*", (_req, res) => {
+  res.sendFile(path.join(__dirname, "public", "index.html"));
+});
+
+app.listen(PORT, "0.0.0.0", () => {
+  console.log(`VOICEVERSE listening on port ${PORT}`);
+});
