@@ -176,6 +176,28 @@ app.get("/healthz", (_req, res) => {
   res.status(200).json({ ok: true, service: "VOICEVERSE AI" });
 });
 
+app.get("/api/translate-check", async (_req, res) => {
+  const sample = "سلام دنیا";
+  try {
+    const result = await translateWithFallbacks(sample);
+    res.set("Cache-Control", "no-store");
+    return res.status(200).json({
+      ok: true,
+      test: sample,
+      translation: result.translation,
+      provider: result.provider,
+      message: "Translation provider answered successfully."
+    });
+  } catch {
+    return res.status(502).json({
+      ok: false,
+      test: sample,
+      message: "All translation providers failed from the Render server.",
+      googleCloudConfigured: Boolean(process.env.GOOGLE_TRANSLATE_API_KEY)
+    });
+  }
+});
+
 app.post("/api/translate", rateLimit, async (req, res) => {
   const text = typeof req.body?.text === "string" ? req.body.text.trim() : "";
   if (!text) return res.status(400).json({ error: "اول به فارسی صحبت کن یا متن بنویس." });
