@@ -838,3 +838,51 @@ button { -webkit-tap-highlight-color: transparent; }
     cursor: wait !important;
   }
 }
+
+
+/* VOICEVERSE snow effect: flakes visibly travel THROUGH the glass orb. */
+.snow-layer {
+  position: absolute;
+  z-index: 7;
+  inset: 0;
+  overflow: hidden;
+  border-radius: 50%;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity .45s ease;
+  clip-path: circle(50%);
+}
+.screen.snow-mode .snow-layer { opacity: 1; }
+.snowflake {
+  position: absolute;
+  top: -9%;
+  left: var(--snow-left);
+  width: var(--snow-size);
+  height: var(--snow-size);
+  border-radius: 50%;
+  background: rgba(255,255,255,.96);
+  box-shadow: 0 0 5px rgba(255,255,255,.9), 0 0 10px rgba(180,220,255,.65);
+  opacity: 0;
+  transform: translate3d(0,0,0);
+  animation: orb-snow-fall var(--snow-duration) linear var(--snow-delay) infinite;
+  will-change: transform, opacity;
+}
+.snowflake:nth-child(3n) {
+  background: rgba(220,241,255,.96);
+  filter: blur(.35px);
+}
+.snowflake:nth-child(4n) { width: calc(var(--snow-size) * .72); height: calc(var(--snow-size) * .72); }
+@keyframes orb-snow-fall {
+  0% { opacity: 0; transform: translate3d(0,-8px,0) rotate(0deg); }
+  9% { opacity: .9; }
+  86% { opacity: .78; }
+  100% { opacity: 0; transform: translate3d(var(--snow-drift),380px,0) rotate(250deg); }
+}
+.screen.snow-mode #focusButton {
+  color: #bfe5ff;
+  background: rgba(150,205,255,.18);
+  box-shadow: 0 0 16px rgba(145,205,255,.2);
+}
+@media (prefers-reduced-motion: reduce) {
+  .screen.snow-mode .snowflake { animation-duration: 12s; }
+}
