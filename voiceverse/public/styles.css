@@ -550,3 +550,49 @@ button { -webkit-tap-highlight-color: transparent; }
   .translation-card { min-height: 76px; max-height: 108px; }
   .manual-panel textarea { height: 68px; min-height: 68px; }
 }
+
+
+/* v7 hard layout override: prompt removed from HTML; compact mobile controls. */
+@media screen and (max-width: 1200px) {
+  .center-stage {
+    padding-top: 10px !important;
+    padding-bottom: 14px !important;
+  }
+  .orb-wrap {
+    width: 104px !important;
+    height: 104px !important;
+    min-width: 104px !important;
+    min-height: 104px !important;
+    margin: 0 auto 8px !important;
+  }
+  .orb-glow { inset: -12% !important; }
+  .bottom-bar {
+    left: 0 !important;
+    right: 0 !important;
+    bottom: max(8px, env(safe-area-inset-bottom)) !important;
+    height: 54px !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 12px !important;
+    padding: 0 !important;
+    background: transparent !important;
+  }
+  .mic-button, .stop-button {
+    width: 48px !important;
+    height: 48px !important;
+    min-width: 48px !important;
+    flex: 0 0 48px !important;
+  }
+  .mic-svg, .stop-button svg {
+    width: 22px !important;
+    height: 22px !important;
+  }
+  .manual-panel {
+    margin-bottom: 8px !important;
+  }
+  .manual-panel textarea {
+    min-height: 76px !important;
+  }
+  .screen.typing-mode .bottom-bar { display: none !important; }
+}
