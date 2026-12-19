@@ -202,10 +202,17 @@
       if (!response.ok) throw new Error(payload.error || "سرویس ترجمه پاسخ درست نداد.");
       translated = String(payload.translation || "").trim();
       if (!translated) throw new Error("ترجمهٔ انگلیسی خالی دریافت شد.");
+      const providerLabels = {
+        "google-cloud": "Google Translate",
+        "google-translate": "Google Translate",
+        "google-translate-web": "Google Translate",
+        "mymemory": "سرویس جایگزین"
+      };
+      const providerLabel = providerLabels[payload.provider] || "مترجم";
 
       lastTranslation = translated;
       englishText.textContent = translated;
-      translationState.textContent = "ترجمه آماده است.";
+      translationState.textContent = "ترجمه آماده است · " + providerLabel;
       replayButton.disabled = false;
       screen.dataset.hasTranslation = "true";
 
