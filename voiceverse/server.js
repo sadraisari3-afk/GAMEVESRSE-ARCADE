@@ -204,6 +204,58 @@ app.get("/api/translate-check", async (req, res) => {
   }
 });
 
+
+app.get("/api/translate", async (req, res) => {
+  const text = typeof req.query.text === "string" ? req.query.text.trim() : "";
+  if (!text) return res.status(400).json({ error: "اول متن فارسی را وارد کن." });
+  if (text.length > 1500) return res.status(413).json({ error: "متن خیلی طولانی است؛ کوتاه‌ترش کن." });
+
+  const cacheKey = text;
+  const cached = translationCache.get(cacheKey);
+  if (cached && Date.now() - cached.createdAt < CACHE_TTL) {
+    res.set("Cache-Control", "no-store");
+    return res.json({ translation: cached.translation, provider: cached.provider, cached: true });
+  }
+
+  const requestId = Math.random().toString(36).slice(2, 10);
+  const startedAt = Date.now();
+  console.log("[VOICEVERSE] GET translate request", { requestId, length: text.length });
+
+  try {
+    const result = await translateWithFallbacks(text);
+    translationCache.set(cacheKey, {
+      translation: result.translation,
+      provider: result.provider,
+      createdAt: Date.now()
+    });
+    if (translationCache.size > 500) {
+      const oldest = translationCache.keys().next().value;
+      if (oldest) translationCache.delete(oldest);
+    }
+    res.set("Cache-Control", "no-store");
+    console.log("[VOICEVERSE] GET translate success", {
+      requestId,
+      provider: result.provider,
+      elapsedMs: Date.now() - startedAt
+    });
+    return res.json({
+      translation: result.translation,
+      provider: result.provider,
+      cached: false
+    });
+  } catch (error) {
+    console.error("[VOICEVERSE] GET translate failed", {
+      requestId,
+      elapsedMs: Date.now() - startedAt,
+      failures: error?.providerFailures || []
+    });
+    return res.status(502).json({
+      error: "ترجمه از سرور انجام نشد.",
+      failures: error?.providerFailures || []
+    });
+  }
+});
+
 app.post("/api/translate", rateLimit, async (req, res) => {
   const requestId = Math.random().toString(36).slice(2, 10);
   const startedAt = Date.now();
