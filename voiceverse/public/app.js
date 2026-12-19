@@ -15,6 +15,7 @@
   const manualText = $("manualText");
   const voiceSelect = $("voiceSelect");
   const rateSelect = $("rateSelect");
+  const focusButton = $("focusButton");
   const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
 
   let recognition = null;
