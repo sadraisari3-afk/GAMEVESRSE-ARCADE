@@ -199,7 +199,12 @@
         cache: "no-store"
       });
       const payload = await response.json().catch(() => ({}));
-      if (!response.ok) throw new Error(payload.error || "سرویس ترجمه پاسخ درست نداد.");
+      if (!response.ok) {
+        const providerFailures = Array.isArray(payload.failures)
+          ? payload.failures.map((item) => item.provider + ": " + item.code).join(" · ")
+          : "";
+        throw new Error([payload.error || "سرویس ترجمه پاسخ درست نداد.", providerFailures].filter(Boolean).join(" | "));
+      }
       translated = String(payload.translation || "").trim();
       if (!translated) throw new Error("ترجمهٔ انگلیسی خالی دریافت شد.");
       const providerLabels = {
