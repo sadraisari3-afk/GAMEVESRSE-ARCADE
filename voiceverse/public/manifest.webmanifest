@@ -1,0 +1,12 @@
+{
+  "name": "VOICEVERSE AI",
+  "short_name": "VOICEVERSE",
+  "description": "Persian to English live voice translator",
+  "lang": "fa",
+  "dir": "rtl",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#000000",
+  "theme_color": "#000000",
+  "icons": []
+}
