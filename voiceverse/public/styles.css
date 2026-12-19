@@ -811,3 +811,30 @@ button { -webkit-tap-highlight-color: transparent; }
   .center-stage { padding-top: 64px !important; padding-bottom: 82px !important; }
   .translation-card.corner-result { max-height: 120px !important; }
 }
+
+
+/* v11: keep the translated answer pinned in the visible corner while the keyboard is open. */
+@media (max-width: 900px) {
+  .screen[data-mode="text"] .translation-card.corner-result {
+    position: fixed !important;
+    top: max(116px, calc(env(safe-area-inset-top) + 108px)) !important;
+    right: 10px !important;
+    left: auto !important;
+    bottom: auto !important;
+    z-index: 35 !important;
+    width: min(230px, calc(100vw - 20px)) !important;
+    max-width: 230px !important;
+    max-height: min(180px, 26vh) !important;
+    margin: 0 !important;
+    overflow-y: auto !important;
+    pointer-events: auto !important;
+  }
+  .screen[data-mode="text"] .manual-panel {
+    margin-top: 6px !important;
+  }
+  .translate-button:disabled {
+    opacity: .7 !important;
+    filter: saturate(.75);
+    cursor: wait !important;
+  }
+}
