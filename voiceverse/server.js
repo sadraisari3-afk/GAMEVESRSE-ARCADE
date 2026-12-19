@@ -49,12 +49,42 @@ function rateLimit(req, res, next) {
   next();
 }
 
-function cleanTranslationPayload(data) {
+function cleanGooglePayload(data) {
   if (!Array.isArray(data) || !Array.isArray(data[0])) return "";
   return data[0]
     .map((part) => Array.isArray(part) && typeof part[0] === "string" ? part[0] : "")
     .join("")
     .trim();
+}
+
+async function googleTranslate(text) {
+  const endpoint = new URL("https://translate.googleapis.com/translate_a/single");
+  endpoint.searchParams.set("client", "gtx");
+  endpoint.searchParams.set("sl", "fa");
+  endpoint.searchParams.set("tl", "en");
+  endpoint.searchParams.set("dt", "t");
+  endpoint.searchParams.set("q", text);
+
+  const upstream = await fetch(endpoint, {
+    headers: { "User-Agent": "VOICEVERSE/1.0" },
+    signal: AbortSignal.timeout(10_000),
+  });
+  if (!upstream.ok) throw new Error("Primary translation provider unavailable");
+  const translation = cleanGooglePayload(await upstream.json());
+  if (!translation) throw new Error("Primary translation returned no text");
+  return translation;
+}
+
+async function fallbackTranslate(text) {
+  const endpoint = new URL("https://api.mymemory.translated.net/get");
+  endpoint.searchParams.set("q", text);
+  endpoint.searchParams.set("langpair", "fa|en");
+  const upstream = await fetch(endpoint, { signal: AbortSignal.timeout(10_000) });
+  if (!upstream.ok) throw new Error("Fallback translation provider unavailable");
+  const payload = await upstream.json();
+  const translation = String(payload?.responseData?.translatedText || "").trim();
+  if (!translation || payload?.responseStatus !== 200) throw new Error("Fallback translation returned no text");
+  return translation;
 }
 
 app.get("/healthz", (_req, res) => {
@@ -73,25 +103,11 @@ app.post("/api/translate", rateLimit, async (req, res) => {
   }
 
   try {
-    const endpoint = new URL("https://translate.googleapis.com/translate_a/single");
-    endpoint.searchParams.set("client", "gtx");
-    endpoint.searchParams.set("sl", "fa");
-    endpoint.searchParams.set("tl", "en");
-    endpoint.searchParams.set("dt", "t");
-    endpoint.searchParams.set("q", text);
-
-    const upstream = await fetch(endpoint, {
-      headers: { "User-Agent": "VOICEVERSE/1.0" },
-      signal: AbortSignal.timeout(12_000),
-    });
-    if (!upstream.ok) {
-      return res.status(502).json({ error: "سرویس ترجمه فعلاً پاسخ نمی‌دهد. دوباره امتحان کن." });
-    }
-
-    const payload = await upstream.json();
-    const translation = cleanTranslationPayload(payload);
-    if (!translation) {
-      return res.status(502).json({ error: "ترجمه‌ای دریافت نشد. جمله را دوباره بگو." });
+    let translation;
+    try {
+      translation = await googleTranslate(text);
+    } catch {
+      translation = await fallbackTranslate(text);
     }
 
     translationCache.set(cacheKey, { translation, createdAt: Date.now() });
@@ -101,12 +117,9 @@ app.post("/api/translate", rateLimit, async (req, res) => {
     }
     res.set("Cache-Control", "no-store");
     return res.json({ translation, cached: false });
-  } catch (error) {
-    const timedOut = error?.name === "TimeoutError" || error?.name === "AbortError";
+  } catch {
     return res.status(502).json({
-      error: timedOut
-        ? "سرویس ترجمه دیر پاسخ داد. دوباره تلاش کن."
-        : "اتصال به سرویس ترجمه برقرار نشد. اینترنت را بررسی کن.",
+      error: "سرویس ترجمه در دسترس نیست. اتصال اینترنت را بررسی کن و دوباره امتحان کن.",
     });
   }
 });
