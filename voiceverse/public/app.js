@@ -195,12 +195,14 @@
 
     let translated = "";
     try {
-      const response = await fetch("/api/translate", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ text: clean }),
+      const translateUrl = new URL("/api/translate", window.location.origin);
+      translateUrl.searchParams.set("text", clean);
+      const response = await fetch(translateUrl.toString(), {
+        method: "GET",
+        headers: { "Accept": "application/json" },
         signal: controller.signal,
-        cache: "no-store"
+        cache: "no-store",
+        credentials: "same-origin"
       });
       const payload = await response.json().catch(() => ({}));
       if (!response.ok) {
