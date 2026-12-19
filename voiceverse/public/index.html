@@ -4,14 +4,14 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#000000">
-  <meta name="description" content="VOICEVERSE — مترجم صوتی زنده از فارسی به انگلیسی">
-  <title>VOICEVERSE AI · Persian to English</title>
+  <meta name="description" content="VOICEVERSE — مترجم گفتاری فارسی به انگلیسی">
+  <title>VOICEVERSE AI</title>
   <link rel="manifest" href="/manifest.webmanifest">
-  <link rel="stylesheet" href="/styles.css?v=7">
-  <script src="/app.js?v=7" defer></script>
+  <link rel="stylesheet" href="/styles.css?v=8">
+  <script src="/app.js?v=8" defer></script>
 </head>
 <body>
-  <main class="screen" id="app">
+  <main class="screen" id="app" data-mode="orb" data-state="idle">
     <header class="topbar">
       <button class="round-button menu-button" id="menuButton" aria-label="راهنما" aria-expanded="false">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
@@ -30,15 +30,15 @@
 
     <section class="popover menu-popover" id="menuPopover" hidden>
       <div class="popover-heading"><span class="mini-mark">V</span><strong>VOICEVERSE AI</strong></div>
-      <p>فارسی صحبت کن؛ متن گفته‌ات به انگلیسی ترجمه می‌شود و با صدای انگلیسی برایت خوانده می‌شود.</p>
+      <p>روی گوی بزن تا حالت نوشتن باز شود؛ برای ترجمهٔ صوتی از دکمهٔ میکروفون استفاده کن.</p>
       <div class="language-route"><span>فارسی</span><b>→</b><span>ENGLISH</span></div>
-      <p class="tiny-note">برای کارکرد میکروفون، دسترسی سایت را در مرورگر مجاز کن.</p>
+      <p class="tiny-note">برای ضبط، اجازهٔ میکروفون را در مرورگر فعال کن.</p>
     </section>
 
     <section class="popover settings-popover" id="settingsPopover" hidden>
       <div class="popover-title">تنظیمات صدا</div>
       <label for="voiceSelect">صدای انگلیسی</label>
-      <select id="voiceSelect"><option value="auto">صدای پیش‌فرض انگلیسی</option></select>
+      <select id="voiceSelect"><option value="auto">انتخاب خودکار</option></select>
       <label for="rateSelect">سرعت خواندن</label>
       <select id="rateSelect">
         <option value="0.88">آرام</option>
@@ -46,11 +46,11 @@
         <option value="1.12">کمی سریع‌تر</option>
       </select>
       <button class="outline-button test-button" id="testVoiceButton">آزمایش صدای انگلیسی</button>
-      <p class="tiny-note">صدای خروجی انگلیسی است؛ لازم نیست صدای فارسی روی گوشی نصب باشد.</p>
+      <p class="tiny-note">خواندن ترجمه با صدای انگلیسی دستگاه انجام می‌شود.</p>
     </section>
 
-    <section class="center-stage">
-      <div class="orb-wrap" aria-hidden="true">
+    <section class="center-stage" id="centerStage">
+      <div class="orb-wrap orb-trigger" id="orbButton" role="button" tabindex="0" aria-label="باز کردن حالت نوشتن">
         <div class="orb-glow"></div>
         <div class="orb" id="orb">
           <div class="orb-sky"></div>
@@ -59,52 +59,55 @@
           <div class="cloud cloud-c"></div>
           <div class="orb-haze"></div>
           <div class="orb-shine"></div>
+          <div class="orb-wave"><i></i><i></i><i></i><i></i><i></i></div>
         </div>
         <div class="orb-ring" id="orbRing"></div>
-        <div class="orb-wave"><i></i><i></i><i></i><i></i><i></i></div>
       </div>
 
       <div class="status-line" aria-live="polite">
         <span class="status-dot" id="statusDot"></span>
-        <span id="statusText">برای شروع، روی میکروفون بزن</span>
+        <span id="statusText">برای نوشتن روی گوی بزن؛ برای صحبت میکروفون را بزن</span>
       </div>
 
-      <section class="translation-card" id="translationCard" aria-live="polite">
-        <div class="translation-block">
-          <div class="block-label"><span class="language-dot fa-dot"></span> گفتی · فارسی</div>
-          <p class="source-text" id="sourceText">هنوز چیزی نگفتی.</p>
+      <div class="manual-heading" id="manualHeading" hidden>حالت نوشتن فارسی</div>
+      <section class="manual-panel" id="manualPanel" hidden>
+        <div class="manual-panel-top">
+          <label for="manualText">متن فارسی</label>
+          <button class="back-orb-button" id="backToOrbButton" type="button">بازگشت به گوی</button>
         </div>
-        <div class="card-divider"></div>
-        <div class="translation-block english-block">
-          <div class="block-label"><span class="language-dot en-dot"></span> ترجمه · English</div>
-          <p class="english-text" id="englishText">Your English translation will appear here.</p>
-        </div>
-        <div class="translation-footer">
-          <span id="translationState">ترجمهٔ کامل نمایش داده می‌شود.</span>
-          <button class="replay-button" id="replayButton" disabled aria-label="پخش دوبارهٔ ترجمه">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4V5ZM15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></svg>
-            <span>پخش دوباره</span>
-          </button>
+        <textarea id="manualText" rows="3" maxlength="1500" placeholder="اینجا فارسی بنویس…"></textarea>
+        <div class="manual-actions">
+          <span id="charCount">۰ / ۱۵۰۰</span>
+          <button class="translate-button" id="translateButton" type="button">ترجمه و پخش انگلیسی</button>
         </div>
       </section>
 
-      <div class="manual-heading">یا فارسی تایپ کن</div>
-      <section class="manual-panel" id="manualPanel">
-        <label for="manualText">متن فارسی</label>
-        <textarea id="manualText" rows="2" maxlength="1500" placeholder="جمله‌ات را به فارسی اینجا بنویس…"></textarea>
-        <div class="manual-actions">
-          <span id="charCount">۰ / ۱۵۰۰</span>
-          <button class="translate-button" id="translateButton">ترجمه و خواندن انگلیسی</button>
+      <section class="translation-card corner-result" id="translationCard" aria-live="polite">
+        <div class="translation-block source-block">
+          <div class="block-label"><span class="language-dot fa-dot"></span> فارسی</div>
+          <p class="source-text" id="sourceText">هنوز گفتاری دریافت نشده.</p>
+        </div>
+        <div class="card-divider"></div>
+        <div class="translation-block english-block">
+          <div class="block-label"><span class="language-dot en-dot"></span> English</div>
+          <p class="english-text" id="englishText">ترجمهٔ انگلیسی اینجا نمایش داده می‌شود.</p>
+        </div>
+        <div class="translation-footer">
+          <span id="translationState">آمادهٔ ترجمه</span>
+          <button class="replay-button" id="replayButton" disabled type="button" aria-label="پخش دوبارهٔ ترجمه">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4V5ZM15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></svg>
+            <span>پخش</span>
+          </button>
         </div>
       </section>
     </section>
 
     <footer class="bottom-bar">
-      <button class="mic-button" id="micButton" aria-label="شروع گفت‌وگو">
+      <button class="mic-button" id="micButton" type="button" aria-label="شروع صحبت">
         <svg class="mic-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3ZM5 10v1a7 7 0 0 0 14 0v-1M12 18v4m-4 0h8"/></svg>
         <span class="mic-loading" hidden></span>
       </button>
-      <button class="stop-button" id="stopButton" aria-label="توقف گفت‌وگو">
+      <button class="stop-button" id="stopButton" type="button" aria-label="توقف" hidden>
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m18 6-12 12M6 6l12 12"/></svg>
       </button>
     </footer>
@@ -112,7 +115,7 @@
     <div class="toast" id="toast" role="alert" hidden>
       <span class="toast-icon">!</span>
       <span id="toastText"></span>
-      <button id="toastClose" aria-label="بستن پیام">×</button>
+      <button id="toastClose" type="button" aria-label="بستن پیام">×</button>
     </div>
   </main>
 </body>
