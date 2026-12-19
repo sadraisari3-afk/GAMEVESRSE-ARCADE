@@ -43,8 +43,10 @@ function rateLimit(req, res, next) {
   }
   record.count += 1;
   requests.set(key, record);
-  if (record.count > 30) {
-    return res.status(429).json({ error: "تعداد درخواست‌ها زیاد است. یک دقیقه دیگر دوباره امتحان کن." });
+  if (record.count > 120) {
+    res.set("Retry-After", "60");
+    console.warn("[VOICEVERSE] translation rate limited", { ip: key });
+    return res.status(429).json({ error: "درخواست‌های زیادی پشت سر هم ارسال شده. یک دقیقه صبر کن و دوباره بزن." });
   }
   next();
 }
@@ -203,7 +205,10 @@ app.get("/api/translate-check", async (req, res) => {
 });
 
 app.post("/api/translate", rateLimit, async (req, res) => {
+  const requestId = Math.random().toString(36).slice(2, 10);
+  const startedAt = Date.now();
   const text = typeof req.body?.text === "string" ? req.body.text.trim() : "";
+  console.log("[VOICEVERSE] translate request", { requestId, length: text.length });
   if (!text) return res.status(400).json({ error: "اول به فارسی صحبت کن یا متن بنویس." });
   if (text.length > 1500) return res.status(413).json({ error: "متن خیلی طولانی است؛ لطفاً آن را کوتاه‌تر بگو." });
 
@@ -220,6 +225,11 @@ app.post("/api/translate", rateLimit, async (req, res) => {
 
   try {
     const result = await translateWithFallbacks(text);
+    console.log("[VOICEVERSE] translate success", {
+      requestId,
+      provider: result.provider,
+      elapsedMs: Date.now() - startedAt
+    });
     translationCache.set(cacheKey, {
       translation: result.translation,
       provider: result.provider,
@@ -236,6 +246,11 @@ app.post("/api/translate", rateLimit, async (req, res) => {
       cached: false,
     });
   } catch (error) {
+    console.error("[VOICEVERSE] translate failed", {
+      requestId,
+      elapsedMs: Date.now() - startedAt,
+      failures: error?.providerFailures || []
+    });
     return res.status(502).json({
       error: "همهٔ مسیرهای ترجمه پاسخ ندادند. اتصال را بررسی کن و دوباره امتحان کن.",
       failures: error?.providerFailures || [],
