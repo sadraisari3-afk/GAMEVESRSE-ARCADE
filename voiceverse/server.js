@@ -127,6 +127,12 @@ app.post("/api/translate", rateLimit, async (req, res) => {
 app.use(express.static(path.join(__dirname, "public"), {
   extensions: ["html"],
   maxAge: process.env.NODE_ENV === "production" ? "1h" : 0,
+  setHeaders(res, filePath) {
+    // Always revalidate HTML so users receive the latest layout and asset URLs.
+    if (filePath.endsWith(".html")) {
+      res.setHeader("Cache-Control", "no-store, max-age=0");
+    }
+  },
 }));
 
 app.get("*", (_req, res) => {
