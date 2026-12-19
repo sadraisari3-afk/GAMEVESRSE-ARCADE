@@ -39,9 +39,9 @@ button { -webkit-tap-highlight-color: transparent; }
 .top-icon:active, .top-icon[aria-pressed="true"] { background: rgba(255,255,255,.12); }
 .top-icon svg { width: 28px; height: 28px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
 .center-stage {
-  position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
-  padding: max(110px, calc(env(safe-area-inset-top) + 100px)) 18px max(146px, calc(env(safe-area-inset-bottom) + 130px));
-  overflow: hidden; gap: 0;
+  position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: flex-start;
+  padding: max(108px, calc(env(safe-area-inset-top) + 96px)) 18px max(150px, calc(env(safe-area-inset-bottom) + 132px));
+  overflow-y: auto; overflow-x: hidden; gap: 0; overscroll-behavior: contain;
 }
 .orb-wrap {
   position: relative; flex: 0 0 auto; width: min(67vw, 360px); height: min(67vw, 360px);
@@ -97,8 +97,8 @@ button { -webkit-tap-highlight-color: transparent; }
 .replay-button { display: inline-flex; align-items: center; gap: 6px; border: 1px solid rgba(128,192,255,.19); border-radius: 999px; padding: 6px 10px; color: #a7d1ff; background: rgba(90,150,230,.1); font-size: 10px; }
 .replay-button:disabled { opacity: .34; }
 .replay-button svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-.manual-toggle { margin-top: 9px; padding: 6px 10px; border: 0; background: transparent; color: rgba(255,255,255,.42); font-size: 10px; text-decoration: underline; text-underline-offset: 3px; }
-.manual-panel { width: min(92vw, 630px); margin-top: 8px; padding: 12px; border-radius: 15px; background: rgba(24,24,26,.95); border: 1px solid var(--line); }
+.manual-heading { width: min(92vw, 630px); margin: 13px 0 6px; padding: 0 3px; color: rgba(255,255,255,.67); font-size: 11px; font-weight: 650; text-align: right; }
+.manual-panel { width: min(92vw, 630px); margin-top: 0; padding: 12px; border-radius: 15px; background: rgba(24,24,26,.95); border: 1px solid var(--line); box-shadow: 0 8px 26px rgba(0,0,0,.2); }
 .manual-panel label { display: block; margin-bottom: 7px; color: rgba(255,255,255,.65); font-size: 11px; }
 .manual-panel textarea { width: 100%; resize: vertical; min-height: 64px; max-height: 130px; border: 1px solid rgba(255,255,255,.12); border-radius: 10px; background: rgba(0,0,0,.45); color: #fff; padding: 10px; font-size: 13px; line-height: 1.7; outline: none; }
 .manual-panel textarea:focus { border-color: rgba(121,180,255,.5); }
@@ -154,9 +154,9 @@ button { -webkit-tap-highlight-color: transparent; }
   .topbar { top: max(24px, calc(env(safe-area-inset-top) + 10px)); left: 22px; right: 22px; }
   .round-button { width: 75px; height: 75px; }
   .top-icon { width: 55px; height: 55px; }
-  .orb-wrap { width: min(76vw, 348px); height: min(76vw, 348px); min-width: 245px; min-height: 245px; margin-bottom: 19px; }
+  .orb-wrap { width: min(56vw, 270px); height: min(56vw, 270px); min-width: 205px; min-height: 205px; margin-bottom: 14px; }
   .center-stage { padding: max(106px, calc(env(safe-area-inset-top) + 98px)) 14px max(132px, calc(env(safe-area-inset-bottom) + 118px)); }
-  .translation-card { max-height: min(23vh, 190px); min-height: 108px; padding: 11px 13px 9px; }
+  .translation-card { max-height: min(21vh, 160px); min-height: 96px; padding: 10px 12px 8px; }
   .status-line { margin-bottom: 12px; font-size: 12px; }
   .bottom-bar { left: 15px; right: 15px; bottom: max(23px, calc(env(safe-area-inset-bottom) + 12px)); gap: 9px; }
   .prompt-pill { min-height: 70px; padding: 9px 12px; gap: 8px; }
@@ -168,7 +168,8 @@ button { -webkit-tap-highlight-color: transparent; }
   .topbar { left: 15px; right: 15px; }
   .round-button { width: 70px; height: 70px; }
   .top-icon { width: 51px; height: 51px; }
-  .orb-wrap { width: 72vw; height: 72vw; min-width: 222px; min-height: 222px; }
+  .orb-wrap { width: 55vw; height: 55vw; min-width: 195px; min-height: 195px; }
+  .center-stage { padding-top: max(104px, calc(env(safe-area-inset-top) + 90px)); padding-bottom: max(142px, calc(env(safe-area-inset-bottom) + 124px)); }
   .bottom-bar { left: 9px; right: 9px; gap: 7px; }
   .mic-button, .stop-button { width: 61px; height: 61px; flex-basis: 61px; }
   .prompt-pill { min-height: 61px; padding: 7px 9px; }
