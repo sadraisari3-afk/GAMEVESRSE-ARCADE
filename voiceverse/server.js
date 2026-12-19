@@ -176,26 +176,39 @@ app.get("/healthz", (_req, res) => {
   res.status(200).json({ ok: true, service: "VOICEVERSE AI" });
 });
 
+
 app.get("/api/translate-check", async (_req, res) => {
   const sample = "سلام دنیا";
-  try {
-    const result = await translateWithFallbacks(sample);
-    res.set("Cache-Control", "no-store");
-    return res.status(200).json({
-      ok: true,
-      test: sample,
-      translation: result.translation,
-      provider: result.provider,
-      message: "Translation provider answered successfully."
-    });
-  } catch {
-    return res.status(502).json({
-      ok: false,
-      test: sample,
-      message: "All translation providers failed from the Render server.",
-      googleCloudConfigured: Boolean(process.env.GOOGLE_TRANSLATE_API_KEY)
-    });
-  }
+  const checks = [
+    { name: "Google Cloud", enabled: Boolean(process.env.GOOGLE_TRANSLATE_API_KEY), run: () => googleCloudTranslate(sample) },
+    { name: "Google Translate API host", enabled: true, run: () => googleWebTranslate("https://translate.googleapis.com", sample) },
+    { name: "Google Translate web host", enabled: true, run: () => googleWebTranslate("https://translate.google.com", sample) },
+    { name: "MyMemory fallback", enabled: true, run: () => myMemoryTranslate(sample) }
+  ];
+
+  const results = await Promise.all(checks.map(async (check) => {
+    if (!check.enabled) return { provider: check.name, status: "not_configured" };
+    try {
+      const translation = await check.run();
+      return { provider: check.name, status: "ok", translation };
+    } catch (error) {
+      return {
+        provider: check.name,
+        status: "failed",
+        code: String(error?.code || error?.cause?.code || "REQUEST_FAILED"),
+        message: String(error?.message || "Request failed").slice(0, 180)
+      };
+    }
+  }));
+
+  const ok = results.some((result) => result.status === "ok");
+  res.set("Cache-Control", "no-store");
+  return res.status(ok ? 200 : 502).json({
+    ok,
+    test: sample,
+    renderRegion: "Frankfurt",
+    results
+  });
 });
 
 app.post("/api/translate", rateLimit, async (req, res) => {
