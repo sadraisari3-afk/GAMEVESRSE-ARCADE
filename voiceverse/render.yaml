@@ -1,0 +1,11 @@
+services:
+  - type: web
+    name: voiceverse-ai
+    runtime: node
+    plan: free
+    region: frankfurt
+    rootDir: voiceverse
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /healthz
+    autoDeploy: true
