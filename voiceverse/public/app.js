@@ -29,6 +29,7 @@
   let finalTranscript = "";
   let interimTranscript = "";
   let recognitionFinalizeTimer = null;
+  let recognitionStartTimer = null;
   let toastTimer = null;
   let requestController = null;
   let lastTranslation = "";
@@ -267,6 +268,10 @@
       clearTimeout(recognitionFinalizeTimer);
       recognitionFinalizeTimer = null;
     }
+    if (recognitionStartTimer) {
+      clearTimeout(recognitionStartTimer);
+      recognitionStartTimer = null;
+    }
   }
 
   function finalizeRecognition(instance) {
@@ -285,25 +290,33 @@
       sourceText.textContent = phrase;
       void translateText(phrase, true);
     } else {
-      showToast("صدایی تشخیص داده نشد. دوباره میکروفون را بزن یا متن را تایپ کن.");
+      const noInputMessage = instance._voiceverseSawSound
+        ? "میکروفون صدا را گرفت، اما سرویس تشخیص گفتار فارسی متن نساخت. اتصال اینترنت و سرویس گفتار Google در گوشی را بررسی کن."
+        : "هیچ صدایی از میکروفون دریافت نشد. مجوز Microphone سایت و میکروفون انتخاب‌شدهٔ گوشی را بررسی کن.";
+      showToast(noInputMessage);
+      updateStatus("error", "گفتاری برای ترجمه دریافت نشد.");
     }
   }
 
-  function recognitionFailed(code) {
+  function recognitionFailed(code, instance) {
     clearRecognitionTimer();
+    if (instance) instance._voiceverseFinalized = true;
     active = false;
-    recognition = null;
+    if (!instance || recognition === instance) recognition = null;
     const messages = {
-      "not-allowed": "اجازهٔ میکروفون داده نشده. در تنظیمات سایت، Microphone را روی Allow بگذار.",
-      "service-not-allowed": "سرویس تشخیص گفتار در این مرورگر مجاز نیست.",
-      "network": "سرویس تشخیص گفتار به اینترنت وصل نشد. اتصال را بررسی کن.",
-      "audio-capture": "میکروفون در دسترس نیست یا برنامهٔ دیگری از آن استفاده می‌کند.",
+      "not-allowed": "اجازهٔ میکروفون داده نشده. کنار آدرس سایت روی تنظیمات سایت بزن و Microphone را روی Allow بگذار.",
+      "service-not-allowed": "مرورگر اجازهٔ استفاده از سرویس تشخیص گفتار را ندارد. صفحه را در Chrome باز کن و مجوز میکروفون را بررسی کن.",
+      "network": "اتصال سرویس تشخیص گفتار مرورگر برقرار نشد؛ این خطا از مترجم نیست. اینترنت و سرویس Speech Services گوشی را بررسی کن.",
+      "audio-capture": "مرورگر نتوانست به میکروفون گوشی دسترسی بگیرد. مجوز میکروفون و برنامه‌های در حال استفاده از آن را بررسی کن.",
       "language-not-supported": "تشخیص گفتار فارسی در این مرورگر پشتیبانی نمی‌شود؛ حالت نوشتن را استفاده کن.",
-      "no-speech": "صدایی دریافت نشد؛ نزدیک‌تر به میکروفون صحبت کن.",
+      "no-speech": instance?._voiceverseSawSound
+        ? "میکروفون صدا را گرفت، اما گفتاری تشخیص داده نشد. واضح و نزدیک‌تر صحبت کن."
+        : "هیچ صدایی از میکروفون دریافت نشد. مجوز سایت و ورودی صدای گوشی را بررسی کن.",
       "aborted": "ضبط صدا متوقف شد."
     };
-    updateStatus(code === "no-speech" || code === "aborted" ? "idle" : "error", messages[code] || "تشخیص گفتار انجام نشد.");
-    if (code !== "aborted") showToast(messages[code] || "تشخیص گفتار انجام نشد؛ متن را تایپ کن.");
+    const message = messages[code] || "تشخیص گفتار انجام نشد؛ کد خطا: " + code;
+    updateStatus(code === "aborted" ? "idle" : "error", message);
+    if (code !== "aborted") showToast(message);
   }
 
   function startRecognition() {
@@ -329,8 +342,33 @@
       instance.maxAlternatives = 1;
 
       instance.onstart = () => {
+        if (recognition !== instance || !active || instance._voiceverseFinalized) return;
+        instance._voiceverseStarted = true;
+        if (recognitionStartTimer) {
+          clearTimeout(recognitionStartTimer);
+          recognitionStartTimer = null;
+        }
+        updateStatus("listening", "میکروفون فعال شد؛ حالا فارسی صحبت کن.");
+      };
+
+      instance.onaudiostart = () => {
+        instance._voiceverseAudioStarted = true;
         if (recognition === instance && active) {
-          updateStatus("listening", "الان فارسی صحبت کن؛ بعد از مکث کوتاه متن ارسال می‌شود.");
+          updateStatus("listening", "ورودی میکروفون باز شد؛ صحبت کن…");
+        }
+      };
+
+      instance.onsoundstart = () => {
+        instance._voiceverseSawSound = true;
+        if (recognition === instance && active) {
+          updateStatus("listening", "صدا از میکروفون دریافت شد؛ ادامه بده…");
+        }
+      };
+
+      instance.onspeechstart = () => {
+        instance._voiceverseSawSound = true;
+        if (recognition === instance && active) {
+          updateStatus("listening", "گفتار تشخیص داده شد؛ در حال دریافت جمله…");
         }
       };
 
@@ -347,14 +385,16 @@
         interimTranscript = interims.join(" ").trim();
         const preview = [finalTranscript, interimTranscript].filter(Boolean).join(" ").trim();
         if (preview) {
+          instance._voiceverseSawSound = true;
           sourceText.textContent = preview;
           translationState.textContent = "صدای تو دریافت شد…";
+          updateStatus("listening", "متن گفتارت دریافت شد؛ ادامه بده یا مکث کن تا ترجمه شود.");
         }
       };
 
       instance.onerror = (event) => {
         if (instance._voiceverseFinalized) return;
-        recognitionFailed(event?.error || "unknown");
+        recognitionFailed(event?.error || "unknown", instance);
       };
 
       instance.onend = () => {
@@ -362,7 +402,14 @@
       };
 
       instance.start();
-      updateStatus("listening", "در انتظار صدای فارسی تو…");
+      updateStatus("listening", "در حال روشن‌کردن میکروفون…");
+      recognitionStartTimer = setTimeout(() => {
+        if (recognition === instance && active && !instance._voiceverseStarted) {
+          try { instance.abort(); } catch {}
+          recognitionFailed("start-timeout", instance);
+          showToast("مرورگر در شروع میکروفون گیر کرد. صفحه را در Chrome باز کن و مجوز Microphone را برای این سایت دوباره فعال کن.");
+        }
+      }, 9000);
       recognitionFinalizeTimer = setTimeout(() => {
         if (recognition === instance && active) {
           try { instance.stop(); } catch { finalizeRecognition(instance); }
@@ -370,13 +417,17 @@
         }
       }, 30000);
     } catch (error) {
+      clearRecognitionTimer();
       active = false;
       recognition = null;
       updateStatus("error", "میکروفون شروع نشد.");
       const message = error instanceof Error ? error.message : "";
-      showToast(message.toLowerCase().includes("already")
+      const lower = message.toLowerCase();
+      showToast(lower.includes("already")
         ? "میکروفون مشغول است؛ چند لحظه صبر کن و دوباره بزن."
-        : "شروع میکروفون ناموفق بود. مجوز میکروفون و اتصال امن HTTPS را بررسی کن.");
+        : lower.includes("not-allowed") || lower.includes("permission")
+          ? "مجوز میکروفون مسدود است. تنظیمات سایت را باز کن و Microphone را روی Allow بگذار."
+          : "شروع میکروفون ناموفق بود (" + (message || "خطای مرورگر") + "). مجوز میکروفون و HTTPS را بررسی کن.");
     }
   }
 
