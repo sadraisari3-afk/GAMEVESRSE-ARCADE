@@ -80,7 +80,7 @@ async function googleCloudTranslate(text) {
       "X-Goog-Api-Key": apiKey,
     },
     body: JSON.stringify({ q: text, source: "fa", target: "en", format: "text" }),
-    signal: AbortSignal.timeout(8500),
+    signal: AbortSignal.timeout(5500),
   });
   const payload = await response.json().catch(() => ({}));
   if (!response.ok) {
@@ -143,23 +143,39 @@ async function myMemoryTranslate(text) {
 
 
 async function translateWithFallbacks(text) {
-  // Try providers one at a time; don't send duplicate/fallback traffic when Google works.
-  const providers = [
-    { name: "google-cloud", enabled: Boolean(process.env.GOOGLE_TRANSLATE_API_KEY), run: () => googleCloudTranslate(text) },
-    { name: "google-translate", enabled: true, run: () => googleWebTranslate("https://translate.googleapis.com", text) },
-    { name: "google-translate-web", enabled: true, run: () => googleWebTranslate("https://translate.google.com", text) },
-    { name: "mymemory", enabled: true, run: () => myMemoryTranslate(text) }
+  // Race the Google endpoints: the first healthy endpoint wins instead of waiting
+  // through several slow sequential timeouts on mobile connections.
+  const failures = [];
+  const googleProviders = [
+    ...(process.env.GOOGLE_TRANSLATE_API_KEY
+      ? [{ name: "google-cloud", run: () => googleCloudTranslate(text) }]
+      : []),
+    { name: "google-translate", run: () => googleWebTranslate("https://translate.googleapis.com", text) },
+    { name: "google-translate-web", run: () => googleWebTranslate("https://translate.google.com", text) }
   ];
 
-  const failures = [];
-  for (const provider of providers) {
-    if (!provider.enabled) continue;
+  const attempts = googleProviders.map(async (provider) => {
     try {
       const translation = await provider.run();
       return { translation, provider: provider.name };
     } catch (error) {
       failures.push({
         provider: provider.name,
+        code: String(error?.code || error?.cause?.code || "REQUEST_FAILED"),
+        message: String(error?.message || "Request failed").slice(0, 160)
+      });
+      throw error;
+    }
+  });
+
+  try {
+    return await Promise.any(attempts);
+  } catch {
+    try {
+      return { translation: await myMemoryTranslate(text), provider: "mymemory" };
+    } catch (error) {
+      failures.push({
+        provider: "mymemory",
         code: String(error?.code || error?.cause?.code || "REQUEST_FAILED"),
         message: String(error?.message || "Request failed").slice(0, 160)
       });
