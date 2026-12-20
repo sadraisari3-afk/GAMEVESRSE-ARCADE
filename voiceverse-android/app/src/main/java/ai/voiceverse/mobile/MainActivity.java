@@ -112,12 +112,12 @@ public class MainActivity extends Activity {
         bottomPanel.setGravity(Gravity.CENTER);
         bottomPanel.setPadding(dp(20), dp(14), dp(20), dp(22));
 
-        LinearLayout.LayoutParams panelParams = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT,
-                LinearLayout.LayoutParams.WRAP_CONTENT);
-        panelParams.gravity = Gravity.BOTTOM;
+        FrameLayout.LayoutParams panelParams = new FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT,
+                FrameLayout.LayoutParams.WRAP_CONTENT,
+                Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);
         panelParams.setMargins(dp(22), 0, dp(22), dp(18));
-        bottomPanel.setLayoutParams(panelParams);
+        splashLayer.addView(bottomPanel, panelParams);
 
         progressBar = new ProgressBar(this);
         progressBar.setIndeterminateTintList(ColorStateList.valueOf(Color.WHITE));
@@ -143,7 +143,6 @@ public class MainActivity extends Activity {
                 LinearLayout.LayoutParams.WRAP_CONTENT, dp(48)));
         retryButton.setVisibility(View.GONE);
 
-        splashLayer.addView(bottomPanel);
         root.addView(splashLayer, new FrameLayout.LayoutParams(
                 FrameLayout.LayoutParams.MATCH_PARENT,
                 FrameLayout.LayoutParams.MATCH_PARENT));
