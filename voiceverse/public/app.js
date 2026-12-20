@@ -195,10 +195,21 @@
 
     const controller = new AbortController();
     requestController = controller;
-    const timeoutId = setTimeout(() => controller.abort(), 22000);
+    const timeoutId = setTimeout(() => controller.abort(), 65000);
 
     let translated = "";
     try {
+      // Wake a sleeping Render instance before sending the translation request.
+      updateStatus("translating", "در حال اتصال به سرور ترجمه…");
+      const healthResponse = await fetch(new URL("/healthz", window.location.origin).toString(), {
+        method: "GET",
+        headers: { "Accept": "application/json" },
+        signal: controller.signal,
+        cache: "no-store",
+        credentials: "same-origin"
+      });
+      if (!healthResponse.ok) throw new Error("سرور ترجمه در دسترس نیست؛ دوباره امتحان کن.");
+
       const translateUrl = new URL("/api/translate", window.location.origin);
       translateUrl.searchParams.set("text", clean);
       const response = await fetch(translateUrl.toString(), {
@@ -239,9 +250,9 @@
     } catch (error) {
       const detail = error instanceof Error ? error.message : "اتصال به سرویس ترجمه برقرار نشد.";
       if (error?.name === "AbortError") {
-        englishText.textContent = "زمان پاسخ ترجمه تمام شد. دوباره تلاش کن.";
-        translationState.textContent = "Timeout";
-        showToast("سرویس ترجمه در ۲۲ ثانیه پاسخ نداد.");
+        englishText.textContent = "ارتباط با سرور در زمان مجاز برقرار نشد. اتصال اینترنت را بررسی و دوباره تلاش کن.";
+        translationState.textContent = "Network timeout";
+        showToast("سرور در ۶۵ ثانیه پاسخ نداد؛ ممکن است سرویس در حال بیدارشدن یا اتصال اینترنت ناپایدار باشد.");
       } else {
         englishText.textContent = detail;
         translationState.textContent = "خطای ترجمه";
