@@ -7,8 +7,8 @@
   <meta name="description" content="VOICEVERSE — مترجم گفتاری فارسی به انگلیسی">
   <title>VOICEVERSE AI</title>
   <link rel="manifest" href="/manifest.webmanifest">
-  <link rel="stylesheet" href="/styles.css?v=13">
-  <script src="/app.js?v=13" defer></script>
+  <link rel="stylesheet" href="/styles.css?v=14">
+  <script src="/app.js?v=14" defer></script>
 </head>
 <body>
   <main class="screen" id="app" data-mode="orb" data-state="idle">
@@ -90,7 +90,13 @@
         </div>
         <div class="card-divider"></div>
         <div class="translation-block english-block">
-          <div class="block-label"><span class="language-dot en-dot"></span> English</div>
+          <div class="english-heading-row">
+            <div class="block-label"><span class="language-dot en-dot"></span> English</div>
+            <button class="copy-button" id="copyButton" type="button" disabled aria-label="کپی ترجمه">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 8V5a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2h-3M5 8h9a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-9a2 2 0 0 1 2-2Z"/></svg>
+              <span>کپی</span>
+            </button>
+          </div>
           <p class="english-text" id="englishText">ترجمهٔ انگلیسی اینجا نمایش داده می‌شود.</p>
         </div>
         <div class="translation-footer">
@@ -112,6 +118,8 @@
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m18 6-12 12M6 6l12 12"/></svg>
       </button>
     </footer>
+
+    <div class="storm-overlay" id="stormOverlay" aria-hidden="true"><div class="storm-flakes" id="stormFlakes"></div></div>
 
     <div class="toast" id="toast" role="alert" hidden>
       <span class="toast-icon">!</span>
