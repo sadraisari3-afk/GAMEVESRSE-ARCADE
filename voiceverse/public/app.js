@@ -454,20 +454,65 @@
   $("backToOrbButton").addEventListener("click", openOrbMode);
   $("menuButton").addEventListener("click", () => togglePopover("menu"));
   $("settingsButton").addEventListener("click", () => togglePopover("settings"));
+  const svgNS = "http://www.w3.org/2000/svg";
+  function createCrystalSvg() {
+    const svg = document.createElementNS(svgNS, "svg");
+    svg.setAttribute("viewBox", "0 0 100 100");
+    svg.setAttribute("aria-hidden", "true");
+    svg.setAttribute("focusable", "false");
+    for (let armIndex = 0; armIndex < 6; armIndex += 1) {
+      const arm = document.createElementNS(svgNS, "path");
+      arm.setAttribute("d", "M50 50V7 M50 17L37 30 M50 17L63 30 M50 30L43 37 M50 30L57 37");
+      arm.setAttribute("transform", "rotate(" + (armIndex * 60) + " 50 50)");
+      arm.setAttribute("fill", "none");
+      arm.setAttribute("stroke", "currentColor");
+      arm.setAttribute("stroke-width", "4.2");
+      arm.setAttribute("stroke-linecap", "round");
+      arm.setAttribute("stroke-linejoin", "round");
+      svg.append(arm);
+    }
+    const core = document.createElementNS(svgNS, "circle");
+    core.setAttribute("cx", "50");
+    core.setAttribute("cy", "50");
+    core.setAttribute("r", "5.2");
+    core.setAttribute("fill", "currentColor");
+    svg.append(core);
+    return svg;
+  }
+
   const snowLayer = $("snowLayer");
   const stormFlakes = $("stormFlakes");
-  const stormFlakeCount = 72;
+  const stormFlakeCount = 90;
   for (let index = 0; index < stormFlakeCount; index += 1) {
     const flake = document.createElement("span");
-    flake.className = "screen-stormflake";
+    const isBack = index < 34;
+    const isFront = index >= 72;
+    flake.className = "storm-flake " + (isBack ? "storm-flake-back" : (isFront ? "storm-flake-front" : "storm-flake-mid"));
     flake.style.setProperty("--storm-left", ((index * 29 + 7) % 100) + "%");
-    flake.style.setProperty("--storm-delay", (-((index * 11) % 95) / 10) + "s");
-    flake.style.setProperty("--storm-duration", (3.8 + ((index * 17) % 48) / 10) + "s");
-    flake.style.setProperty("--storm-size", (1.8 + ((index * 7) % 5)) + "px");
-    flake.style.setProperty("--storm-drift", (((index * 31) % 170) - 85) + "px");
+    flake.style.setProperty("--storm-delay", (-((index * 11) % 105) / 10) + "s");
+    flake.style.setProperty("--storm-duration", (isBack ? 7.5 : (isFront ? 4.2 : 5.3)) + ((index * 17) % 38) / 10 + "s");
+    const size = isBack ? (1.5 + ((index * 7) % 20) / 10) : (isFront ? (13 + ((index * 7) % 115) / 10) : (7 + ((index * 7) % 75) / 10));
+    flake.style.setProperty("--storm-size", size.toFixed(1) + "px");
+    flake.style.setProperty("--storm-drift", (((index * 31) % (isFront ? 300 : 210)) - (isFront ? 150 : 105)) + "px");
+    flake.style.setProperty("--storm-spin", (160 + ((index * 23) % 520)) + "deg");
+    flake.style.setProperty("--storm-opacity", isBack ? ".42" : (isFront ? ".94" : ".78"));
+    if (!isBack) flake.append(createCrystalSvg());
     stormFlakes.append(flake);
   }
 
+  // Wind-driven streaks add speed and direction without hiding the interface.
+  for (let index = 0; index < 14; index += 1) {
+    const gust = document.createElement("span");
+    gust.className = "storm-gust";
+    gust.style.setProperty("--gust-left", ((index * 43 + 19) % 100) + "%");
+    gust.style.setProperty("--gust-top", ((index * 31 + 9) % 100) + "%");
+    gust.style.setProperty("--gust-width", (24 + ((index * 19) % 66)) + "px");
+    gust.style.setProperty("--gust-delay", (-((index * 13) % 80) / 10) + "s");
+    gust.style.setProperty("--gust-duration", (2.8 + ((index * 7) % 22) / 10) + "s");
+    stormFlakes.append(gust);
+  }
+
+  // Smaller, softly focused crystals continue to drift through the glass orb.
   const snowflakeCount = 24;
   for (let index = 0; index < snowflakeCount; index += 1) {
     const flake = document.createElement("span");
@@ -475,8 +520,9 @@
     flake.style.setProperty("--snow-left", ((index * 37 + 11) % 100) + "%");
     flake.style.setProperty("--snow-delay", (-((index * 7) % 90) / 10) + "s");
     flake.style.setProperty("--snow-duration", (5.8 + ((index * 13) % 42) / 10) + "s");
-    flake.style.setProperty("--snow-size", (2.5 + ((index * 5) % 4)) + "px");
-    flake.style.setProperty("--snow-drift", (((index * 17) % 45) - 22) + "px");
+    flake.style.setProperty("--snow-size", (4 + ((index * 5) % 7)) + "px");
+    flake.style.setProperty("--snow-drift", (((index * 17) % 65) - 32) + "px");
+    flake.append(createCrystalSvg());
     snowLayer.append(flake);
   }
 
