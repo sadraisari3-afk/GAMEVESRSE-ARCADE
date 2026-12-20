@@ -1009,3 +1009,123 @@ button { -webkit-tap-highlight-color: transparent; }
   .storm-overlay::before, .storm-overlay::after { animation: none; }
   .screen-stormflake { animation-duration: 10s; }
 }
+
+
+/* VOICEVERSE v15 — crystalline snowfall with cinematic depth and wind. */
+.storm-overlay {
+  background:
+    radial-gradient(ellipse at 12% 18%, rgba(166,220,255,.17), transparent 34%),
+    radial-gradient(ellipse at 86% 76%, rgba(86,157,221,.20), transparent 42%),
+    linear-gradient(155deg, rgba(125,190,237,.16), rgba(191,225,249,.07) 45%, rgba(26,79,132,.23));
+  -webkit-backdrop-filter: saturate(.62) brightness(.84) contrast(1.05);
+  backdrop-filter: saturate(.62) brightness(.84) contrast(1.05);
+}
+.storm-overlay::before {
+  inset: -28%;
+  background:
+    radial-gradient(ellipse at 20% 35%, rgba(222,243,255,.10), transparent 24%),
+    radial-gradient(ellipse at 75% 65%, rgba(118,183,231,.12), transparent 30%),
+    linear-gradient(118deg, transparent 22%, rgba(217,241,255,.04) 38%, rgba(155,209,247,.14) 49%, rgba(220,242,255,.05) 58%, transparent 76%);
+  filter: blur(18px);
+  animation: blizzard-cloud-drift 10s ease-in-out infinite alternate;
+}
+.storm-overlay::after {
+  border: 0;
+  box-shadow:
+    inset 0 0 34px rgba(220,242,255,.25),
+    inset 0 0 105px rgba(75,145,204,.24),
+    inset 0 -18vh 24vh rgba(140,195,236,.08);
+  animation: frost-pulse 6s ease-in-out infinite alternate;
+}
+.storm-flakes {
+  perspective: 700px;
+  transform: translateZ(0);
+}
+.storm-flake {
+  position: absolute;
+  top: -12%;
+  left: var(--storm-left);
+  width: var(--storm-size);
+  height: var(--storm-size);
+  display: grid;
+  place-items: center;
+  color: rgba(238,249,255,.98);
+  opacity: 0;
+  transform: translate3d(0,-10vh,0) rotate(0deg);
+  animation: crystalline-snow-fall var(--storm-duration) linear var(--storm-delay) infinite;
+  will-change: transform, opacity;
+}
+.storm-flake svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  filter: drop-shadow(0 0 2px rgba(224,246,255,.85)) drop-shadow(0 0 7px rgba(133,201,246,.55));
+}
+.storm-flake-back {
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(242,250,255,.95) 0%, rgba(191,226,250,.55) 40%, transparent 74%);
+  filter: blur(1.15px);
+}
+.storm-flake-mid { color: rgba(232,246,255,.94); }
+.storm-flake-front {
+  color: #fff;
+  filter: drop-shadow(0 0 3px rgba(236,249,255,.9));
+}
+.storm-flake-front svg { filter: drop-shadow(0 0 3px rgba(235,249,255,.98)) drop-shadow(0 0 13px rgba(140,207,250,.75)); }
+@keyframes crystalline-snow-fall {
+  0% { opacity: 0; transform: translate3d(0,-10vh,0) rotate(0deg); }
+  12% { opacity: var(--storm-opacity); }
+  72% { opacity: var(--storm-opacity); }
+  100% { opacity: 0; transform: translate3d(var(--storm-drift),112vh,0) rotate(var(--storm-spin)); }
+}
+.storm-gust {
+  position: absolute;
+  top: var(--gust-top);
+  left: var(--gust-left);
+  width: var(--gust-width);
+  height: 1.5px;
+  border-radius: 50%;
+  background: linear-gradient(90deg, transparent, rgba(226,244,255,.7), rgba(171,217,248,.24), transparent);
+  box-shadow: 0 0 8px rgba(174,222,255,.35);
+  opacity: 0;
+  transform: translate3d(-16vw,0,0) rotate(-17deg);
+  animation: gust-shear var(--gust-duration) ease-in var(--gust-delay) infinite;
+}
+@keyframes gust-shear {
+  0% { opacity: 0; transform: translate3d(-16vw,0,0) rotate(-17deg); }
+  16% { opacity: .48; }
+  82% { opacity: .26; }
+  100% { opacity: 0; transform: translate3d(32vw,12vh,0) rotate(-17deg); }
+}
+@keyframes blizzard-cloud-drift {
+  from { transform: translate3d(-3%,1%,0) scale(1.02) rotate(-3deg); opacity: .56; }
+  to { transform: translate3d(3%,-1%,0) scale(1.08) rotate(3deg); opacity: 1; }
+}
+
+/* Real crystal detail inside the orb, while keeping the circular clipping. */
+.snow-layer .snowflake {
+  display: grid;
+  place-items: center;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  color: rgba(246,252,255,.97);
+  filter: drop-shadow(0 0 3px rgba(207,239,255,.78));
+}
+.snow-layer .snowflake svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.snow-layer .snowflake:nth-child(3n) { color: rgba(211,237,255,.92); }
+.snow-layer .snowflake:nth-child(4n) { width: calc(var(--snow-size) * .85); height: calc(var(--snow-size) * .85); }
+@media (max-width: 560px) {
+  .storm-flake-front { opacity: .88; }
+  .storm-gust { height: 1px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .storm-overlay::before, .storm-overlay::after { animation: none; }
+  .storm-flake, .storm-gust { animation-duration: 12s; }
+}
