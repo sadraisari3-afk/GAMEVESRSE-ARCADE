@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#101225">
+  <meta name="description" content="SADRA AI — دستیار گفت‌وگوی هوشمند با چشم‌های گوگولی و واکنش چهره در مرورگر">
+  <title>SADRA AI</title>
+  <link rel="stylesheet" href="/styles.css">
+  <script type="module" src="/app.js"></script>
+</head>
+<body>
+  <div class="ambient ambient-one"></div><div class="ambient ambient-two"></div>
+  <main class="shell">
+    <header class="topbar">
+      <a class="brand" href="/" aria-label="صفحه اصلی سادرا ای‌آی"><span class="brand-mark">S</span><span><strong>SADRA AI</strong><small>همیشه آمادهٔ گفتگو</small></span></a>
+      <div class="online-pill"><i></i><span>نسخهٔ آنلاین</span></div>
+    </header>
+    <section class="hero-card" aria-label="چهرهٔ سادرا">
+      <div class="hero-copy">
+        <span class="eyebrow">YOUR FRIENDLY AI</span>
+        <h1>سلام! من <em>سادرا</em> هستم 👋</h1>
+        <p>بپرس، گفتگو کن و با من تعامل داشته باش. وقتی دوربین را خودت روشن کنی، چشم‌هایم حرکت صورتت را دنبال می‌کنند.</p>
+        <div class="hero-actions"><button id="camera-on" class="primary-btn" type="button">📷 روشن‌کردن دوربین</button><button id="camera-off" class="quiet-btn" type="button" disabled>خاموش‌کردن</button></div>
+        <p id="camera-status" class="status-line" aria-live="polite">دوربین خاموش است؛ فقط با اجازهٔ تو روشن می‌شود.</p>
+      </div>
+      <div class="robot-wrap">
+        <div id="robot" class="robot" data-face="neutral" aria-label="صورت ربات با دو چشم متحرک">
+          <div class="antenna"><span></span></div><div class="robot-ear ear-left"></div><div class="robot-ear ear-right"></div>
+          <div class="robot-head"><div class="brow brow-left"></div><div class="brow brow-right"></div>
+            <div class="eyes"><div class="eye"><div class="pupil"></div><div class="eyelid"></div></div><div class="eye"><div class="pupil"></div><div class="eyelid"></div></div></div>
+            <div class="cheek cheek-left"></div><div class="cheek cheek-right"></div><div class="robot-mouth"><span></span></div>
+          </div>
+          <div class="robot-neck"></div><div class="robot-shadow"></div><span class="spark spark-one">✦</span><span class="spark spark-two">✧</span>
+        </div>
+        <div class="face-caption"><span class="face-dot"></span><span id="face-status">منتظر دیدن توام!</span></div>
+      </div>
+      <div id="camera-preview" class="camera-preview" hidden><video id="camera-video" autoplay muted playsinline></video><span>پیش‌نمایش دوربین · پردازش محلی</span></div>
+    </section>
+    <section class="chat-card" aria-label="گفتگوی هوش مصنوعی">
+      <div class="chat-heading"><div><span class="chat-icon">✦</span><div><h2>گفتگو با سادرا</h2><p>پرسش‌هایت را همین‌جا بنویس</p></div></div><button id="clear-chat" class="clear-btn" type="button" title="پاک‌کردن گفتگو">گفتگوی تازه ↺</button></div>
+      <div id="chat-log" class="chat-log" role="log" aria-live="polite" aria-relevant="additions"><article class="message assistant-message"><div class="avatar">S</div><div class="bubble"><strong>سادرا</strong><p>سلام! ✨ من آماده‌ام به سؤال‌هات جواب بدم. برای شروع، یک پیام بنویس.</p></div></article></div>
+      <form id="chat-form" class="chat-form"><label class="sr-only" for="user-message">پیامت را بنویس</label><textarea id="user-message" rows="1" maxlength="4000" placeholder="هر چیزی دوست داری بپرس..." required></textarea><button id="send-button" class="send-btn" type="submit" aria-label="ارسال پیام">➤</button></form>
+      <div class="chat-foot"><span>↵ ارسال پیام</span><span>گفتگو فقط تا زمان بازبودن همین صفحه نگه داشته می‌شود.</span></div>
+    </section>
+    <details class="settings-card" id="settings">
+      <summary><span>⚙️ تنظیم اتصال هوش مصنوعی</span><span class="settings-hint">برای پاسخ واقعی، کلید مدل لازم است</span></summary>
+      <div class="settings-body"><label for="api-key">کلید OpenRouter</label><input id="api-key" type="password" autocomplete="off" placeholder="کلید را اینجا وارد کن" spellcheck="false"><p>کلید فقط در حافظهٔ همین صفحه می‌ماند؛ در مرورگر ذخیره نمی‌شود و در مخزن یا فایل‌های پروژه قرار ندارد. برای مدل‌های رایگان هم کلید لازم است.</p><a href="https://openrouter.ai/" target="_blank" rel="noopener noreferrer">اطلاعات سرویس مدل</a></div>
+    </details>
+    <footer class="footer-note"><span>ساخته‌شده با 💜 برای گفتگو</span><span>تصویر دوربین در مرورگر پردازش می‌شود و به سرور ارسال نمی‌شود.</span></footer>
+  </main>
+</body>
+</html>
