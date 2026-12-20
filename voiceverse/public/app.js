@@ -13,6 +13,7 @@
   const englishText = $("englishText");
   const translationState = $("translationState");
   const replayButton = $("replayButton");
+  const copyButton = $("copyButton");
   const toast = $("toast");
   const toastText = $("toastText");
   const settingsPopover = $("settingsPopover");
@@ -188,6 +189,8 @@
     englishText.textContent = "Translating…";
     translationState.textContent = "در حال ترجمه…";
     replayButton.disabled = true;
+    copyButton.disabled = true;
+    lastTranslation = "";
 
     const controller = new AbortController();
     requestController = controller;
@@ -225,6 +228,7 @@
       englishText.textContent = translated;
       translationState.textContent = "ترجمه آماده است · " + providerLabel;
       replayButton.disabled = false;
+      copyButton.disabled = false;
       screen.dataset.hasTranslation = "true";
 
       if (manualText.value.trim() === clean) {
@@ -451,6 +455,19 @@
   $("menuButton").addEventListener("click", () => togglePopover("menu"));
   $("settingsButton").addEventListener("click", () => togglePopover("settings"));
   const snowLayer = $("snowLayer");
+  const stormFlakes = $("stormFlakes");
+  const stormFlakeCount = 72;
+  for (let index = 0; index < stormFlakeCount; index += 1) {
+    const flake = document.createElement("span");
+    flake.className = "screen-stormflake";
+    flake.style.setProperty("--storm-left", ((index * 29 + 7) % 100) + "%");
+    flake.style.setProperty("--storm-delay", (-((index * 11) % 95) / 10) + "s");
+    flake.style.setProperty("--storm-duration", (3.8 + ((index * 17) % 48) / 10) + "s");
+    flake.style.setProperty("--storm-size", (1.8 + ((index * 7) % 5)) + "px");
+    flake.style.setProperty("--storm-drift", (((index * 31) % 170) - 85) + "px");
+    stormFlakes.append(flake);
+  }
+
   const snowflakeCount = 24;
   for (let index = 0; index < snowflakeCount; index += 1) {
     const flake = document.createElement("span");
@@ -486,6 +503,30 @@
   });
   replayButton.addEventListener("click", () => {
     if (lastTranslation) void speakEnglish(lastTranslation);
+  });
+  copyButton.addEventListener("click", async () => {
+    const text = String(lastTranslation || "").trim();
+    if (!text) return;
+    try {
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(text);
+      } else {
+        const temporary = document.createElement("textarea");
+        temporary.value = text;
+        temporary.setAttribute("readonly", "");
+        temporary.style.position = "fixed";
+        temporary.style.opacity = "0";
+        temporary.style.pointerEvents = "none";
+        document.body.append(temporary);
+        temporary.select();
+        const copied = document.execCommand("copy");
+        temporary.remove();
+        if (!copied) throw new Error("Clipboard unavailable");
+      }
+      showToast("ترجمهٔ انگلیسی کپی شد.");
+    } catch {
+      showToast("کپی خودکار در این مرورگر انجام نشد؛ متن ترجمه را انتخاب و کپی کن.");
+    }
   });
   $("testVoiceButton").addEventListener("click", () => {
     settingsPopover.hidden = true;
