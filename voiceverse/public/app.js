@@ -199,17 +199,8 @@
 
     let translated = "";
     try {
-      // Wake a sleeping Render instance before sending the translation request.
+      // Send translation directly; this request also wakes a sleeping Render instance.
       updateStatus("translating", "در حال اتصال به سرور ترجمه…");
-      const healthResponse = await fetch(new URL("/healthz", window.location.origin).toString(), {
-        method: "GET",
-        headers: { "Accept": "application/json" },
-        signal: controller.signal,
-        cache: "no-store",
-        credentials: "same-origin"
-      });
-      if (!healthResponse.ok) throw new Error("سرور ترجمه در دسترس نیست؛ دوباره امتحان کن.");
-
       const translateUrl = new URL("/api/translate", window.location.origin);
       translateUrl.searchParams.set("text", clean);
       const response = await fetch(translateUrl.toString(), {
