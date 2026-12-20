@@ -171,12 +171,6 @@ public class MainActivity extends Activity {
             }
 
             @Override
-            public void onPageCommitVisible(WebView view, String url) {
-                super.onPageCommitVisible(view, url);
-                revealPage();
-            }
-
-            @Override
             public void onPageFinished(WebView view, String url) {
                 super.onPageFinished(view, url);
                 view.evaluateJavascript(
@@ -324,7 +318,7 @@ public class MainActivity extends Activity {
         super.onResume();
         if (webView != null) {
             webView.onResume();
-            WebView.resumeTimers();
+            webView.resumeTimers();
         }
     }
 
