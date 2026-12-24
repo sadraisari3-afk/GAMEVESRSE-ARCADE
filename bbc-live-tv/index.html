@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#090d18">
+  <meta name="description" content="پخش زنده رسمی BBC فارسی در یک پلیر ساده و مناسب موبایل.">
+  <title>BBC فارسی | پخش زنده</title>
+  <link rel="icon" href="./icon.svg" type="image/svg+xml">
+  <style>
+    :root{color-scheme:dark;--bg:#090d18;--panel:#111827;--panel2:#151f31;--line:#243047;--muted:#a6b1c4;--white:#f7f9fc;--red:#e53945;--cyan:#69d7e8}
+    *{box-sizing:border-box}
+    body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 80% -10%,#1d2b45 0,transparent 42%),var(--bg);color:var(--white);font-family:Tahoma,Arial,sans-serif}
+    a{color:inherit;text-decoration:none}
+    .shell{width:min(1120px,100%);margin:auto;padding:20px 18px calc(28px + env(safe-area-inset-bottom))}
+    header{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:8px 0 24px}
+    .brand{display:flex;align-items:center;gap:12px}
+    .tiles{display:flex;direction:ltr;gap:3px}
+    .tile{height:34px;width:34px;display:grid;place-items:center;background:#f7f9fc;color:#101827;font-weight:900;font-size:20px;letter-spacing:-1px;border-radius:4px}
+    .brand-title{font-size:17px;font-weight:800}
+    .brand-sub{font-size:11px;color:var(--muted);margin-top:4px}
+    .live{display:inline-flex;align-items:center;gap:8px;padding:8px 12px;border:1px solid #63313a;background:#28171f;border-radius:999px;color:#ff9ba2;font-size:12px;font-weight:700}
+    .dot{width:7px;height:7px;border-radius:50%;background:#ff4d5b;box-shadow:0 0 0 4px #ff4d5b22}
+    .intro{padding:10px 0 20px}
+    .eyebrow{color:var(--cyan);font-size:12px;font-weight:700;letter-spacing:.3px}
+    h1{font-size:clamp(25px,5vw,43px);line-height:1.35;margin:10px 0 8px;letter-spacing:-.7px}
+    .sub{color:var(--muted);font-size:14px;line-height:1.9;margin:0;max-width:680px}
+    .player-card{overflow:hidden;background:#05070c;border:1px solid #28364d;border-radius:18px;box-shadow:0 22px 65px #0007}
+    .player-top{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:13px 15px;background:#111a2a;border-bottom:1px solid #29354a}
+    .channel-name{font-size:14px;font-weight:800}
+    .source{font-size:11px;color:#9eacc2}
+    .frame-wrap{position:relative;width:100%;aspect-ratio:16/9;background:#000}
+    iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+    .controls{display:flex;flex-wrap:wrap;gap:9px;padding:14px;background:#111a2a;border-top:1px solid #29354a}
+    .btn{min-height:43px;display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:0 15px;border-radius:10px;border:1px solid #34445f;background:#1a2639;color:#f5f7fb;font:700 13px Tahoma,Arial,sans-serif;cursor:pointer;transition:background .15s,transform .15s}
+    .btn:active{transform:scale(.98)}
+    .btn:hover{background:#263751}
+    .btn.primary{background:#e53945;border-color:#e53945;color:white}
+    .btn.primary:hover{background:#f04b56}
+    .btn svg{width:17px;height:17px;flex:none}
+    .details{display:grid;grid-template-columns:1.3fr 1fr;gap:14px;margin-top:16px}
+    .info{padding:17px 18px;background:linear-gradient(145deg,#141f31,#101827);border:1px solid var(--line);border-radius:14px}
+    .info h2{font-size:14px;margin:0 0 8px}
+    .info p{font-size:12px;color:var(--muted);line-height:1.9;margin:0}
+    .notice{border-right:3px solid #e6a84b}
+    footer{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;color:#7f8ba0;font-size:11px;padding:19px 2px 0;line-height:1.8}
+    .footer-links{display:flex;gap:14px;flex-wrap:wrap}
+    .footer-links a{color:#b4c1d5;text-decoration:underline;text-underline-offset:3px}
+    @media(max-width:650px){.shell{padding:13px 12px calc(22px + env(safe-area-inset-bottom))}header{padding-bottom:18px}.tile{width:29px;height:29px;font-size:17px}.brand-title{font-size:15px}.brand-sub{font-size:10px}.live{font-size:11px;padding:7px 10px}.details{grid-template-columns:1fr}.player-card{border-radius:13px}.player-top{padding:11px 12px}.controls{gap:7px;padding:11px}.btn{flex:1;padding:0 10px;font-size:12px}.source{font-size:10px}}
+    @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+  </style>
+</head>
+<body>
+  <main class="shell">
+    <header>
+      <div class="brand">
+        <div class="tiles" aria-label="BBC"><span class="tile">B</span><span class="tile">B</span><span class="tile">C</span></div>
+        <div><div class="brand-title">تلویزیون BBC فارسی</div><div class="brand-sub">پخش زنده از منبع رسمی</div></div>
+      </div>
+      <div class="live"><span class="dot"></span> پخش زنده</div>
+    </header>
+
+    <section class="intro">
+      <div class="eyebrow">BBC NEWS PERSIAN</div>
+      <h1>پخش زنده، بدون دردسر</h1>
+      <p class="sub">شبکهٔ فارسی بی‌بی‌سی را در یک صفحهٔ ساده، تمام‌صفحه و سازگار با موبایل تماشا کن.</p>
+    </section>
+
+    <section class="player-card" id="playerCard" aria-label="پخش زنده BBC فارسی">
+      <div class="player-top">
+        <div class="channel-name">BBC فارسی <span style="color:#7f8ba0;font-weight:400">/ LIVE TV</span></div>
+        <div class="source">منبع: کانال رسمی BBC Persian در YouTube</div>
+      </div>
+      <div class="frame-wrap" id="frameWrap">
+        <iframe id="liveFrame"
+          src="https://www.youtube-nocookie.com/embed/iVQJRxmux8Q?rel=0&modestbranding=1&playsinline=1"
+          title="پخش زنده تلویزیون BBC فارسی"
+          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+          referrerpolicy="strict-origin-when-cross-origin"
+          allowfullscreen></iframe>
+      </div>
+      <div class="controls">
+        <button class="btn primary" id="fullscreenBtn" type="button" aria-label="نمایش تمام صفحه">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 3H5a2 2 0 0 0-2 2v3M16 3h3a2 2 0 0 1 2 2v3M3 16v3a2 2 0 0 0 2 2h3M21 16v3a2 2 0 0 1-2 2h-3"/></svg>
+          تمام‌صفحه
+        </button>
+        <button class="btn" id="reloadBtn" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 7v5h-5M4 17v-5h5"/><path d="M5.6 9a7 7 0 0 1 11.6-2L20 12M4 12l2.8 5a7 7 0 0 0 11.6-2"/></svg>
+          بارگذاری دوباره
+        </button>
+        <a class="btn" href="https://www.youtube.com/watch?v=iVQJRxmux8Q" target="_blank" rel="noopener noreferrer">
+          <svg viewBox="0 0 24 24" fill="currentColor"><path d="M23.5 6.2a3 3 0 0 0-2.1-2.1C19.5 3.6 12 3.6 12 3.6s-7.5 0-9.4.5A3 3 0 0 0 .5 6.2 31 31 0 0 0 0 12a31 31 0 0 0 .5 5.8 3 3 0 0 0 2.1 2.1c1.9.5 9.4.5 9.4.5s7.5 0 9.4-.5a3 3 0 0 0 2.1-2.1A31 31 0 0 0 24 12a31 31 0 0 0-.5-5.8ZM9.6 15.6V8.4l6.3 3.6-6.3 3.6Z"/></svg>
+          بازکردن در YouTube
+        </a>
+      </div>
+    </section>
+
+    <section class="details">
+      <article class="info">
+        <h2>دربارهٔ این پخش</h2>
+        <p>تصویر از کانال رسمی BBC Persian بارگذاری می‌شود؛ این برنامه خودش میزبان یا بازنشرکنندهٔ فایل ویدئویی نیست و فقط پلیر رسمی YouTube را نمایش می‌دهد.</p>
+      </article>
+      <article class="info notice">
+        <h2>اگر تصویر پخش نشد</h2>
+        <p>ممکن است بعضی برنامه‌ها به‌دلیل محدودیت حق پخش در YouTube در دسترس نباشند. در این حالت از صفحهٔ زندهٔ وب‌سایت رسمی BBC فارسی استفاده کن.</p>
+      </article>
+    </section>
+
+    <footer>
+      <span>ساخته‌شده برای تماشای راحت‌تر روی موبایل و دسکتاپ</span>
+      <nav class="footer-links">
+        <a href="https://www.bbc.com/persian/live/c80mlkg2p1et" target="_blank" rel="noopener noreferrer">صفحهٔ زندهٔ BBC</a>
+        <a href="https://www.youtube.com/@bbcnewspersian" target="_blank" rel="noopener noreferrer">کانال رسمی BBC Persian</a>
+      </nav>
+    </footer>
+  </main>
+  <script>
+    const frame = document.getElementById('liveFrame');
+    const frameWrap = document.getElementById('frameWrap');
+    document.getElementById('reloadBtn').addEventListener('click', () => {
+      const current = frame.src;
+      frame.src = 'about:blank';
+      window.setTimeout(() => { frame.src = current; }, 80);
+    });
+    document.getElementById('fullscreenBtn').addEventListener('click', async () => {
+      try {
+        if (document.fullscreenElement) await document.exitFullscreen();
+        else if (frameWrap.requestFullscreen) await frameWrap.requestFullscreen();
+        else window.open('https://www.youtube.com/watch?v=iVQJRxmux8Q', '_blank', 'noopener');
+      } catch (_) {
+        window.open('https://www.youtube.com/watch?v=iVQJRxmux8Q', '_blank', 'noopener');
+      }
+    });
+  </script>
+</body>
+</html>
