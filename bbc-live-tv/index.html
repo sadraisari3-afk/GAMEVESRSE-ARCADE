@@ -7,6 +7,7 @@
   <meta name="description" content="پخش زنده رسمی BBC فارسی در یک پلیر ساده و مناسب موبایل.">
   <title>BBC فارسی | پخش زنده</title>
   <link rel="icon" href="./icon.svg" type="image/svg+xml">
+  <link rel="manifest" href="./manifest.webmanifest">
   <style>
     :root{color-scheme:dark;--bg:#090d18;--panel:#111827;--panel2:#151f31;--line:#243047;--muted:#a6b1c4;--white:#f7f9fc;--red:#e53945;--cyan:#69d7e8}
     *{box-sizing:border-box}
@@ -131,6 +132,9 @@
         window.open('https://www.youtube.com/watch?v=iVQJRxmux8Q', '_blank', 'noopener');
       }
     });
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => {}));
+    }
   </script>
 </body>
 </html>
