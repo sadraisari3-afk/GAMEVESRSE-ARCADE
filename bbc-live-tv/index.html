@@ -1,140 +1,307 @@
 <!doctype html>
 <html lang="fa" dir="rtl">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#090d18">
-  <meta name="description" content="پخش زنده رسمی BBC فارسی در یک پلیر ساده و مناسب موبایل.">
-  <title>BBC فارسی | پخش زنده</title>
-  <link rel="icon" href="./icon.svg" type="image/svg+xml">
-  <link rel="manifest" href="./manifest.webmanifest">
-  <style>
-    :root{color-scheme:dark;--bg:#090d18;--panel:#111827;--panel2:#151f31;--line:#243047;--muted:#a6b1c4;--white:#f7f9fc;--red:#e53945;--cyan:#69d7e8}
-    *{box-sizing:border-box}
-    body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 80% -10%,#1d2b45 0,transparent 42%),var(--bg);color:var(--white);font-family:Tahoma,Arial,sans-serif}
-    a{color:inherit;text-decoration:none}
-    .shell{width:min(1120px,100%);margin:auto;padding:20px 18px calc(28px + env(safe-area-inset-bottom))}
-    header{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:8px 0 24px}
-    .brand{display:flex;align-items:center;gap:12px}
-    .tiles{display:flex;direction:ltr;gap:3px}
-    .tile{height:34px;width:34px;display:grid;place-items:center;background:#f7f9fc;color:#101827;font-weight:900;font-size:20px;letter-spacing:-1px;border-radius:4px}
-    .brand-title{font-size:17px;font-weight:800}
-    .brand-sub{font-size:11px;color:var(--muted);margin-top:4px}
-    .live{display:inline-flex;align-items:center;gap:8px;padding:8px 12px;border:1px solid #63313a;background:#28171f;border-radius:999px;color:#ff9ba2;font-size:12px;font-weight:700}
-    .dot{width:7px;height:7px;border-radius:50%;background:#ff4d5b;box-shadow:0 0 0 4px #ff4d5b22}
-    .intro{padding:10px 0 20px}
-    .eyebrow{color:var(--cyan);font-size:12px;font-weight:700;letter-spacing:.3px}
-    h1{font-size:clamp(25px,5vw,43px);line-height:1.35;margin:10px 0 8px;letter-spacing:-.7px}
-    .sub{color:var(--muted);font-size:14px;line-height:1.9;margin:0;max-width:680px}
-    .player-card{overflow:hidden;background:#05070c;border:1px solid #28364d;border-radius:18px;box-shadow:0 22px 65px #0007}
-    .player-top{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:13px 15px;background:#111a2a;border-bottom:1px solid #29354a}
-    .channel-name{font-size:14px;font-weight:800}
-    .source{font-size:11px;color:#9eacc2}
-    .frame-wrap{position:relative;width:100%;aspect-ratio:16/9;background:#000}
-    iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
-    .controls{display:flex;flex-wrap:wrap;gap:9px;padding:14px;background:#111a2a;border-top:1px solid #29354a}
-    .btn{min-height:43px;display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:0 15px;border-radius:10px;border:1px solid #34445f;background:#1a2639;color:#f5f7fb;font:700 13px Tahoma,Arial,sans-serif;cursor:pointer;transition:background .15s,transform .15s}
-    .btn:active{transform:scale(.98)}
-    .btn:hover{background:#263751}
-    .btn.primary{background:#e53945;border-color:#e53945;color:white}
-    .btn.primary:hover{background:#f04b56}
-    .btn svg{width:17px;height:17px;flex:none}
-    .details{display:grid;grid-template-columns:1.3fr 1fr;gap:14px;margin-top:16px}
-    .info{padding:17px 18px;background:linear-gradient(145deg,#141f31,#101827);border:1px solid var(--line);border-radius:14px}
-    .info h2{font-size:14px;margin:0 0 8px}
-    .info p{font-size:12px;color:var(--muted);line-height:1.9;margin:0}
-    .notice{border-right:3px solid #e6a84b}
-    footer{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;color:#7f8ba0;font-size:11px;padding:19px 2px 0;line-height:1.8}
-    .footer-links{display:flex;gap:14px;flex-wrap:wrap}
-    .footer-links a{color:#b4c1d5;text-decoration:underline;text-underline-offset:3px}
-    @media(max-width:650px){.shell{padding:13px 12px calc(22px + env(safe-area-inset-bottom))}header{padding-bottom:18px}.tile{width:29px;height:29px;font-size:17px}.brand-title{font-size:15px}.brand-sub{font-size:10px}.live{font-size:11px;padding:7px 10px}.details{grid-template-columns:1fr}.player-card{border-radius:13px}.player-top{padding:11px 12px}.controls{gap:7px;padding:11px}.btn{flex:1;padding:0 10px;font-size:12px}.source{font-size:10px}}
-    @media(prefers-reduced-motion:reduce){*{transition:none!important}}
-  </style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#090d18">
+<meta name="description" content="پلیر اختصاصی BBC فارسی با کنترل‌های صدا و تصویر">
+<title>BBC فارسی | پلیر زنده</title>
+<link rel="icon" href="./icon.svg" type="image/svg+xml">
+<link rel="manifest" href="./manifest.webmanifest">
+<style>
+:root{color-scheme:dark;--bg:#090d18;--panel:#111a2a;--panel2:#18243a;--line:#293850;--text:#f4f7fc;--muted:#9eacc2;--red:#e43e4b;--cyan:#68d6e5;--shadow:0 24px 70px #0008}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(ellipse at 50% -18%,#20304b 0,transparent 52%),var(--bg);color:var(--text);font-family:Tahoma,Arial,sans-serif;min-height:100vh}
+button,a,input{font:inherit}button{color:inherit}a{color:inherit;text-decoration:none}
+.app{width:min(1120px,100%);margin:auto;padding:16px 18px calc(28px + env(safe-area-inset-bottom))}
+.topbar{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 0 18px}
+.brand{display:flex;align-items:center;gap:11px;min-width:0}
+.logo{display:flex;gap:3px;direction:ltr}
+.logo b{display:grid;place-items:center;width:30px;height:30px;border-radius:4px;background:#f7f8fb;color:#111827;font:900 19px Arial}
+.brand strong{font-size:15px;display:block}.brand small{display:block;color:var(--muted);font-size:10px;margin-top:4px}
+.header-actions{display:flex;align-items:center;gap:8px}
+.status{display:flex;align-items:center;gap:7px;background:#2c1822;border:1px solid #66303c;color:#ff9da5;border-radius:99px;padding:8px 11px;font-size:11px;font-weight:bold}
+.pulse{width:7px;height:7px;border-radius:50%;background:#ff4d5b;box-shadow:0 0 0 4px #ff4d5b22}
+.round{width:39px;height:39px;border-radius:12px;display:grid;place-items:center;background:var(--panel);border:1px solid var(--line);cursor:pointer}
+.round svg,.control svg,.big-play svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.hero{margin:10px 0 18px}.eyebrow{font-size:11px;color:var(--cyan);font-weight:bold;letter-spacing:.7px}
+h1{font-size:clamp(23px,4vw,36px);line-height:1.4;margin:6px 0 3px}.hero p{margin:0;color:var(--muted);font-size:12px;line-height:1.8}
+.player-shell{border:1px solid #2a3952;border-radius:19px;overflow:hidden;background:#05070c;box-shadow:var(--shadow)}
+.player-head{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 15px;background:#111a2a;border-bottom:1px solid var(--line)}
+.channel{display:flex;align-items:center;gap:9px;font-weight:bold;font-size:13px}
+.channel-mark{display:grid;place-items:center;width:29px;height:29px;border-radius:8px;background:#e43e4b;font-size:11px;direction:ltr}
+.live-note{font-size:10px;color:#ff9ba4}
+.stage{position:relative;width:100%;aspect-ratio:16/9;background:#000;overflow:hidden}
+.video-wrap{position:absolute;inset:0;display:grid;place-items:center;background:#000}
+#ytplayer{position:absolute;inset:0;width:100%;height:100%;border:0;filter:brightness(1) contrast(1) saturate(1)}
+.loading{position:absolute;inset:0;display:grid;place-items:center;background:linear-gradient(135deg,#0b1220,#111b2b);z-index:2;text-align:center;padding:20px;pointer-events:none}
+.loading-inner{max-width:330px}.spinner{width:34px;height:34px;border:3px solid #ffffff20;border-top-color:var(--red);border-radius:50%;margin:0 auto 13px;animation:spin 1s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.loading strong{display:block;font-size:14px}.loading small{display:block;color:var(--muted);font-size:11px;margin-top:7px;line-height:1.8}
+.big-play{position:absolute;z-index:3;top:50%;left:50%;transform:translate(-50%,-50%);width:62px;height:62px;border-radius:50%;border:1px solid #ffffff55;background:#e43e4b;color:white;display:none;place-items:center;box-shadow:0 8px 35px #e43e4b55;cursor:pointer}
+.big-play svg{width:26px;height:26px;fill:currentColor;stroke:none}
+.player-stamp{position:absolute;z-index:3;top:13px;right:13px;padding:6px 9px;background:#080b12b8;border:1px solid #ffffff22;border-radius:8px;font-size:10px;pointer-events:none}
+.player-stamp b{color:#ff737d}
+.seek-row{height:4px;background:#ffffff25;position:relative;cursor:pointer}
+.seek-fill{height:100%;width:0;background:var(--red);pointer-events:none}
+.toolbar{display:flex;align-items:center;gap:8px;padding:10px 12px;background:#111a2a}
+.control{min-width:39px;height:39px;display:inline-flex;align-items:center;justify-content:center;gap:7px;padding:0 10px;border:1px solid transparent;border-radius:10px;background:transparent;color:#e8eef8;cursor:pointer}
+.control:hover,.control.active{background:#26354d;border-color:#364964}
+.control.primary{background:#e43e4b;color:white;border-color:#e43e4b}
+.control span{font-size:11px}
+.time{font-size:10px;color:var(--muted);direction:ltr;white-space:nowrap;margin-inline:3px}
+.toolbar-spacer{flex:1}
+.volume-box{display:flex;align-items:center;gap:5px}
+input[type=range]{accent-color:var(--red);width:94px;height:4px;cursor:pointer}
+.bottom-nav{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:14px}
+.nav-btn{border:1px solid var(--line);border-radius:12px;background:linear-gradient(145deg,#172238,#101827);padding:12px 8px;display:flex;align-items:center;justify-content:center;gap:8px;cursor:pointer;color:#dce5f3}
+.nav-btn svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.nav-btn span{font-size:11px;font-weight:bold}
+.nav-btn:active{transform:scale(.985)}
+.panels{margin-top:13px;display:grid;grid-template-columns:1fr 1fr;gap:13px}
+.info{padding:15px 16px;border:1px solid var(--line);border-radius:13px;background:linear-gradient(145deg,#141f31,#101827)}
+.info h2{font-size:13px;margin:0 0 7px}.info p{font-size:11px;line-height:1.9;color:var(--muted);margin:0}
+.official-link{color:#b9d8ff;text-decoration:underline;text-underline-offset:3px}
+.sheet-backdrop{position:fixed;inset:0;background:#0009;z-index:20;display:none;align-items:flex-end;justify-content:center;padding:12px}
+.sheet-backdrop.open{display:flex}
+.sheet{width:min(550px,100%);max-height:min(78vh,650px);overflow:auto;background:#111a2a;border:1px solid #35445e;border-radius:19px;padding:17px 17px calc(20px + env(safe-area-inset-bottom));box-shadow:0 20px 70px #000b}
+.sheet-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+.sheet-head h2{font-size:16px;margin:0}.close{background:#26354d;border:0;border-radius:9px;width:34px;height:34px;font-size:20px;cursor:pointer}
+.tabs{display:flex;gap:7px;padding-bottom:13px;border-bottom:1px solid var(--line)}
+.tab{flex:1;border:1px solid var(--line);background:#172338;border-radius:9px;padding:10px 6px;font-size:11px;cursor:pointer}
+.tab.selected{background:#e43e4b;border-color:#e43e4b}
+.tab-content{padding-top:13px}.setting{padding:12px 0;border-bottom:1px solid #27344a}
+.setting:last-child{border-bottom:0}.setting-line{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:10px}
+.setting-line label{font-size:12px;font-weight:bold}.setting-line output{font-size:11px;color:var(--cyan);direction:ltr}
+.setting input[type=range]{width:100%;height:5px}
+.setting-note{color:var(--muted);font-size:10px;line-height:1.8;margin-top:8px}
+.pill-row{display:flex;gap:8px;flex-wrap:wrap}
+.pill{background:#1c2a40;border:1px solid #364862;border-radius:9px;padding:10px 13px;font-size:11px;cursor:pointer}
+.pill.selected{border-color:var(--cyan);color:var(--cyan)}
+.sheet-foot{font-size:10px;color:var(--muted);line-height:1.8;margin-top:12px}
+body.light{--bg:#edf1f7;--panel:#fff;--panel2:#e8edf5;--line:#d5deea;--text:#172033;--muted:#5e6b80;background:#edf1f7;color:#172033}
+body.light .topbar .round,body.light .nav-btn,body.light .info,body.light .player-head,body.light .toolbar,body.light .sheet{background:#fff;color:#172033}
+body.light .control{color:#172033}
+body.theater .app{width:min(1450px,100%)}
+body.theater .hero,body.theater .bottom-nav,body.theater .panels{display:none}
+footer{padding:18px 2px 0;text-align:center;color:#728198;font-size:10px;line-height:1.8}
+@media(max-width:650px){.app{padding:12px 11px calc(22px + env(safe-area-inset-bottom))}.topbar{padding:5px 0 13px}.logo b{width:26px;height:26px;font-size:17px}.brand strong{font-size:13px}.status{font-size:10px;padding:7px 9px}.round{width:35px;height:35px}.player-shell{border-radius:13px}.player-head{padding:10px 11px}.stage{aspect-ratio:16/9}.toolbar{gap:3px;padding:8px 5px}.control{min-width:34px;height:36px;padding:0 7px}.control span{display:none}.time{font-size:9px}.volume-box input[type=range]{width:65px}.bottom-nav{gap:6px}.nav-btn{padding:11px 3px;gap:5px;flex-direction:column}.nav-btn span{font-size:10px}.panels{grid-template-columns:1fr}.big-play{width:53px;height:53px}}
+</style>
 </head>
 <body>
-  <main class="shell">
-    <header>
-      <div class="brand">
-        <div class="tiles" aria-label="BBC"><span class="tile">B</span><span class="tile">B</span><span class="tile">C</span></div>
-        <div><div class="brand-title">تلویزیون BBC فارسی</div><div class="brand-sub">پخش زنده از منبع رسمی</div></div>
-      </div>
-      <div class="live"><span class="dot"></span> پخش زنده</div>
-    </header>
+<div class="app">
+<header class="topbar">
+  <div class="brand">
+    <div class="logo"><b>B</b><b>B</b><b>C</b></div>
+    <div><strong>پلیر تلویزیون فارسی</strong><small>رابط اختصاصی • منبع پخش رسمی</small></div>
+  </div>
+  <div class="header-actions">
+    <div class="status"><i class="pulse"></i> LIVE</div>
+    <button class="round" id="themeQuick" title="تغییر ظاهر" aria-label="تغییر ظاهر">
+      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3a9 9 0 1 0 9 9c0-.5 0-1-.1-1.5A7 7 0 0 1 12 3Z"/></svg>
+    </button>
+  </div>
+</header>
 
-    <section class="intro">
-      <div class="eyebrow">BBC NEWS PERSIAN</div>
-      <h1>پخش زنده، بدون دردسر</h1>
-      <p class="sub">شبکهٔ فارسی بی‌بی‌سی را در یک صفحهٔ ساده، تمام‌صفحه و سازگار با موبایل تماشا کن.</p>
-    </section>
+<section class="hero">
+  <div class="eyebrow">BBC PERSIAN · LIVE PLAYER</div>
+  <h1>تلویزیون، با کنترل دست خودت</h1>
+  <p>پخش زنده با منوی اختصاصی، تنظیمات تصویر و صدا و نمایش تمام‌صفحه.</p>
+</section>
 
-    <section class="player-card" id="playerCard" aria-label="پخش زنده BBC فارسی">
-      <div class="player-top">
-        <div class="channel-name">BBC فارسی <span style="color:#7f8ba0;font-weight:400">/ LIVE TV</span></div>
-        <div class="source">منبع: کانال رسمی BBC Persian در YouTube</div>
-      </div>
-      <div class="frame-wrap" id="frameWrap">
-        <iframe id="liveFrame"
-          src="https://www.youtube-nocookie.com/embed/iVQJRxmux8Q?rel=0&modestbranding=1&playsinline=1"
-          title="پخش زنده تلویزیون BBC فارسی"
-          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-          referrerpolicy="strict-origin-when-cross-origin"
-          allowfullscreen></iframe>
-      </div>
-      <div class="controls">
-        <button class="btn primary" id="fullscreenBtn" type="button" aria-label="نمایش تمام صفحه">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 3H5a2 2 0 0 0-2 2v3M16 3h3a2 2 0 0 1 2 2v3M3 16v3a2 2 0 0 0 2 2h3M21 16v3a2 2 0 0 1-2 2h-3"/></svg>
-          تمام‌صفحه
-        </button>
-        <button class="btn" id="reloadBtn" type="button">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 7v5h-5M4 17v-5h5"/><path d="M5.6 9a7 7 0 0 1 11.6-2L20 12M4 12l2.8 5a7 7 0 0 0 11.6-2"/></svg>
-          بارگذاری دوباره
-        </button>
-        <a class="btn" href="https://www.youtube.com/watch?v=iVQJRxmux8Q" target="_blank" rel="noopener noreferrer">
-          <svg viewBox="0 0 24 24" fill="currentColor"><path d="M23.5 6.2a3 3 0 0 0-2.1-2.1C19.5 3.6 12 3.6 12 3.6s-7.5 0-9.4.5A3 3 0 0 0 .5 6.2 31 31 0 0 0 0 12a31 31 0 0 0 .5 5.8 3 3 0 0 0 2.1 2.1c1.9.5 9.4.5 9.4.5s7.5 0 9.4-.5a3 3 0 0 0 2.1-2.1A31 31 0 0 0 24 12a31 31 0 0 0-.5-5.8ZM9.6 15.6V8.4l6.3 3.6-6.3 3.6Z"/></svg>
-          بازکردن در YouTube
-        </a>
-      </div>
-    </section>
+<section class="player-shell">
+  <div class="player-head">
+    <div class="channel"><span class="channel-mark">TV</span><span>BBC فارسی <span style="color:#8898af;font-weight:400">/ پخش زنده</span></span></div>
+    <span class="live-note" id="stateLabel">در انتظار اتصال</span>
+  </div>
+  <div class="stage" id="stage">
+    <div class="video-wrap">
+      <div id="ytplayer"></div>
+    </div>
+    <div class="loading" id="loading">
+      <div class="loading-inner"><div class="spinner"></div><strong>در حال اتصال به پخش زنده</strong><small>تصویر از کانال رسمی BBC Persian دریافت می‌شود.</small></div>
+    </div>
+    <button class="big-play" id="bigPlay" aria-label="پخش">
+      <svg viewBox="0 0 24 24"><path d="M7 4.8v14.4a1 1 0 0 0 1.5.86l11-7.2a1 1 0 0 0 0-1.72l-11-7.2A1 1 0 0 0 7 4.8Z"/></svg>
+    </button>
+    <div class="player-stamp">BBC فارسی <b>● LIVE</b></div>
+  </div>
+  <div class="seek-row" id="seekRow" title="حرکت در پخش"><div class="seek-fill" id="seekFill"></div></div>
+  <div class="toolbar">
+    <button class="control primary" id="playBtn" aria-label="پخش یا توقف">
+      <svg id="playIcon" viewBox="0 0 24 24"><path d="M8 5v14l11-7Z"/></svg>
+    </button>
+    <div class="volume-box">
+      <button class="control" id="muteBtn" aria-label="قطع صدا">
+        <svg id="volumeIcon" viewBox="0 0 24 24"><path d="M4 10v4h4l5 4V6l-5 4H4Z"/><path d="M17 9a5 5 0 0 1 0 6"/></svg>
+      </button>
+      <input id="volume" type="range" min="0" max="100" value="75" aria-label="میزان صدا">
+    </div>
+    <span class="time" id="timeLabel">LIVE</span>
+    <div class="toolbar-spacer"></div>
+    <button class="control" id="settingsBtn" aria-label="تنظیمات">
+      <svg viewBox="0 0 24 24"><path d="M12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7Z"/><path d="m19.4 15 .1.1 1 1.7-1.7 2.9-2 .1-.1-.1-1.8.8-.9 1.5h-3.4l-.9-1.5-1.8-.8-.1.1-2-.1-1.7-2.9 1-1.7-.2-2-1.5-1v-3.4l1.5-1 .2-2-1-1.7 1.7-2.9 2-.1.1.1 1.8-.8.9-1.5h3.4l.9 1.5 1.8.8.1-.1 2 .1 1.7 2.9-1 1.7.2 2 1.5 1v3.4l-1.5 1-.2 2Z" transform="translate(-.6 0) scale(.99)"/></svg>
+    </button>
+    <button class="control" id="fullscreenBtn" aria-label="تمام صفحه">
+      <svg viewBox="0 0 24 24"><path d="M8 3H5a2 2 0 0 0-2 2v3M16 3h3a2 2 0 0 1 2 2v3M3 16v3a2 2 0 0 0 2 2h3M21 16v3a2 2 0 0 1-2 2h-3"/></svg>
+    </button>
+  </div>
+</section>
 
-    <section class="details">
-      <article class="info">
-        <h2>دربارهٔ این پخش</h2>
-        <p>تصویر از کانال رسمی BBC Persian بارگذاری می‌شود؛ این برنامه خودش میزبان یا بازنشرکنندهٔ فایل ویدئویی نیست و فقط پلیر رسمی YouTube را نمایش می‌دهد.</p>
-      </article>
-      <article class="info notice">
-        <h2>اگر تصویر پخش نشد</h2>
-        <p>ممکن است بعضی برنامه‌ها به‌دلیل محدودیت حق پخش در YouTube در دسترس نباشند. اگر سایت BBC باز نشد یا پخش داخل صفحه در دسترس نبود، پخش زندهٔ رسمی را مستقیماً در YouTube باز کن.</p>
-      </article>
-    </section>
+<nav class="bottom-nav" aria-label="منوی پلیر">
+  <button class="nav-btn" data-tab="picture"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="15" rx="2"/><circle cx="8.5" cy="9" r="1.5"/><path d="m21 15-5-5L5 19"/></svg><span>تصویر</span></button>
+  <button class="nav-btn" data-tab="sound"><svg viewBox="0 0 24 24"><path d="M4 10v4h4l5 4V6l-5 4H4Z"/><path d="M17 9a5 5 0 0 1 0 6"/></svg><span>صدا</span></button>
+  <button class="nav-btn" data-tab="display"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></svg><span>ظاهر</span></button>
+  <button class="nav-btn" data-tab="about"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg><span>درباره</span></button>
+</nav>
 
-    <footer>
-      <span>ساخته‌شده برای تماشای راحت‌تر روی موبایل و دسکتاپ</span>
-      <nav class="footer-links">
-        <a href="https://www.youtube.com/@BBCNewsPersian/live" target="_blank" rel="noopener noreferrer">پخش زندهٔ رسمی در YouTube</a>
-        <a href="https://www.youtube.com/@bbcnewspersian" target="_blank" rel="noopener noreferrer">کانال رسمی BBC Persian</a>
-      </nav>
-    </footer>
-  </main>
-  <script>
-    const frame = document.getElementById('liveFrame');
-    const frameWrap = document.getElementById('frameWrap');
-    document.getElementById('reloadBtn').addEventListener('click', () => {
-      const current = frame.src;
-      frame.src = 'about:blank';
-      window.setTimeout(() => { frame.src = current; }, 80);
+<section class="panels">
+  <article class="info"><h2>کنترل کامل پخش</h2><p>صدا، روشنایی، کنتراست و اشباع رنگ را از منوی پایین تنظیم کن. تنظیمات تصویر فقط ظاهر نمایش روی دستگاه تو را تغییر می‌دهد.</p></article>
+  <article class="info"><h2>پخش رسمی</h2><p>ویدئو مستقیماً از پخش عمومی کانال BBC Persian در YouTube نمایش داده می‌شود؛ برنامه محتوای شبکه را کپی یا دوباره میزبانی نمی‌کند.</p></article>
+</section>
+
+<footer>این یک پلیر مستقل با رابط اختصاصی است و وابسته به وب‌سایت BBC نیست. <a class="official-link" href="https://www.youtube.com/@BBCNewsPersian/live" target="_blank" rel="noopener">بازکردن پخش رسمی در YouTube</a></footer>
+</div>
+
+<div class="sheet-backdrop" id="sheetBackdrop">
+  <section class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
+    <div class="sheet-head"><h2 id="sheetTitle">تنظیمات پلیر</h2><button class="close" id="closeSheet" aria-label="بستن">×</button></div>
+    <div class="tabs">
+      <button class="tab selected" data-tab="picture">تصویر</button>
+      <button class="tab" data-tab="sound">صدا</button>
+      <button class="tab" data-tab="display">ظاهر</button>
+      <button class="tab" data-tab="about">درباره</button>
+    </div>
+    <div class="tab-content" id="tabContent"></div>
+    <div class="sheet-foot">توجه: گزینه‌های تصویر روی پلیر اعمال می‌شوند. کیفیت و محدودیت‌های پخش زنده را خودِ منبع ویدئو تعیین می‌کند.</div>
+  </section>
+</div>
+
+<script>
+(() => {
+  const CHANNEL_ID = "UCHZk9MrT3DGWmVqdsj5y0EA";
+  const $ = id => document.getElementById(id);
+  let player = null, playerReady = false, activeTab = "picture", muted = false, previousVolume = 75;
+  let brightness = 100, contrast = 100, saturation = 100, updateTimer = null;
+  const filterTarget = () => document.querySelector("#ytplayer iframe") || $("ytplayer");
+
+  function setStatus(s){ $("stateLabel").textContent = s; }
+  function applyPicture(){
+    const node = filterTarget();
+    if(node) node.style.filter = "brightness("+brightness/100+") contrast("+contrast/100+") saturate("+saturation/100+")";
+    document.querySelectorAll("[data-output]").forEach(o => {
+      const key=o.dataset.output; o.textContent = ({brightness,contrast,saturation})[key] + "%";
     });
-    document.getElementById('fullscreenBtn').addEventListener('click', async () => {
-      try {
-        if (document.fullscreenElement) await document.exitFullscreen();
-        else if (frameWrap.requestFullscreen) await frameWrap.requestFullscreen();
-        else window.open('https://www.youtube.com/watch?v=iVQJRxmux8Q', '_blank', 'noopener');
-      } catch (_) {
-        window.open('https://www.youtube.com/watch?v=iVQJRxmux8Q', '_blank', 'noopener');
+  }
+  function setPlayIcon(playing){
+    $("playIcon").innerHTML = playing ? '<path d="M7 5h4v14H7zM14 5h4v14h-4z"/>' : '<path d="M8 5v14l11-7Z"/>';
+    $("bigPlay").style.display = playing ? "none" : "grid";
+  }
+  function openSheet(tab){
+    activeTab = tab || "picture";
+    $("sheetBackdrop").classList.add("open");
+    renderTab();
+  }
+  function closeSheet(){ $("sheetBackdrop").classList.remove("open"); }
+  function rangeSetting(label,key,value,min,max){
+    return '<div class="setting"><div class="setting-line"><label for="'+key+'">'+label+'</label><output data-output="'+key+'">'+value+'%</output></div><input id="'+key+'" type="range" min="'+min+'" max="'+max+'" value="'+value+'"></div>';
+  }
+  function renderTab(){
+    $("sheetTitle").textContent = ({picture:"تنظیمات تصویر",sound:"تنظیمات صدا",display:"ظاهر و نمایش",about:"دربارهٔ پلیر"})[activeTab];
+    document.querySelectorAll(".tab").forEach(t=>t.classList.toggle("selected",t.dataset.tab===activeTab));
+    let html="";
+    if(activeTab==="picture"){
+      html=rangeSetting("روشنایی","brightness",brightness,60,150)+rangeSetting("کنتراست","contrast",contrast,60,150)+rangeSetting("اشباع رنگ","saturation",saturation,0,180)+'<div class="pill-row"><button class="pill" id="pictureReset">بازنشانی تصویر</button><button class="pill" id="pictureVivid">رنگ زنده</button></div>';
+    }else if(activeTab==="sound"){
+      html='<div class="setting"><div class="setting-line"><label for="sheetVolume">میزان صدا</label><output id="volumeOutput">'+(muted?0:previousVolume)+'%</output></div><input id="sheetVolume" type="range" min="0" max="100" value="'+(muted?0:previousVolume)+'"></div><div class="pill-row"><button class="pill" id="sheetMute">'+(muted?"فعال‌کردن صدا":"بی‌صدا")+'</button><button class="pill" id="volumeMax">صدای ۱۰۰٪</button></div>';
+    }else if(activeTab==="display"){
+      html='<div class="setting"><div class="setting-line"><label>حالت نمایش</label></div><div class="pill-row"><button class="pill" id="normalMode">معمولی</button><button class="pill" id="theaterMode">سینمایی</button><button class="pill" id="fullMode">تمام‌صفحه</button></div></div><div class="setting"><div class="setting-line"><label>تم برنامه</label></div><div class="pill-row"><button class="pill" id="darkMode">تیره</button><button class="pill" id="lightMode">روشن</button></div></div><div class="setting"><div class="setting-line"><label>اندازهٔ پخش</label></div><div class="pill-row"><button class="pill" id="fitReset">بازنشانی اندازه</button></div><div class="setting-note">اندازهٔ تصویر و حالت سینمایی روی چیدمان پلیر اثر می‌گذارند؛ نسبت تصویر اصلی ویدئو حفظ می‌شود.</div></div>';
+    }else{
+      html='<div class="setting"><b style="font-size:13px">پلیر اختصاصی BBC فارسی</b><p class="setting-note">این برنامه ظاهر و کنترل‌های خودش را دارد و پخش تصویر را مستقیماً از کانال عمومی BBC Persian دریافت می‌کند.</p></div><div class="setting"><a class="official-link" href="https://www.youtube.com/@BBCNewsPersian/live" target="_blank" rel="noopener">صفحهٔ پخش زندهٔ رسمی در YouTube ↗</a></div>';
+    }
+    $("tabContent").innerHTML=html;
+    bindTab();
+  }
+  function bindTab(){
+    ["brightness","contrast","saturation"].forEach(key=>{
+      const el=$(key); if(!el)return;
+      el.addEventListener("input",()=>{
+        window[key]=Number(el.value);
+        if(key==="brightness")brightness=Number(el.value);
+        if(key==="contrast")contrast=Number(el.value);
+        if(key==="saturation")saturation=Number(el.value);
+        applyPicture();
+      });
+    });
+    if($("pictureReset"))$("pictureReset").onclick=()=>{brightness=contrast=saturation=100;renderTab();applyPicture();};
+    if($("pictureVivid"))$("pictureVivid").onclick=()=>{brightness=105;contrast=112;saturation=125;renderTab();applyPicture();};
+    if($("sheetVolume"))$("sheetVolume").oninput=e=>setVolume(Number(e.target.value));
+    if($("sheetMute"))$("sheetMute").onclick=toggleMute;
+    if($("volumeMax"))$("volumeMax").onclick=()=>setVolume(100);
+    if($("normalMode"))$("normalMode").onclick=()=>{document.body.classList.remove("theater");closeSheet();};
+    if($("theaterMode"))$("theaterMode").onclick=()=>{document.body.classList.add("theater");closeSheet();};
+    if($("fullMode"))$("fullMode").onclick=()=>{closeSheet();fullscreen();};
+    if($("darkMode"))$("darkMode").onclick=()=>{document.body.classList.remove("light");};
+    if($("lightMode"))$("lightMode").onclick=()=>{document.body.classList.add("light");};
+    if($("fitReset"))$("fitReset").onclick=()=>{brightness=contrast=saturation=100;applyPicture();};
+  }
+  function setVolume(v){
+    v=Math.max(0,Math.min(100,Number(v)||0)); previousVolume=v; muted=v===0;
+    if(playerReady){ if(muted)player.mute(); else {player.unMute();player.setVolume(v);} }
+    $("volume").value=v; $("volumeIcon").innerHTML=muted?'<path d="M4 10v4h4l5 4V6l-5 4H4Z"/><path d="m17 9 5 6m0-6-5 6"/>' : '<path d="M4 10v4h4l5 4V6l-5 4H4Z"/><path d="M17 9a5 5 0 0 1 0 6"/>';
+    const out=$("volumeOutput");if(out)out.textContent=v+"%";
+    const range=$("sheetVolume");if(range)range.value=v;
+    if($("sheetMute"))$("sheetMute").textContent=muted?"فعال‌کردن صدا":"بی‌صدا";
+  }
+  function toggleMute(){setVolume(muted?previousVolume:0);}
+  function togglePlay(){
+    if(!playerReady){$("loading").style.display="grid";return;}
+    const state=player.getPlayerState();
+    if(state===YT.PlayerState.PLAYING)player.pauseVideo();else player.playVideo();
+  }
+  function fullscreen(){
+    const stage=$("stage");
+    if(document.fullscreenElement){document.exitFullscreen?.();return;}
+    if(stage.requestFullscreen){stage.requestFullscreen().catch(()=>window.open("https://www.youtube.com/@BBCNewsPersian/live","_blank","noopener"));}
+    else window.open("https://www.youtube.com/@BBCNewsPersian/live","_blank","noopener");
+  }
+  function updateTime(){
+    if(!playerReady)return;
+    try{
+      const current=player.getCurrentTime()||0, duration=player.getDuration()||0;
+      if(duration>0){$("seekFill").style.width=Math.min(100,current/duration*100)+"%";$("timeLabel").textContent="LIVE";}
+    }catch(_){}
+  }
+  window.onYouTubeIframeAPIReady = function(){
+    player = new YT.Player("ytplayer",{
+      width:"100%",height:"100%",
+      videoId:"",
+      playerVars:{listType:"user_uploads",list:CHANNEL_ID,autoplay:0,controls:0,disablekb:1,fs:0,playsinline:1,rel:0,iv_load_policy:3,enablejsapi:1,origin:location.origin},
+      events:{
+        onReady:function(e){playerReady=true;setStatus("آمادهٔ پخش");e.target.setVolume(previousVolume);$("loading").style.display="none";applyPicture();updateTimer=setInterval(updateTime,1000);},
+        onStateChange:function(e){
+          const playing=e.data===YT.PlayerState.PLAYING;
+          setPlayIcon(playing);
+          if(playing){$("loading").style.display="none";setStatus("در حال پخش");}
+          else if(e.data===YT.PlayerState.BUFFERING){$("loading").style.display="grid";setStatus("در حال بارگذاری");}
+          else if(e.data===YT.PlayerState.PAUSED){$("loading").style.display="none";setStatus("متوقف شده");}
+          else if(e.data===YT.PlayerState.ENDED){$("loading").style.display="none";setStatus("پایان پخش");}
+        },
+        onError:function(){ $("loading").style.display="grid";$("loading").innerHTML='<div class="loading-inner"><strong>پخش فعلاً در دسترس نیست</strong><small>ممکن است برنامه‌ای محدودیت حق پخش داشته باشد. پخش زندهٔ رسمی را مستقیماً باز کن.</small><a class="official-link" style="pointer-events:auto;display:inline-block;margin-top:12px" href="https://www.youtube.com/@BBCNewsPersian/live" target="_blank" rel="noopener">بازکردن پخش رسمی ↗</a></div>';setStatus("منبع در دسترس نیست");}
       }
     });
-    if ('serviceWorker' in navigator) {
-      window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => {}));
-    }
-  </script>
+  };
+  $("playBtn").onclick=togglePlay;$("bigPlay").onclick=togglePlay;
+  $("muteBtn").onclick=toggleMute;$("volume").oninput=e=>setVolume(e.target.value);
+  $("settingsBtn").onclick=()=>openSheet("picture");$("fullscreenBtn").onclick=fullscreen;
+  $("themeQuick").onclick=()=>document.body.classList.toggle("light");
+  $("closeSheet").onclick=closeSheet;
+  $("sheetBackdrop").addEventListener("click",e=>{if(e.target===$("sheetBackdrop"))closeSheet();});
+  document.querySelectorAll("[data-tab]").forEach(b=>b.addEventListener("click",()=>openSheet(b.dataset.tab)));
+  $("seekRow").onclick=()=>{if(playerReady){try{const d=player.getDuration();if(d>0)player.seekTo(d,true);}catch(_){}}};
+  window.addEventListener("load",()=>{const s=document.createElement("script");s.src="https://www.youtube.com/iframe_api";s.async=true;document.head.appendChild(s);});
+  if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>{}));
+})();
+</script>
 </body>
 </html>
