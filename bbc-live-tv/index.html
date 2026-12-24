@@ -116,7 +116,7 @@ footer{padding:18px 2px 0;text-align:center;color:#728198;font-size:10px;line-he
   </div>
   <div class="stage" id="stage">
     <div class="video-wrap">
-      <div id="ytplayer"></div>
+      <iframe id="ytplayer" src="https://www.youtube.com/embed/live_stream?channel=UCHZk9MrT3DGWmVqdsj5y0EA&amp;enablejsapi=1&amp;controls=0&amp;disablekb=1&amp;playsinline=1&amp;rel=0" title="BBC Persian live stream" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" referrerpolicy="strict-origin-when-cross-origin"></iframe>
     </div>
     <div class="loading" id="loading">
       <div class="loading-inner"><div class="spinner"></div><strong>در حال اتصال به پخش زنده</strong><small>تصویر از کانال رسمی BBC Persian دریافت می‌شود.</small></div>
@@ -274,9 +274,6 @@ footer{padding:18px 2px 0;text-align:center;color:#728198;font-size:10px;line-he
   }
   window.onYouTubeIframeAPIReady = function(){
     player = new YT.Player("ytplayer",{
-      width:"100%",height:"100%",
-      videoId:"",
-      playerVars:{listType:"user_uploads",list:CHANNEL_ID,autoplay:0,controls:0,disablekb:1,fs:0,playsinline:1,rel:0,iv_load_policy:3,enablejsapi:1,origin:location.origin},
       events:{
         onReady:function(e){playerReady=true;setStatus("آمادهٔ پخش");e.target.setVolume(previousVolume);$("loading").style.display="none";applyPicture();updateTimer=setInterval(updateTime,1000);},
         onStateChange:function(e){
