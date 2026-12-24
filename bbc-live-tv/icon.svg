@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+<rect width="128" height="128" rx="26" fill="#090d18"/>
+<g fill="#f7f9fc"><rect x="12" y="40" width="32" height="42" rx="3"/><rect x="48" y="40" width="32" height="42" rx="3"/><rect x="84" y="40" width="32" height="42" rx="3"/></g>
+<g fill="#101827" font-family="Arial,sans-serif" font-size="29" font-weight="900" text-anchor="middle"><text x="28" y="71">B</text><text x="64" y="71">B</text><text x="100" y="71">C</text></g>
+<circle cx="64" cy="104" r="5" fill="#e53945"/>
+</svg>
