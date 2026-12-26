@@ -171,32 +171,44 @@ function addCityAsset(asset,x,z,rotation){
  city.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});
  scene.add(city);
 }
-async function loadGLB(url,label,progressStart,progressEnd){
- let lastError=null;
- for(let attempt=1;attempt<=3;attempt++){
-  const controller=new AbortController();
-  const timer=setTimeout(()=>controller.abort(),90000);
-  try{
-   setProgress(progressStart,attempt===1?'بارگذاری '+label+'…':label+'؛ تلاش دوباره '+attempt+' از 3…');
-   const response=await fetch(url,{mode:'cors',signal:controller.signal,cache:'force-cache'});
-   if(!response.ok)throw new Error('HTTP '+response.status);
-   const buffer=await response.arrayBuffer();
-   setProgress(progressEnd,'پردازش مدل '+label+'…');
-   const gltf=await new Promise((resolve,reject)=>loader.parse(buffer,new URL('.',url).href,resolve,reject));
-   clearTimeout(timer);
-   return gltf;
-  }catch(err){
-   lastError=err;clearTimeout(timer);
-   const reason=err&&err.name==='AbortError'?'مهلت دریافت فایل تمام شد':(err&&err.message?err.message:'خطای ناشناخته');
-   console.warn('Model load attempt '+attempt+' failed:',label,reason,url);
-   if(attempt<3){
-    setProgress(progressStart,'اتصال مدل '+label+' قطع شد؛ تلاش مجدد '+(attempt+1)+' از 3…');
-    await new Promise(resolve=>setTimeout(resolve,1200*attempt));
-   }
-  }
- }
- const reason=lastError&&lastError.name==='AbortError'?'timeout':(lastError&&lastError.message?lastError.message:'unknown error');
- throw new Error(label+' بارگذاری نشد ('+reason+')');
+function loadGLB(url,label,progressStart,progressEnd){
+ return new Promise((resolve,reject)=>{
+  let settled=false;
+  let attempt=0;
+  let timer=null;
+  const tryLoad=()=>{
+   attempt++;
+   setProgress(progressStart,attempt===1?'بارگذاری '+label+'…':label+'؛ تلاش مجدد '+attempt+' از 3…');
+   timer=setTimeout(()=>{
+    if(settled)return;
+    if(attempt<3){tryLoad();return;}
+    settled=true;
+    reject(new Error(label+' بارگذاری نشد؛ مهلت دریافت فایل تمام شد.'));
+   },60000);
+   loader.load(url,gltf=>{
+    if(settled)return;
+    clearTimeout(timer);
+    setProgress(progressEnd,'پردازش مدل '+label+'…');
+    settled=true;
+    resolve(gltf);
+   },event=>{
+    if(event&&event.total>0){
+     const ratio=event.loaded/event.total;
+     const p=progressStart+Math.round((progressEnd-progressStart)*ratio*.85);
+     setProgress(p,'دریافت '+label+'… '+Math.round(ratio*100)+'٪');
+    }
+   },error=>{
+    clearTimeout(timer);
+    console.warn('GLTFLoader failed:',label,error,url);
+    if(attempt<3){setTimeout(tryLoad,1000*attempt);return;}
+    if(settled)return;
+    settled=true;
+    const message=error&&error.message?error.message:'خطای شبکه یا پردازش GLB';
+    reject(new Error(label+' بارگذاری نشد: '+message));
+   });
+  };
+  tryLoad();
+ });
 }
 
 async function buildWorld(){
