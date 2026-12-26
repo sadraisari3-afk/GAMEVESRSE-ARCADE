@@ -58,16 +58,16 @@ for(let i=0;i<18;i++){const z=-380+i*43;const parked=box(2.1,.8,4.2,mat([0x263e5
 // cross street intersections and distant skyline
 for(let z=-360;z<400;z+=120){box(34,.12,12,mat(0x30393a,.9),0,.02,z);for(let lane=-9;lane<=9;lane+=3)box(.1,.02,9,lineMat,lane,.1,z)}
 const sky=new THREE.Mesh(new THREE.SphereGeometry(850,32,16),new THREE.MeshBasicMaterial({color:0x9ab8c5,side:THREE.BackSide}));scene.add(sky);
-// Main vehicle: load a licensed sample GLB car; fallback is a detailed assembled vehicle if network unavailable.
-let car=new THREE.Group();scene.add(car);let carModel=null;
-function fallbackCar(){const body=mat(0x9c1724,.24,.68),rubber=mat(0x101214,.9),rim=mat(0xb9c4c9,.22,.85),lamp=mat(0xfff0cc,.18,.1),rear=mat(0xb31e22,.3);
- boxLocal(2.05,.55,4.45,body,0,.8,0);boxLocal(1.65,.72,1.85,glass,0,1.35,-.25);boxLocal(2.08,.12,1.5,body,0,1.08,-1.35);
- for(const x of [-1,1])for(const z of [-1.45,1.45]){const tire=new THREE.Mesh(new THREE.CylinderGeometry(.42,.42,.25,32),rubber);tire.rotation.z=Math.PI/2;tire.position.set(x*1.03,.45,z);tire.castShadow=true;car.add(tire);const r=new THREE.Mesh(new THREE.CylinderGeometry(.22,.22,.27,24),rim);r.rotation.z=Math.PI/2;r.position.copy(tire.position);car.add(r)}
- for(const x of [-.68,.68]){boxLocal(.36,.16,.08,lamp,x,.87,-2.25);boxLocal(.36,.16,.08,rear,x,.87,2.25)}
-}
-function boxLocal(w,h,d,m,x,y,z){const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;car.add(o)}
-fallbackCar();
-new GLTFLoader().load('https://threejs.org/examples/models/gltf/ferrari.glb',g=>{const loaded=g.scene;loaded.scale.setScalar(1.05);loaded.position.y=.12;loaded.rotation.y=Math.PI;loaded.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;if(o.material){o.material.envMapIntensity=1.4}}});car.add(loaded);carModel=loaded;loadText.textContent='مدل خودروی سه‌بعدی بارگذاری شد؛ آمادهٔ رانندگی.';},undefined,()=>{loadText.textContent='مدل اصلی در دسترس نبود؛ خودروی جایگزین فعال شد.'});
+// Main vehicle: real game-ready Sport Sedan GLB (143k triangles, full interior, separate wheels).
+let car=new THREE.Group();scene.add(car);car.visible=false;let carModel=null;const vehicleWheels=[];
+const playButton=document.querySelector('#play');playButton.disabled=true;playButton.style.opacity='.55';
+new GLTFLoader().load('https://models.vinish.dev/realistic-cars/sport-sedan.glb',g=>{
+ carModel=g.scene;carModel.rotation.y=Math.PI;carModel.position.set(0,0,0);
+ carModel.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;if(o.material&&'envMapIntensity'in o.material)o.material.envMapIntensity=1.6;}});
+ ['Wheel_FL','Wheel_FR','Wheel_RL','Wheel_RR'].forEach((name,i)=>{const wheel=carModel.getObjectByName(name);if(wheel){wheel.rotation.order='YXZ';vehicleWheels.push({node:wheel,front:i<2,baseY:wheel.rotation.y,sign:i%2?-1:1});}});
+ car.add(carModel);car.visible=true;loadText.textContent='مدل واقعی Sport Sedan بارگذاری شد؛ آمادهٔ رانندگی.';
+ playButton.disabled=false;playButton.style.opacity='1';
+},undefined,err=>{console.error('Sport Sedan GLB failed:',err);loadText.textContent='بارگذاری مدل سه‌بعدی ناموفق بود؛ اتصال اینترنت را بررسی و صفحه را تازه‌سازی کن.';});
 car.position.set(0,0,0);
 let speed=0,steer=0,heading=0,started=false;const keys={up:false,down:false,left:false,right:false};
 function bindHold(el,key){const on=e=>{e.preventDefault();keys[key]=true},off=e=>{e.preventDefault();keys[key]=false};el.addEventListener('pointerdown',on);['pointerup','pointercancel','pointerleave'].forEach(t=>el.addEventListener(t,off))}
@@ -77,9 +77,9 @@ document.querySelector('#play').onclick=()=>{started=true;document.querySelector
 function animate(){requestAnimationFrame(animate);const dt=Math.min(.04,renderer.info?1/60:1/60);if(started){
  const accel=keys.up?25:0,brake=keys.down?36:0;speed+=accel*dt;speed-=brake*dt;speed-=speed*.75*dt;speed=THREE.MathUtils.clamp(speed,-8,58);
  const target=(keys.left?1:0)-(keys.right?1:0);steer=THREE.MathUtils.lerp(steer,target,Math.min(1,dt*4));
- heading+=steer*speed*.006*dt;car.rotation.y=heading;car.position.x-=Math.sin(heading)*speed*dt;car.position.z-=Math.cos(heading)*speed*dt;
+ heading+=steer*speed*.006*dt;car.rotation.y=heading;car.position.x-=Math.sin(heading)*speed*dt;car.position.z-=Math.cos(heading)*speed*dt;const wheelRoll=speed*dt/.34;vehicleWheels.forEach(w=>{w.node.rotation.x+=wheelRoll*w.sign;if(w.front)w.node.rotation.y=w.baseY+steer*.32;});
  if(Math.abs(car.position.x)>9){car.position.x=Math.sign(car.position.x)*9;speed*=.94}
- const forward=new THREE.Vector3(Math.sin(heading),0,Math.cos(heading));const desired=car.position.clone().add(new THREE.Vector3(-forward.x*9,4.8,-forward.z*9));camera.position.lerp(desired,.09);camera.lookAt(car.position.x,1.1,car.position.z+forward.z*5);
+ const forward=new THREE.Vector3(Math.sin(heading),0,Math.cos(heading));const desired=car.position.clone().add(new THREE.Vector3(forward.x*9,4.8,forward.z*9));camera.position.lerp(desired,.09);camera.lookAt(car.position.x,1.0,car.position.z-forward.z*5);
  document.querySelector('#speed').textContent=Math.round(Math.abs(speed)*3.6);document.querySelector('#speedTop').textContent=Math.round(Math.abs(speed)*3.6)+' km/h';
  }renderer.render(scene,camera)}
 animate();
