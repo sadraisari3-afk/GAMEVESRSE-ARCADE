@@ -72,8 +72,7 @@ let windowInstanceCount=0;
 function addBuildingWindow(x,y,z,rotationY){
  if(windowInstanceCount>=5200)return;
  windowFrameDummy.position.set(x,y,z);windowFrameDummy.rotation.set(0,rotationY,0);windowFrameDummy.scale.set(1,1,1);windowFrameDummy.updateMatrix();windowFrameInstances.setMatrixAt(windowInstanceCount,windowFrameDummy.matrix);
- windowGlassDummy.position.set(x,y,z+(Math.abs(Math.sin(rotationY))>.5?0:.085));
- if(Math.abs(Math.sin(rotationY))>.5){windowGlassDummy.position.x=x+(rotationY>0?.085:-.085);}
+ windowGlassDummy.position.set(x+Math.sin(rotationY)*.085,y,z+Math.cos(rotationY)*.085);
  windowGlassDummy.rotation.copy(windowFrameDummy.rotation);windowGlassDummy.scale.set(1,1,1);windowGlassDummy.updateMatrix();windowGlassInstances.setMatrixAt(windowInstanceCount,windowGlassDummy.matrix);
  windowInstanceCount++;
 }
@@ -89,7 +88,7 @@ const hemi=new THREE.HemisphereLight(0xe4f6ff,0x8c9870,2.25);scene.add(hemi);
 const sun=new THREE.DirectionalLight(0xfff6df,4.25);
 sun.position.copy(sunDirection).multiplyScalar(430);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.radius=3;
 sun.shadow.camera.left=-680;sun.shadow.camera.right=680;sun.shadow.camera.top=680;sun.shadow.camera.bottom=-680;
-sun.shadow.bias=-.00012;sun.shadow.normalBias=.025;scene.add(sun);
+sun.shadow.bias=-.00012;sun.shadow.normalBias=.025;sun.shadow.camera.near=1;sun.shadow.camera.far=1600;scene.add(sun);
 scene.add(new THREE.AmbientLight(0xffffff,.2));
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const smooth=(a,b,x)=>{const t=clamp((x-a)/(b-a),0,1);return t*t*(3-2*t)};
