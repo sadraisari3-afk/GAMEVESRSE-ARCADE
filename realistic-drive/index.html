@@ -13,10 +13,11 @@
 <div class="speed glass"><div><strong id="speed">0</strong><small>KM/H</small></div></div><div class="hint glass">WASD / کلیدهای جهت‌دار برای رانندگی · موبایل: دکمه‌ها</div>
 <div class="controls"><button class="ctrl" data-key="left">◀</button><button class="ctrl" data-key="right">▶</button></div><div class="pedals"><button class="ctrl" data-key="up">گاز ▲</button><button class="ctrl brake" data-key="down">ترمز ▼</button></div><div id="toast" class="glass"></div></div>
 <div class="start" id="start"><div class="panel glass"><h1>GRAND <span>HORIZON</span></h1><p>رانندگی آزاد در یک شهر سه‌بعدی با خودروی مدل‌شده، نورپردازی فیزیکی، سایه‌های نرم و بازتاب محیط.<br>نسخهٔ آزمایشی گرافیک ULTRA برای موبایل</p><button class="go" id="play">ورود به شهر و رانندگی</button><div class="loading" id="load">در حال بارگذاری موتور سه‌بعدی…</div></div></div>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.164.1/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.164.1/examples/jsm/"}}</script>
 <script type="module">
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.164.1/build/three.module.js';
-import { GLTFLoader } from 'https://cdn.jsdelivr.net/npm/three@0.164.1/examples/jsm/loaders/GLTFLoader.js';
-import { RoomEnvironment } from 'https://cdn.jsdelivr.net/npm/three@0.164.1/examples/jsm/environments/RoomEnvironment.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 const host=document.querySelector('#game'),loadText=document.querySelector('#load');
 const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
 renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;renderer.outputColorSpace=THREE.SRGBColorSpace;host.appendChild(renderer.domElement);
