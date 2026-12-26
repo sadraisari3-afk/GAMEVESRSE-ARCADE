@@ -22,7 +22,8 @@ button{border:0;border-radius:13px;padding:13px 22px;font:800 14px Tahoma;cursor
 .secondary{color:#fff;background:#263743;border:1px solid #ffffff22}
 #loadbar{height:6px;border-radius:10px;background:#ffffff20;overflow:hidden;margin:16px 0}
 #loadfill{height:100%;width:0;background:#73e2b8;transition:width .25s}
-#loadtxt{color:#d7e5e8;font-size:12px}
+#loadtxt{color:#d7e5e8;font-size:12px;line-height:1.9;overflow-wrap:anywhere}
+#retryBtn{display:none;margin:16px auto 0;color:#102018;background:linear-gradient(135deg,#b6ffb4,#56d3ae)}
 #hud{position:fixed;inset:0;pointer-events:none;display:none;color:white;text-shadow:0 2px 6px #000}
 #topHud{position:absolute;top:calc(env(safe-area-inset-top) + 12px);left:14px;right:14px;display:flex;justify-content:space-between;align-items:flex-start}
 .glass{background:#09141ab9;border:1px solid #ffffff20;border-radius:13px;padding:9px 13px;backdrop-filter:blur(9px)}
@@ -56,6 +57,7 @@ button{border:0;border-radius:13px;padding:13px 22px;font:800 14px Tahoma;cursor
   <div class="sub">OPEN ROADS · در حال بارگذاری ماشین و محیط سه‌بعدی</div>
   <div id="loadbar"><div id="loadfill"></div></div>
   <div id="loadtxt">در حال اتصال به مدل‌های سه‌بعدی…</div>
+  <button id="retryBtn">تلاش دوباره برای بارگذاری</button>
  </div>
 </div>
 <div id="start">
@@ -143,6 +145,7 @@ let ready=false,running=false,paused=false;
 let speed=0,steer=0,heading=0,camOrbit=0,camPitch=.20;
 const inputs={gas:false,brake:false,left:false,right:false};
 const roadTiles=[];
+const worldObjects=[];
 const roadLength=8;
 const maxSpeed=48;
 const clock=new THREE.Clock();
@@ -168,17 +171,46 @@ function addCityAsset(asset,x,z,rotation){
  city.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});
  scene.add(city);
 }
-function loadGLB(url){
- return new Promise((resolve,reject)=>{
-  const timer=setTimeout(()=>reject(new Error('Model load timeout: '+url)),25000);
-  loader.load(url,g=>{clearTimeout(timer);resolve(g)},undefined,e=>{clearTimeout(timer);reject(e||new Error('Model failed: '+url))});
- });
+async function loadGLB(url,label,progressStart,progressEnd){
+ let lastError=null;
+ for(let attempt=1;attempt<=3;attempt++){
+  const controller=new AbortController();
+  const timer=setTimeout(()=>controller.abort(),90000);
+  try{
+   setProgress(progressStart,attempt===1?'بارگذاری '+label+'…':label+'؛ تلاش دوباره '+attempt+' از 3…');
+   const response=await fetch(url,{mode:'cors',signal:controller.signal,cache:'force-cache'});
+   if(!response.ok)throw new Error('HTTP '+response.status);
+   const buffer=await response.arrayBuffer();
+   setProgress(progressEnd,'پردازش مدل '+label+'…');
+   const gltf=await new Promise((resolve,reject)=>loader.parse(buffer,new URL('.',url).href,resolve,reject));
+   clearTimeout(timer);
+   return gltf;
+  }catch(err){
+   lastError=err;clearTimeout(timer);
+   const reason=err&&err.name==='AbortError'?'مهلت دریافت فایل تمام شد':(err&&err.message?err.message:'خطای ناشناخته');
+   console.warn('Model load attempt '+attempt+' failed:',label,reason,url);
+   if(attempt<3){
+    setProgress(progressStart,'اتصال مدل '+label+' قطع شد؛ تلاش مجدد '+(attempt+1)+' از 3…');
+    await new Promise(resolve=>setTimeout(resolve,1200*attempt));
+   }
+  }
+ }
+ const reason=lastError&&lastError.name==='AbortError'?'timeout':(lastError&&lastError.message?lastError.message:'unknown error');
+ throw new Error(label+' بارگذاری نشد ('+reason+')');
 }
 
 async function buildWorld(){
+ const retryBtn=document.getElementById('retryBtn');
+ retryBtn.style.display='none';
+ if(car){scene.remove(car);car=null}
+ roadTiles.forEach(tile=>scene.remove(tile));roadTiles.length=0;
+ worldObjects.forEach(obj=>scene.remove(obj));worldObjects.length=0;
+ carMixer=null;rollAction=null;ready=false;running=false;paused=false;
+ loading.style.display='grid';startScreen.style.display='none';hud.style.display='none';
+ setProgress(3,'شروع بارگذاری مدل‌های سه‌بعدی…');
  try{
-  setProgress(12,'بارگذاری مدل ماشین اسپرت…');
-  const carGltf=await loadGLB('https://cdn.3dassets.dev/assets/32494/v1/model.glb');
+  setProgress(8,'اتصال به مدل ماشین اسپرت…');
+  const carGltf=await loadGLB('https://cdn.3dassets.dev/assets/32494/v1/model.glb','ماشین',8,36);
   car=carGltf.scene;
   const bounds=new THREE.Box3().setFromObject(car);
   car.position.y=-bounds.min.y+.025;
@@ -190,24 +222,27 @@ async function buildWorld(){
    const roll=carGltf.animations.find(a=>/wheel-roll|roll/i.test(a.name));
    if(roll){rollAction=carMixer.clipAction(roll);rollAction.play();rollAction.timeScale=0}
   }
-  setProgress(43,'ساخت مسیر آسفالت واقعی…');
-  const roadGltf=await loadGLB('https://cdn.3dassets.dev/assets/30065/v1/model.glb');
+  setProgress(39,'اتصال به مدل واقعی خیابان…');
+  const roadGltf=await loadGLB('https://cdn.3dassets.dev/assets/30065/v1/model.glb','جاده',39,66);
   addRoadTiles(roadGltf.scene);
-  setProgress(66,'بارگذاری خیابان و ساختمان‌های سه‌بعدی…');
-  const cityGltf=await loadGLB('https://cdn.3dassets.dev/assets/30098/v1/model.glb');
+  setProgress(69,'بارگذاری محیط و ساختمان‌های سه‌بعدی…');
+  const cityGltf=await loadGLB('https://cdn.3dassets.dev/assets/30098/v1/model.glb','محیط شهری',69,96);
   addCityAsset(cityGltf.scene,18,42,0);
   addCityAsset(cityGltf.scene,-22,235,Math.PI);
-  setProgress(100,'آمادهٔ رانندگی!');
+  setProgress(100,'همهٔ مدل‌ها بارگذاری شدند؛ آمادهٔ رانندگی!');
   ready=true;
   loading.style.display='none';
   startScreen.style.display='grid';
   requestAnimationFrame(loop);
  }catch(err){
   console.error(err);
-  setProgress(100,'بارگذاری یکی از مدل‌ها انجام نشد.');
-  loadtxt.textContent='مدل بارگذاری نشد؛ اتصال اینترنت را بررسی کن و صفحه را تازه‌سازی کن.';
+  setProgress(100,'بارگذاری کامل نشد.');
+  loadtxt.textContent='خطا: '+(err&&err.message?err.message:'مدل سه‌بعدی دریافت نشد')+'؛ دکمهٔ تلاش دوباره را بزن.';
+  retryBtn.style.display='inline-flex';
  }
 }
+
+
 
 function updateRoad(){
  const z=car.position.z;
@@ -272,6 +307,7 @@ function pauseGame(){paused=true;document.getElementById('pause').style.display=
 function resumeGame(){paused=false;document.getElementById('pause').style.display='none';clock.getDelta()}
 
 document.getElementById('startBtn').addEventListener('click',startGame);
+document.getElementById('retryBtn').addEventListener('click',buildWorld);
 document.getElementById('resumeBtn').addEventListener('click',resumeGame);
 document.getElementById('pauseBtn').addEventListener('click',pauseGame);
 
