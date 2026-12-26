@@ -1,0 +1,314 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#111820">
+<title>FORZA HORIZON — Open Roads</title>
+<style>
+:root{color-scheme:dark;font-family:Tahoma,Arial,sans-serif}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#101923}
+body{touch-action:none;user-select:none}
+#game{position:fixed;inset:0}
+canvas{display:block;width:100%;height:100%;touch-action:none}
+#loading,#start,#pause{position:fixed;inset:0;display:grid;place-items:center;background:linear-gradient(180deg,#0d1822dd,#07121acc);z-index:10;padding:22px}
+.panel{width:min(560px,94vw);padding:28px 25px;border:1px solid #ffffff24;border-radius:22px;background:#111b26eF;box-shadow:0 25px 80px #0008;text-align:center;backdrop-filter:blur(16px)}
+.logo{font:900 clamp(28px,6vw,48px)/1.1 Arial,sans-serif;letter-spacing:1px;direction:ltr;color:#fff;text-shadow:0 5px 25px #000}
+.logo span{color:#8ee8c1}
+.sub{color:#bdcbd3;line-height:1.9;margin:12px 0 20px;font-size:13px}
+button{border:0;border-radius:13px;padding:13px 22px;font:800 14px Tahoma;cursor:pointer}
+.primary{color:#102018;background:linear-gradient(135deg,#b6ffb4,#56d3ae);box-shadow:0 7px 25px #69e1b333}
+.secondary{color:#fff;background:#263743;border:1px solid #ffffff22}
+#loadbar{height:6px;border-radius:10px;background:#ffffff20;overflow:hidden;margin:16px 0}
+#loadfill{height:100%;width:0;background:#73e2b8;transition:width .25s}
+#loadtxt{color:#d7e5e8;font-size:12px}
+#hud{position:fixed;inset:0;pointer-events:none;display:none;color:white;text-shadow:0 2px 6px #000}
+#topHud{position:absolute;top:calc(env(safe-area-inset-top) + 12px);left:14px;right:14px;display:flex;justify-content:space-between;align-items:flex-start}
+.glass{background:#09141ab9;border:1px solid #ffffff20;border-radius:13px;padding:9px 13px;backdrop-filter:blur(9px)}
+#brandHud{font:900 15px Arial;direction:ltr;letter-spacing:1px}
+#brandHud span{color:#85e6bd}
+#speedBox{display:flex;align-items:baseline;gap:6px;direction:ltr}
+#speed{font:900 34px Arial}
+#unit{font:700 10px Arial;color:#b8d5d0}
+#camHint{position:absolute;top:85px;left:50%;transform:translateX(-50%);font-size:10px;color:#e5efee;background:#07121988;padding:7px 11px;border-radius:20px;white-space:nowrap}
+#controls{position:absolute;left:0;right:0;bottom:calc(env(safe-area-inset-bottom) + 12px);display:flex;justify-content:space-between;align-items:end;padding:0 16px;gap:12px;pointer-events:none}
+#steerPad{display:flex;gap:10px;pointer-events:auto}
+#pedals{display:flex;align-items:end;gap:10px;pointer-events:auto}
+.ctrl{width:66px;height:66px;border-radius:50%;background:#10232bba;border:1px solid #ffffff50;color:#fff;font-size:22px;backdrop-filter:blur(9px);touch-action:none;box-shadow:0 7px 25px #0005}
+.ctrl:active,.ctrl.down{background:#69d9b8;color:#071b18}
+.ctrl.small{width:56px;height:56px;font-size:14px}
+.ctrl.gas{width:76px;height:76px;background:#5ed8ad;color:#081d17;border-color:#c1ffe9;font-size:15px}
+#pauseBtn{pointer-events:auto;width:42px;height:42px;padding:0;border-radius:12px;background:#0a1822bb;color:white;border:1px solid #ffffff40}
+#start,#pause{display:none}
+#toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#07141bdc;border:1px solid #ffffff33;border-radius:12px;padding:10px 14px;color:#fff;font-size:12px;display:none;z-index:20}
+@media (orientation:portrait){#start:after{content:"برای تجربهٔ بهتر، گوشی را افقی نگه دار";display:block;color:#9eb6b7;font-size:11px;margin-top:12px}}
+</style>
+<script type="importmap">
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}
+</script>
+</head>
+<body>
+<div id="game"></div>
+<div id="loading">
+ <div class="panel">
+  <div class="logo">FORZA <span>HORIZON</span></div>
+  <div class="sub">OPEN ROADS · در حال بارگذاری ماشین و محیط سه‌بعدی</div>
+  <div id="loadbar"><div id="loadfill"></div></div>
+  <div id="loadtxt">در حال اتصال به مدل‌های سه‌بعدی…</div>
+ </div>
+</div>
+<div id="start">
+ <div class="panel">
+  <div class="logo">FORZA <span>HORIZON</span></div>
+  <div class="sub">رانندگی آزاد زیر آفتاب<br>دوربین پیش‌فرض دقیقاً پشتِ وسط ماشین است؛ برای چرخاندن دوربین روی تصویر بکش.</div>
+  <button class="primary" id="startBtn">شروع رانندگی</button>
+ </div>
+</div>
+<div id="pause">
+ <div class="panel">
+  <div class="logo">PAUSED</div>
+  <div class="sub">بازی متوقف شده است.</div>
+  <button class="primary" id="resumeBtn">ادامه</button>
+ </div>
+</div>
+<div id="hud">
+ <div id="topHud">
+  <div class="glass" id="brandHud">FORZA <span>HORIZON</span></div>
+  <div class="glass" id="speedBox"><span id="speed">000</span><span id="unit">KM/H</span></div>
+  <button id="pauseBtn">Ⅱ</button>
+ </div>
+ <div id="camHint">کشیدن روی تصویر = چرخش دوربین</div>
+ <div id="controls">
+  <div id="steerPad">
+   <button class="ctrl" data-control="left">‹</button>
+   <button class="ctrl" data-control="right">›</button>
+  </div>
+  <div id="pedals">
+   <button class="ctrl small" data-control="brake">ترمز</button>
+   <button class="ctrl gas" data-control="gas">گاز</button>
+  </div>
+ </div>
+</div>
+<div id="toast"></div>
+<script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+
+const root=document.getElementById('game');
+const loading=document.getElementById('loading');
+const startScreen=document.getElementById('start');
+const hud=document.getElementById('hud');
+const loadfill=document.getElementById('loadfill');
+const loadtxt=document.getElementById('loadtxt');
+const toastEl=document.getElementById('toast');
+const loader=new GLTFLoader();
+
+const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
+renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.7));
+renderer.setSize(window.innerWidth,window.innerHeight);
+renderer.shadowMap.enabled=true;
+renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+renderer.outputColorSpace=THREE.SRGBColorSpace;
+renderer.toneMapping=THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure=1.12;
+root.appendChild(renderer.domElement);
+
+const scene=new THREE.Scene();
+scene.background=new THREE.Color(0x9bc6d7);
+scene.fog=new THREE.Fog(0x9bc6d7,95,390);
+const camera=new THREE.PerspectiveCamera(67,window.innerWidth/window.innerHeight,.1,900);
+camera.position.set(0,3,-9);
+
+scene.add(new THREE.HemisphereLight(0xd8efff,0x59634f,1.45));
+const sun=new THREE.DirectionalLight(0xfff0d7,3.0);
+sun.position.set(-55,85,-35);
+sun.castShadow=true;
+sun.shadow.mapSize.set(2048,2048);
+sun.shadow.camera.left=-75;sun.shadow.camera.right=75;sun.shadow.camera.top=75;sun.shadow.camera.bottom=-75;
+sun.shadow.normalBias=.035;
+scene.add(sun);
+
+function makeGroundTexture(){
+ const c=document.createElement('canvas');c.width=512;c.height=512;
+ const x=c.getContext('2d');x.fillStyle='#697b50';x.fillRect(0,0,512,512);
+ for(let i=0;i<19000;i++){const v=70+Math.random()*65;x.fillStyle='rgba('+Math.floor(v*.8)+','+Math.floor(v)+','+Math.floor(v*.62)+','+(Math.random()*.22)+')';x.fillRect(Math.random()*512,Math.random()*512,1+Math.random()*3,1+Math.random()*2)}
+ const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(28,28);t.colorSpace=THREE.SRGBColorSpace;return t;
+}
+const ground=new THREE.Mesh(new THREE.PlaneGeometry(1200,1200),new THREE.MeshStandardMaterial({map:makeGroundTexture(),roughness:1}));
+ground.rotation.x=-Math.PI/2;ground.position.y=-.12;ground.receiveShadow=true;scene.add(ground);
+
+let car=null,carMixer=null,rollAction=null;
+let ready=false,running=false,paused=false;
+let speed=0,steer=0,heading=0,camOrbit=0,camPitch=.20;
+const inputs={gas:false,brake:false,left:false,right:false};
+const roadTiles=[];
+const roadLength=8;
+const maxSpeed=48;
+const clock=new THREE.Clock();
+
+function showToast(msg){
+ toastEl.textContent=msg;toastEl.style.display='block';
+ clearTimeout(showToast.timer);showToast.timer=setTimeout(()=>toastEl.style.display='none',2300);
+}
+function setProgress(p,msg){loadfill.style.width=Math.max(2,Math.min(100,p))+'%';loadtxt.textContent=msg;}
+
+function addRoadTiles(asset){
+ for(let i=0;i<88;i++){
+  const tile=asset.clone(true);
+  tile.position.set(0,-.015,(i-5)*roadLength);
+  tile.traverse(o=>{if(o.isMesh){o.castShadow=false;o.receiveShadow=true}});
+  scene.add(tile);roadTiles.push(tile);
+ }
+}
+function addCityAsset(asset,x,z,rotation){
+ const city=asset.clone(true);
+ city.position.set(x,-.03,z);
+ city.rotation.y=rotation||0;
+ city.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});
+ scene.add(city);
+}
+function loadGLB(url){
+ return new Promise((resolve,reject)=>loader.load(url,resolve,undefined,reject));
+}
+
+async function buildWorld(){
+ try{
+  setProgress(12,'بارگذاری مدل ماشین اسپرت…');
+  const carGltf=await loadGLB('https://cdn.3dassets.dev/assets/32495/v1/model.glb');
+  car=carGltf.scene;
+  const bounds=new THREE.Box3().setFromObject(car);
+  car.position.y=-bounds.min.y+.025;
+  car.position.set(0,car.position.y,0);
+  car.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;if(o.material){o.material.envMapIntensity=1.15}}});
+  scene.add(car);
+  if(carGltf.animations&&carGltf.animations.length){
+   carMixer=new THREE.AnimationMixer(car);
+   const roll=carGltf.animations.find(a=>/wheel-roll|roll/i.test(a.name));
+   if(roll){rollAction=carMixer.clipAction(roll);rollAction.play();rollAction.timeScale=0}
+  }
+  setProgress(43,'ساخت مسیر آسفالت واقعی…');
+  const roadGltf=await loadGLB('https://cdn.3dassets.dev/assets/30065/v1/model.glb');
+  addRoadTiles(roadGltf.scene);
+  setProgress(66,'بارگذاری خیابان و ساختمان‌های سه‌بعدی…');
+  const cityGltf=await loadGLB('https://cdn.3dassets.dev/assets/30098/v1/model.glb');
+  addCityAsset(cityGltf.scene,18,42,0);
+  addCityAsset(cityGltf.scene,-22,235,Math.PI);
+  setProgress(100,'آمادهٔ رانندگی!');
+  ready=true;
+  loading.style.display='none';
+  startScreen.style.display='grid';
+  requestAnimationFrame(loop);
+ }catch(err){
+  console.error(err);
+  setProgress(100,'بارگذاری یکی از مدل‌ها انجام نشد.');
+  loadtxt.textContent='ارتباط با سرور مدل سه‌بعدی را بررسی کن و صفحه را دوباره باز کن.';
+ }
+}
+
+function updateRoad(){
+ const z=car.position.z;
+ for(const tile of roadTiles){
+  if(tile.position.z<z-52){
+   let far=-Infinity;
+   for(const t of roadTiles)far=Math.max(far,t.position.z);
+   tile.position.z=far+roadLength;
+  }
+ }
+}
+function updateCamera(dt){
+ const angle=heading+camOrbit;
+ const distance=9.4;
+ const target=new THREE.Vector3(
+  car.position.x-Math.sin(angle)*distance,
+  car.position.y+2.55+camPitch*2.6,
+  car.position.z-Math.cos(angle)*distance
+ );
+ camera.position.lerp(target,1-Math.pow(.0008,dt));
+ const look=new THREE.Vector3(car.position.x,car.position.y+1.05,car.position.z+1.4);
+ camera.lookAt(look);
+}
+function updateGame(dt){
+ const throttle=inputs.gas?1:0;
+ const brake=inputs.brake?1:0;
+ if(throttle)speed=Math.min(maxSpeed,speed+22*dt);
+ else speed=Math.max(0,speed-2.7*dt);
+ if(brake)speed=Math.max(0,speed-34*dt);
+ const steering=(inputs.right?1:0)-(inputs.left?1:0);
+ steer=THREE.MathUtils.damp(steer,steering,8,dt);
+ const speedFactor=Math.min(1,speed/9);
+ heading-=steer*1.35*speedFactor*dt;
+ car.rotation.y=heading;
+ car.position.x+=Math.sin(heading)*speed*dt;
+ car.position.z+=Math.cos(heading)*speed*dt;
+ if(Math.abs(car.position.x)>2.7)speed=Math.max(0,speed-8*dt);
+ if(Math.abs(car.position.x)>7.5){car.position.x=Math.sign(car.position.x)*7.5;speed*=.94}
+ if(carMixer)carMixer.update(dt);
+ if(rollAction)rollAction.timeScale=speed*.65;
+ updateRoad();
+ updateCamera(dt);
+ document.getElementById('speed').textContent=String(Math.round(speed*3.6)).padStart(3,'0');
+}
+function loop(){
+ if(!ready)return;
+ requestAnimationFrame(loop);
+ const dt=Math.min(clock.getDelta(),.035);
+ if(running&&!paused)updateGame(dt);
+ renderer.render(scene,camera);
+}
+function startGame(){
+ if(!ready)return;
+ running=true;paused=false;
+ startScreen.style.display='none';document.getElementById('pause').style.display='none';hud.style.display='block';
+ clock.getDelta();
+ try{if(screen.orientation&&screen.orientation.lock)screen.orientation.lock('landscape').catch(()=>{})}catch(e){}
+ const el=document.documentElement;
+ if(el.requestFullscreen)el.requestFullscreen().catch(()=>{});
+}
+function pauseGame(){paused=true;document.getElementById('pause').style.display='grid'}
+function resumeGame(){paused=false;document.getElementById('pause').style.display='none';clock.getDelta()}
+
+document.getElementById('startBtn').addEventListener('click',startGame);
+document.getElementById('resumeBtn').addEventListener('click',resumeGame);
+document.getElementById('pauseBtn').addEventListener('click',pauseGame);
+
+document.querySelectorAll('[data-control]').forEach(btn=>{
+ const key=btn.dataset.control;
+ const down=e=>{e.preventDefault();inputs[key]=true;btn.classList.add('down');try{btn.setPointerCapture(e.pointerId)}catch(err){}};
+ const up=e=>{e.preventDefault();inputs[key]=false;btn.classList.remove('down')};
+ btn.addEventListener('pointerdown',down);
+ ['pointerup','pointercancel','lostpointercapture','pointerleave'].forEach(ev=>btn.addEventListener(ev,up));
+});
+window.addEventListener('keydown',e=>{
+ const k=e.key.toLowerCase();
+ if(k==='w'||k==='arrowup')inputs.gas=true;
+ if(k==='s'||k==='arrowdown')inputs.brake=true;
+ if(k==='a'||k==='arrowleft')inputs.left=true;
+ if(k==='d'||k==='arrowright')inputs.right=true;
+});
+window.addEventListener('keyup',e=>{
+ const k=e.key.toLowerCase();
+ if(k==='w'||k==='arrowup')inputs.gas=false;
+ if(k==='s'||k==='arrowdown')inputs.brake=false;
+ if(k==='a'||k==='arrowleft')inputs.left=false;
+ if(k==='d'||k==='arrowright')inputs.right=false;
+});
+let dragging=false,lastX=0,lastY=0;
+renderer.domElement.addEventListener('pointerdown',e=>{if(!running||paused)return;dragging=true;lastX=e.clientX;lastY=e.clientY;try{renderer.domElement.setPointerCapture(e.pointerId)}catch(err){}});
+renderer.domElement.addEventListener('pointermove',e=>{
+ if(!dragging||!running||paused)return;
+ const dx=e.clientX-lastX,dy=e.clientY-lastY;lastX=e.clientX;lastY=e.clientY;
+ camOrbit-=dx*.006;
+ camPitch=THREE.MathUtils.clamp(camPitch+dy*.002,-.06,.48);
+});
+function endDrag(){dragging=false}
+renderer.domElement.addEventListener('pointerup',endDrag);
+renderer.domElement.addEventListener('pointercancel',endDrag);
+window.addEventListener('resize',()=>{
+ camera.aspect=window.innerWidth/window.innerHeight;camera.updateProjectionMatrix();
+ renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.7));renderer.setSize(window.innerWidth,window.innerHeight);
+});
+buildWorld();
+</script>
+</body>
+</html>
