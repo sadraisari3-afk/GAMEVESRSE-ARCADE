@@ -169,13 +169,16 @@ function addCityAsset(asset,x,z,rotation){
  scene.add(city);
 }
 function loadGLB(url){
- return new Promise((resolve,reject)=>loader.load(url,resolve,undefined,reject));
+ return new Promise((resolve,reject)=>{
+  const timer=setTimeout(()=>reject(new Error('Model load timeout: '+url)),25000);
+  loader.load(url,g=>{clearTimeout(timer);resolve(g)},undefined,e=>{clearTimeout(timer);reject(e||new Error('Model failed: '+url))});
+ });
 }
 
 async function buildWorld(){
  try{
   setProgress(12,'بارگذاری مدل ماشین اسپرت…');
-  const carGltf=await loadGLB('https://cdn.3dassets.dev/assets/32495/v1/model.glb');
+  const carGltf=await loadGLB('https://cdn.3dassets.dev/assets/32494/v1/model.glb');
   car=carGltf.scene;
   const bounds=new THREE.Box3().setFromObject(car);
   car.position.y=-bounds.min.y+.025;
@@ -202,7 +205,7 @@ async function buildWorld(){
  }catch(err){
   console.error(err);
   setProgress(100,'بارگذاری یکی از مدل‌ها انجام نشد.');
-  loadtxt.textContent='ارتباط با سرور مدل سه‌بعدی را بررسی کن و صفحه را دوباره باز کن.';
+  loadtxt.textContent='مدل بارگذاری نشد؛ اتصال اینترنت را بررسی کن و صفحه را تازه‌سازی کن.';
  }
 }
 
