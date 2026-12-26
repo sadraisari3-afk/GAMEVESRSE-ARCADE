@@ -61,13 +61,13 @@ const sky=new THREE.Mesh(new THREE.SphereGeometry(850,32,16),new THREE.MeshBasic
 // Main vehicle: real game-ready Sport Sedan GLB (143k triangles, full interior, separate wheels).
 let car=new THREE.Group();scene.add(car);car.visible=false;let carModel=null;const vehicleWheels=[];
 const playButton=document.querySelector('#play');playButton.disabled=true;playButton.style.opacity='.55';
-new GLTFLoader().load('https://models.vinish.dev/realistic-cars/sport-sedan.glb',g=>{
- carModel=g.scene;carModel.rotation.y=Math.PI;carModel.position.set(0,0,0);
+new GLTFLoader().load('https://cdn.mint.gg/owned-artifacts/495f3c9bf3c505d59c74d64dcfb11f2864bf28befeef77b4efad1705df8cfc01',g=>{
+ carModel=g.scene;carModel.rotation.y=Math.PI;carModel.scale.setScalar(2.35);carModel.position.set(0,.04,0);
  carModel.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;if(o.material&&'envMapIntensity'in o.material)o.material.envMapIntensity=1.6;}});
  ['Wheel_FL','Wheel_FR','Wheel_RL','Wheel_RR'].forEach((name,i)=>{const wheel=carModel.getObjectByName(name);if(wheel){wheel.rotation.order='YXZ';vehicleWheels.push({node:wheel,front:i<2,baseY:wheel.rotation.y,sign:i%2?-1:1});}});
- car.add(carModel);car.visible=true;loadText.textContent='مدل واقعی Sport Sedan بارگذاری شد؛ آمادهٔ رانندگی.';
+ car.add(carModel);car.visible=true;loadText.textContent='مدل Drift Sedan با موفقیت بارگذاری شد؛ آمادهٔ رانندگی.';
  playButton.disabled=false;playButton.style.opacity='1';
-},undefined,err=>{console.error('Sport Sedan GLB failed:',err);loadText.textContent='بارگذاری مدل سه‌بعدی ناموفق بود؛ اتصال اینترنت را بررسی و صفحه را تازه‌سازی کن.';});
+},undefined,err=>{console.error('Sport Sedan GLB failed:',err);loadText.textContent='دریافت مدل خودرو ناموفق بود؛ صفحه را تازه‌سازی کن یا اینترنت را بررسی کن.';});
 car.position.set(0,0,0);
 let speed=0,steer=0,heading=0,started=false;const keys={up:false,down:false,left:false,right:false};
 function bindHold(el,key){const on=e=>{e.preventDefault();keys[key]=true},off=e=>{e.preventDefault();keys[key]=false};el.addEventListener('pointerdown',on);['pointerup','pointercancel','pointerleave'].forEach(t=>el.addEventListener(t,off))}
