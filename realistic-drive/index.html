@@ -17,13 +17,19 @@
 <script type="module">
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.164.1/build/three.module.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { Sky } from 'three/addons/objects/Sky.js';
 const host=document.querySelector('#game'),loadText=document.querySelector('#load');
 const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
-renderer.setPixelRatio(Math.min(devicePixelRatio,1.75));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;renderer.outputColorSpace=THREE.SRGBColorSpace;host.appendChild(renderer.domElement);
+renderer.setPixelRatio(Math.min(devicePixelRatio,1.75));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.28;renderer.outputColorSpace=THREE.SRGBColorSpace;host.appendChild(renderer.domElement);
 
 const scene=new THREE.Scene();
-scene.background=new THREE.Color(0x9fc0cb);
-scene.fog=new THREE.Fog(0x9fc0cb,820,2100);
+scene.background=new THREE.Color(0x74c9ff);
+scene.fog=new THREE.Fog(0xa6d7f1,1050,2700);
+const sky=new Sky();sky.scale.setScalar(450000);scene.add(sky);
+const skyUniforms=sky.material.uniforms;
+skyUniforms.turbidity.value=4.1;skyUniforms.rayleigh.value=2.15;skyUniforms.mieCoefficient.value=.0032;skyUniforms.mieDirectionalG.value=.79;
+const sunDirection=new THREE.Vector3(-.12,.96,.24).normalize();
+skyUniforms.sunPosition.value.copy(sunDirection);
 const camera=new THREE.PerspectiveCamera(63,innerWidth/innerHeight,.1,2400);
 const textureLoader=new THREE.TextureLoader();
 const maxAniso=renderer.capabilities.getMaxAnisotropy();
@@ -46,10 +52,10 @@ function makeHeightMap(img,repeat=1){
  ctx.putImageData(frame,0,0);
  const map=new THREE.CanvasTexture(canvas);map.wrapS=map.wrapT=THREE.RepeatWrapping;map.repeat.set(repeat,repeat);map.anisotropy=Math.min(8,maxAniso);return map;
 }
-const panorama=textureLoader.load('./assets/coastal-panorama.jpg');
+const panorama=textureLoader.load('./assets/daytime-hdri.jpg');
 panorama.mapping=THREE.EquirectangularReflectionMapping;panorama.colorSpace=THREE.SRGBColorSpace;
 panorama.anisotropy=Math.min(8,maxAniso);
-panorama.needsUpdate=true;scene.background=panorama;scene.environment=panorama;
+panorama.needsUpdate=true;scene.environment=panorama;scene.environmentIntensity=1.35;
 let grassMat,roadMat,dirtRoadMat;
 const grassTex=tiled('./assets/grass.jpg',1,tex=>{if(grassMat){grassMat.bumpMap=makeHeightMap(tex.image,1);grassMat.bumpScale=.13;grassMat.needsUpdate=true;}});
 const asphaltTex=tiled('./assets/asphalt.jpg',1,tex=>{if(roadMat){roadMat.bumpMap=makeHeightMap(tex.image,1);roadMat.bumpScale=.055;roadMat.needsUpdate=true;}});
@@ -57,7 +63,20 @@ const dirtTex=tiled('./assets/dirt.jpg',1,tex=>{if(dirtRoadMat){dirtRoadMat.bump
 const facadeTex=tiled('./assets/city-facade.jpg',1);
 const rockTex=tiled('./assets/rock.jpg',1,tex=>{if(rockMat){rockMat.bumpMap=makeHeightMap(tex.image,1);rockMat.bumpScale=.2;rockMat.needsUpdate=true;}});
 const mat=(color,rough=.8,metal=0)=>new THREE.MeshStandardMaterial({color,roughness:rough,metalness:metal});
-const windowMat=new THREE.MeshPhysicalMaterial({color:0x9bc4ce,roughness:.16,metalness:.28,clearcoat:1,clearcoatRoughness:.08});
+const windowMat=new THREE.MeshPhysicalMaterial({color:0x9bcbdc,roughness:.085,metalness:.18,clearcoat:1,clearcoatRoughness:.04,envMapIntensity:1.8});
+const windowFrameMat=mat(0x25363d,.43,.48);
+const windowFrameInstances=new THREE.InstancedMesh(new THREE.BoxGeometry(1.94,1.94,.13),windowFrameMat,5200);
+const windowGlassInstances=new THREE.InstancedMesh(new THREE.BoxGeometry(1.72,1.72,.045),windowMat,5200);
+const windowFrameDummy=new THREE.Object3D(),windowGlassDummy=new THREE.Object3D();
+let windowInstanceCount=0;
+function addBuildingWindow(x,y,z,rotationY){
+ if(windowInstanceCount>=5200)return;
+ windowFrameDummy.position.set(x,y,z);windowFrameDummy.rotation.set(0,rotationY,0);windowFrameDummy.scale.set(1,1,1);windowFrameDummy.updateMatrix();windowFrameInstances.setMatrixAt(windowInstanceCount,windowFrameDummy.matrix);
+ windowGlassDummy.position.set(x,y,z+(Math.abs(Math.sin(rotationY))>.5?0:.085));
+ if(Math.abs(Math.sin(rotationY))>.5){windowGlassDummy.position.x=x+(rotationY>0?.085:-.085);}
+ windowGlassDummy.rotation.copy(windowFrameDummy.rotation);windowGlassDummy.scale.set(1,1,1);windowGlassDummy.updateMatrix();windowGlassInstances.setMatrixAt(windowInstanceCount,windowGlassDummy.matrix);
+ windowInstanceCount++;
+}
 const darkMat=mat(0x222b30,.48,.35);
 const concreteMat=mat(0xb0a99b,.9);
 const sandMat=mat(0xbba17d,.95);
@@ -66,9 +85,9 @@ roadMat=new THREE.MeshStandardMaterial({map:asphaltTex,roughness:.88,metalness:.
 dirtRoadMat=new THREE.MeshStandardMaterial({map:dirtTex,roughness:1,metalness:0});
 const cityFacadeMat=new THREE.MeshStandardMaterial({map:facadeTex,roughness:.62,metalness:.14});
 grassMat=new THREE.MeshStandardMaterial({map:grassTex,roughness:1,metalness:0});
-const hemi=new THREE.HemisphereLight(0xdff3ff,0x59604b,1.65);scene.add(hemi);
-const sun=new THREE.DirectionalLight(0xffedcf,2.7);
-sun.position.set(-260,360,180);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);
+const hemi=new THREE.HemisphereLight(0xe4f6ff,0x8c9870,2.25);scene.add(hemi);
+const sun=new THREE.DirectionalLight(0xfff6df,4.25);
+sun.position.copy(sunDirection).multiplyScalar(430);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.radius=3;
 sun.shadow.camera.left=-680;sun.shadow.camera.right=680;sun.shadow.camera.top=680;sun.shadow.camera.bottom=-680;
 sun.shadow.bias=-.00012;sun.shadow.normalBias=.025;scene.add(sun);
 scene.add(new THREE.AmbientLight(0xffffff,.2));
@@ -106,8 +125,9 @@ function worldHeight(x,z){
  height=height*(1-coast)-4.6*coast;
  return height;
 }
+const unitBoxGeometry=new THREE.BoxGeometry(1,1,1);
 function box(w,h,d,material,x,y,z,cast=true,receive=true){
- const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),material);
+ const m=new THREE.Mesh(unitBoxGeometry,material);m.scale.set(w,h,d);
  m.position.set(x,y,z);m.castShadow=cast;m.receiveShadow=receive;scene.add(m);return m;
 }
 function terrainMesh(){
@@ -125,7 +145,18 @@ function terrainMesh(){
  const m=new THREE.Mesh(g,grassMat);m.receiveShadow=true;scene.add(m);return m;
 }
 terrainMesh();
-const oceanMat=new THREE.MeshPhysicalMaterial({color:0x266c82,roughness:.2,metalness:.18,clearcoat:1,clearcoatRoughness:.08,envMapIntensity:1.6});
+function makeWaterNormal(size=256){
+ const data=new Uint8Array(size*size*4);
+ const h=(x,y)=>Math.sin(x*.095+Math.sin(y*.043)*1.3)*.45+Math.cos(y*.12+Math.sin(x*.052)*.8)*.28+Math.sin((x+y)*.038)*.14;
+ for(let y=0;y<size;y++)for(let x=0;x<size;x++){
+  const dx=h(x+1,y)-h(x-1,y),dy=h(x,y+1)-h(x,y-1);
+  let nx=-dx*5,ny=-dy*5,nz=1.0,len=Math.hypot(nx,ny,nz);nx/=len;ny/=len;nz/=len;
+  const k=(y*size+x)*4;data[k]=Math.round((nx*.5+.5)*255);data[k+1]=Math.round((ny*.5+.5)*255);data[k+2]=Math.round((nz*.5+.5)*255);data[k+3]=255;
+ }
+ const t=new THREE.DataTexture(data,size,size,THREE.RGBAFormat);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(18,18);t.magFilter=THREE.LinearFilter;t.minFilter=THREE.LinearMipmapLinearFilter;t.generateMipmaps=true;t.needsUpdate=true;return t;
+}
+const waterNormalMap=makeWaterNormal();
+const oceanMat=new THREE.MeshPhysicalMaterial({color:0x2096b5,roughness:.13,metalness:.16,clearcoat:1,clearcoatRoughness:.035,envMapIntensity:2,normalMap:waterNormalMap,normalScale:new THREE.Vector2(.48,.48)});
 const ocean=new THREE.Mesh(new THREE.PlaneGeometry(1500,1900,1,1),oceanMat);
 ocean.rotation.x=-Math.PI/2;ocean.position.set(1430,-4.42,0);ocean.receiveShadow=true;scene.add(ocean);
 const shore=new THREE.Mesh(new THREE.PlaneGeometry(280,1900),sandMat);
@@ -164,7 +195,7 @@ function makeRoad(spec){
  g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setIndex(idx);g.computeVertexNormals();
  const road=new THREE.Mesh(g,spec.kind==='dirt'?dirtRoadMat:roadMat);road.receiveShadow=true;road.castShadow=false;scene.add(road);
  if(spec.kind==='asphalt'){
-  const paint=mat(0xe5dfc8,.68,0);
+  const paint=mat(0xf0ead8,.58,0);
   for(let d=9;d<length-8;d+=23){
    const t=d/length,p=curve.getPointAt(t),tan=curve.getTangentAt(t);
    const dash=new THREE.Mesh(new THREE.BoxGeometry(.19,.035,5.4),paint);
@@ -208,25 +239,36 @@ function nearRoad(x,z,margin){
 }
 let seed=73129;function rnd(){seed=(seed*1664525+1013904223)>>>0;return seed/4294967296;}
 function addBuilding(x,z,w,d,h,variant=0){
- const y=worldHeight(x,z),bodyMat=variant%3===0?cityFacadeMat:mat([0xa89f91,0x92989a,0xb7b0a4][variant%3],.78,.08);
- const body=box(w,h,d,bodyMat,x,y+h/2,z);body.castShadow=true;
- const top=box(w+.8,.55,d+.8,concreteMat,x,y+h+.25,z);
- for(let floor=2.2;floor<h-1;floor+=3.1){
-  const count=Math.max(2,Math.floor(w/3.2));
+ const y=worldHeight(x,z),bodyMat=variant%3===0?cityFacadeMat:mat([0xc3b9a7,0xaab5b7,0xd0c7b9][variant%3],.72,.06);
+ const body=box(w,h,d,bodyMat,x,y+h/2,z);body.castShadow=true;body.receiveShadow=true;
+ box(w+.9,.48,d+.9,concreteMat,x,y+h+.22,z);
+ box(w+.35,.32,d+.35,mat(0x48565a,.68,.18),x,y+.22,z,false,true);
+ const windowRows=Math.floor((h-2.8)/3.15);
+ for(let row=0;row<windowRows;row++){
+  const floor=2.4+row*3.1;
+  const count=Math.max(2,Math.floor(w/3.25));
   for(let j=0;j<count;j++){
-   const wx=x-w/2+1.6+j*(w-3.2)/(count-1);
-   box(1.7,1.7,.045,windowMat,wx,y+floor,z+d/2+.035,false,true);
-   box(1.7,1.7,.045,windowMat,wx,y+floor,z-d/2-.035,false,true);
+   const wx=x-w/2+1.65+j*(w-3.3)/(count-1);
+   addBuildingWindow(wx,y+floor,z+d/2+.03,0);
+   addBuildingWindow(wx,y+floor,z-d/2-.03,Math.PI);
+   if(variant%4===0&&row%2===0&&j%2===0){
+    box(1.92,.1,.78,concreteMat,wx,y+floor-1.08,z+d/2+.38,false,true);
+    box(1.92,.08,.08,darkMat,wx,y+floor-.12,z+d/2+.76,false,false);
+   }
+  }
+  const sideCount=Math.max(2,Math.floor(d/3.25));
+  for(let j=0;j<sideCount;j++){
+   const wz=z-d/2+1.65+j*(d-3.3)/(sideCount-1);
+   addBuildingWindow(x+w/2+.03,y+floor,wz,Math.PI/2);
+   addBuildingWindow(x-w/2-.03,y+floor,wz,-Math.PI/2);
   }
  }
- for(let side of [-1,1])for(let floor=2.2;floor<h-1;floor+=3.1){
-  const count=Math.max(2,Math.floor(d/3.2));
-  for(let j=0;j<count;j++){
-   const wz=z-d/2+1.6+j*(d-3.2)/(count-1);
-   box(.045,1.7,1.7,windowMat,x+side*(w/2+.035),y+floor,wz,false,true);
-  }
+ const roofUnitCount=2+variant%3;
+ for(let i=0;i<roofUnitCount;i++){
+  const ux=x-w*.3+i*(w*.6/Math.max(1,roofUnitCount-1));
+  box(1.8,1.1,1.4,darkMat,ux,y+h+.8,z-d*.18,false,true);
+  box(1.86,.12,1.46,concreteMat,ux,y+h+1.38,z-d*.18,false,false);
  }
- for(let i=0;i<3;i++)box(.35,1.1,.35,darkMat,x-w/2+2+i*2.7,y+h+.8,z-d/2+.6,false,true);
  return body;
 }
 function addHouse(x,z,s=1){
@@ -250,6 +292,9 @@ for(let ix=-3;ix<=3;ix++)for(let iz=-3;iz<=3;iz++){
  const w=23+rnd()*23,d=21+rnd()*23,h=13+rnd()*44;
  addBuilding(x,z,w,d,h,(ix*3+iz+20)%6);
 }
+scene.add(windowFrameInstances,windowGlassInstances);
+windowFrameInstances.count=windowGlassInstances.count=windowInstanceCount;
+windowFrameInstances.castShadow=false;windowGlassInstances.castShadow=false;windowGlassInstances.receiveShadow=true;
 for(let i=0;i<52;i++){
  const x=230+rnd()*160,z=-360+rnd()*720;
  if(!nearRoad(x,z,16))addHouse(x,z,.8+rnd()*.65);
@@ -263,10 +308,15 @@ for(let i=0;i<28;i++){
  if(nearRoad(x,z,16))addLamp(x,z);
 }
 const trunkMat=mat(0x493a2e,.95),pineMat=mat(0x234d3e,.92),pineLight=mat(0x315e4a,.94);
-const trunkGeo=new THREE.CylinderGeometry(.16,.3,5.8,10);
-const pineGeoA=new THREE.ConeGeometry(2.75,5.9,18,6),pineGeoB=new THREE.ConeGeometry(2.0,4.9,18,5);
+const trunkGeo=new THREE.CylinderGeometry(.16,.3,5.8,12);
+const pineTierGeo=new THREE.ConeGeometry(1,1,28,8);
 const trunkInstances=new THREE.InstancedMesh(trunkGeo,trunkMat,920);
-const pineA=new THREE.InstancedMesh(pineGeoA,pineMat,920),pineB=new THREE.InstancedMesh(pineGeoB,pineLight,920);
+const pineTiers=[
+ new THREE.InstancedMesh(pineTierGeo,pineMat,920),
+ new THREE.InstancedMesh(pineTierGeo,pineLight,920),
+ new THREE.InstancedMesh(pineTierGeo,pineMat,920),
+ new THREE.InstancedMesh(pineTierGeo,pineLight,920)
+];
 const dummy=new THREE.Object3D();let treeCount=0;
 for(let attempt=0;attempt<5200&&treeCount<920;attempt++){
  const x=-760+rnd()*1080,z=-740+rnd()*1480;
@@ -275,14 +325,17 @@ for(let attempt=0;attempt<5200&&treeCount<920;attempt++){
  const y=worldHeight(x,z),s=.75+rnd()*.85,rot=rnd()*Math.PI*2;
  dummy.position.set(x,y+2.7*s,z);dummy.rotation.set(0,rot,0);dummy.scale.set(s,s,s);dummy.updateMatrix();
  trunkInstances.setMatrixAt(treeCount,dummy.matrix);
- dummy.position.set(x,y+4.7*s,z);dummy.rotation.set(0,rot,0);dummy.scale.set(s,s,s);dummy.updateMatrix();pineA.setMatrixAt(treeCount,dummy.matrix);
- dummy.position.set(x,y+7.0*s,z);dummy.rotation.set(0,rot,0);dummy.scale.set(s*.78,s*.78,s*.78);dummy.updateMatrix();pineB.setMatrixAt(treeCount,dummy.matrix);
+ const tierY=[y+3.3*s,y+4.7*s,y+6.0*s,y+7.0*s];
+ const tierR=[3.05*s,2.48*s,1.83*s,1.24*s],tierH=[4.2*s,4.0*s,3.55*s,2.8*s];
+ for(let ti=0;ti<4;ti++){
+  dummy.position.set(x,tierY[ti],z);dummy.rotation.set(0,rot,0);dummy.scale.set(tierR[ti],tierH[ti],tierR[ti]);dummy.updateMatrix();
+  pineTiers[ti].setMatrixAt(treeCount,dummy.matrix);
+ }
  treeCount++;
 }
-trunkInstances.count=pineA.count=pineB.count=treeCount;
-trunkInstances.castShadow=pineA.castShadow=pineB.castShadow=true;
-trunkInstances.receiveShadow=pineA.receiveShadow=pineB.receiveShadow=true;
-scene.add(trunkInstances,pineA,pineB);
+trunkInstances.count=treeCount;pineTiers.forEach(m=>{m.count=treeCount;m.castShadow=true;m.receiveShadow=true;});
+trunkInstances.castShadow=true;trunkInstances.receiveShadow=true;
+scene.add(trunkInstances,...pineTiers);
 rockMat=new THREE.MeshStandardMaterial({color:0xaaa79e,map:rockTex,roughness:.96});
 rockTex.image && (rockMat.bumpMap=makeHeightMap(rockTex.image,1));rockMat.bumpScale=.22;
 for(let i=0;i<265;i++){
@@ -469,6 +522,7 @@ function animate(){
   }
  }
  ocean.position.y=-4.42+Math.sin(elapsed*.45)*.045;
+ waterNormalMap.offset.x=(waterNormalMap.offset.x+dt*.004)%1;waterNormalMap.offset.y=(waterNormalMap.offset.y+dt*.002)%1;
  cloudGroups.forEach(g=>{g.position.x+=g.userData.speed*dt;if(g.position.x>1250)g.position.x=-1250;});
  renderer.render(scene,camera);
 }
