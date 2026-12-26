@@ -138,7 +138,13 @@ const roadSpecs=[
  {name:'Dust Trail',width:7,kind:'dirt',points:[[250,520],[380,420],[430,260],[330,110],[260,-40],[420,-170],[590,-160]]},
  {name:'Town Ring',width:10,kind:'asphalt',closed:true,points:[[-205,-180],[-80,-240],[70,-215],[200,-100],[190,80],[70,210],[-100,210],[-220,80]]},
  {name:'Town West Link',width:9,kind:'asphalt',points:[[-650,10],[-420,0],[-250,10],[-120,20],[0,15],[180,15],[390,20],[570,-30]]},
- {name:'Highland Loop',width:7.5,kind:'dirt',closed:true,points:[[-630,520],[-490,660],[-280,680],[-120,560],[-170,390],[-380,340],[-590,390]]}
+ {name:'Highland Loop',width:7.5,kind:'dirt',closed:true,points:[[-630,520],[-490,660],[-280,680],[-120,560],[-170,390],[-380,340],[-590,390]]},
+ {name:'North Ridge Highway',width:11,kind:'asphalt',points:[[0,650],[120,760],[290,820],[470,790],[630,680],[520,540]]},
+ {name:'West Ridge Connector',width:8.5,kind:'asphalt',points:[[-650,10],[-780,120],[-910,260],[-930,430],[-820,570],[-630,520]]},
+ {name:'East Farm Road',width:8,kind:'asphalt',points:[[390,20],[560,80],[710,180],[850,330],[910,500]]},
+ {name:'South Valley Road',width:9,kind:'asphalt',points:[[0,15],[60,-160],[115,-330],[260,-470],[430,-530]]},
+ {name:'Coastline Loop',width:8,kind:'asphalt',closed:true,points:[[520,-245],[680,-180],[780,-10],[760,180],[650,330],[520,250]]},
+ {name:'Old Village Road',width:7,kind:'dirt',points:[[-360,-50],[-280,-110],[-205,-180],[-120,-260],[-50,-410]]}
 ];
 const roadLines=[];
 function roadCurve(spec){const pts=spec.points.map(([x,z])=>new THREE.Vector3(x,worldHeight(x,z)+.12,z));return new THREE.CatmullRomCurve3(pts,spec.closed||false,'catmullrom',.28);}
