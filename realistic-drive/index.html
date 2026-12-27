@@ -58,7 +58,96 @@ const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const worldHeight=()=>0;
 const nearRoad=()=>false;
 const swampAssetUrl='https://cdn.creativeclaw.co/u/6291407b/3d-models/2e2ee22e-0c3c-4472-a9f4-913a6d2efdb5.glb';
-let swampLoaded=false,swampBounds=null,swampMeshes=[];\nlet swampFailed=false,carFailed=false;\nconst loadWatchdog=setTimeout(()=>{if(!swampLoaded||!carLoaded){loadText.textContent='بارگذاری طول کشید؛ اتصال را بررسی کن و دوباره تلاش کن.';playButton.textContent='تلاش دوباره';playButton.disabled=false;playButton.style.opacity='1';}},30000);
+let swampLoaded=false,swampBounds=null,swampMeshes=[];
+let swampFailed=false,carFailed=false,fallbackWorld=false,fallbackCar=false;
+const groundRay=new THREE.Raycaster(),down=new THREE.Vector3(0,-1,0);
+function swampHeight(x,z){
+ return 1.15*Math.sin(x*.018+z*.011)+.72*Math.sin(z*.031-x*.014)+.34*Math.sin(x*.071)*Math.cos(z*.052);
+}
+function buildSwampFallback(){
+ if(swampLoaded)return;
+ fallbackWorld=true;
+ const size=760,segments=120;
+ const geo=new THREE.PlaneGeometry(size,size,segments,segments);
+ const pos=geo.attributes.position,colors=[];
+ for(let i=0;i<pos.count;i++){
+  const x=pos.getX(i),z=-pos.getY(i),h=swampHeight(x,z);
+  pos.setZ(i,h);
+  const wet=clamp((Math.sin(x*.025+z*.018)+Math.cos(z*.021-x*.012)+2)*.25,0,1);
+  colors.push(.12+wet*.06,.19+wet*.09,.085+wet*.035);
+ }
+ geo.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));geo.computeVertexNormals();
+ const ground=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({vertexColors:true,roughness:.98,metalness:0}));
+ ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;scene.add(ground);swampMeshes.push(ground);
+ const waterMat=new THREE.MeshPhysicalMaterial({color:0x244d48,roughness:.19,metalness:.18,transparent:true,opacity:.83,clearcoat:.8,clearcoatRoughness:.12,side:THREE.DoubleSide});
+ const pools=[[-145,-78,86,52],[-25,125,110,66],[156,42,78,58],[112,-160,104,48],[-205,175,70,42],[8,-225,120,70]];
+ pools.forEach(([x,z,rx,rz])=>{
+  const water=new THREE.Mesh(new THREE.CircleGeometry(1,56),waterMat);
+  water.rotation.x=-Math.PI/2;water.position.set(x,swampHeight(x,z)+.12,z);water.scale.set(rx,rz,1);scene.add(water);
+ });
+ const bark=new THREE.MeshStandardMaterial({color:0x302a20,roughness:1});
+ const twig=new THREE.MeshStandardMaterial({color:0x40382a,roughness:1});
+ function branch(parent,a,b,r1=.12,r2=.035){
+  const A=new THREE.Vector3(...a),B=new THREE.Vector3(...b),d=new THREE.Vector3().subVectors(B,A);
+  const mesh=new THREE.Mesh(new THREE.CylinderGeometry(r2,r1,d.length(),5),twig);
+  mesh.position.copy(A).add(B).multiplyScalar(.5);mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d.normalize());mesh.castShadow=true;parent.add(mesh);
+ }
+ let seed=76231;const rnd=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296;};
+ for(let i=0;i<42;i++){
+  const x=(rnd()-.5)*650,z=(rnd()-.5)*650,h=7+rnd()*10;
+  if(pools.some(p=>Math.abs(x-p[0])<p[2]*.8&&Math.abs(z-p[1])<p[3]*.8))continue;
+  const g=new THREE.Group(),lean=(rnd()-.5)*1.3;
+  const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.065,.25,h,7),bark);
+  trunk.position.set(lean*.35,h*.5,0);trunk.rotation.z=lean*.035;trunk.castShadow=true;g.add(trunk);
+  branch(g,[lean*.2,h*.55,0],[lean+1.5,h*.76,.2],.14,.045);
+  branch(g,[lean*.25,h*.68,0],[lean-1.6,h*.88,-.25],.13,.04);
+  branch(g,[lean*.45,h*.82,0],[lean+1.0,h*1.04,-.5],.1,.028);
+  branch(g,[lean*.1,h*.45,0],[lean-1.1,h*.63,.55],.12,.03);
+  g.position.set(x,swampHeight(x,z),z);g.rotation.y=rnd()*Math.PI*2;scene.add(g);
+ }
+ const reedGeo=new THREE.CylinderGeometry(.018,.04,1.8,4);
+ const reedMat=new THREE.MeshStandardMaterial({color:0x697044,roughness:1});
+ const reeds=new THREE.InstancedMesh(reedGeo,reedMat,850),dummy=new THREE.Object3D();
+ for(let i=0;i<850;i++){
+  const x=(rnd()-.5)*680,z=(rnd()-.5)*680;
+  dummy.position.set(x,swampHeight(x,z)+.85,z);dummy.rotation.set((rnd()-.5)*.16,rnd()*Math.PI*2,(rnd()-.5)*.16);
+  const sc=.45+rnd()*1.25;dummy.scale.set(sc,sc,sc);dummy.updateMatrix();reeds.setMatrixAt(i,dummy.matrix);
+ }
+ scene.add(reeds);
+ swampBounds=new THREE.Box3(new THREE.Vector3(-size/2,-5,-size/2),new THREE.Vector3(size/2,18,size/2));
+ swampLoaded=true;scene.fog=new THREE.Fog(0x788b71,105,620);scene.background=new THREE.Color(0x8eaa9b);
+ loadText.textContent='جهان مردابی آماده شد؛ ورود آزاد است.';
+}
+function makeFallbackCar(){
+ if(carLoaded)return;
+ fallbackCar=true;
+ const root=new THREE.Group();
+ const blue=new THREE.MeshPhysicalMaterial({color:0x123b55,metalness:.82,roughness:.23,clearcoat:1,clearcoatRoughness:.13});
+ const glass=new THREE.MeshPhysicalMaterial({color:0x10232e,metalness:.35,roughness:.12,transparent:true,opacity:.9});
+ const rubber=new THREE.MeshStandardMaterial({color:0x101316,roughness:.86});
+ const rim=new THREE.MeshStandardMaterial({color:0xabb7bd,metalness:.9,roughness:.24});
+ const lamp=new THREE.MeshStandardMaterial({color:0xd9f3ff,emissive:0x9acfff,emissiveIntensity:1.5});
+ function box(w,h,d,mat,x,y,z){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;root.add(m);return m;}
+ box(1.95,.62,4.35,blue,0,.72,0);box(1.72,.54,2.1,blue,0,1.18,.35);
+ const wind=new THREE.Mesh(new THREE.BoxGeometry(1.63,.43,1.55),glass);wind.position.set(0,1.53,.32);root.add(wind);
+ box(1.78,.09,1.6,blue,0,1.83,.28);
+ box(1.94,.18,.18,blue,0,.52,-2.14);box(1.94,.18,.18,blue,0,.52,2.14);
+ box(.42,.12,.08,lamp,-.63,.92,-2.22);box(.42,.12,.08,lamp,.63,.92,-2.22);
+ const wheels=[];
+ for(const x of [-.99,.99])for(const z of [-1.42,1.42]){
+  const wheel=new THREE.Mesh(new THREE.CylinderGeometry(.42,.42,.28,24),rubber);wheel.rotation.z=Math.PI/2;wheel.position.set(x,.43,z);wheel.castShadow=true;root.add(wheel);
+  const hub=new THREE.Mesh(new THREE.CylinderGeometry(.22,.22,.295,16),rim);hub.rotation.z=Math.PI/2;hub.position.copy(wheel.position);root.add(hub);
+  wheels.push({node:wheel,front:z<0,baseY:wheel.rotation.y,sign:x<0?-1:1});
+ }
+ car.add(root);carModel=root;vehicleWheels.push(...wheels);carLoaded=true;
+}
+function groundY(x,z){
+ if(!swampLoaded||!swampBounds)return 0;
+ if(fallbackWorld)return swampHeight(x,z);
+ groundRay.set(new THREE.Vector3(x,swampBounds.max.y+1000,z),down);
+ const hits=groundRay.intersectObjects(swampMeshes,false);
+ return hits.length?hits[0].point.y:swampBounds.min.y;
+}
 const groundRay=new THREE.Raycaster(),down=new THREE.Vector3(0,-1,0);
 function groundY(x,z){
  if(!swampLoaded||!swampBounds)return 0;
@@ -85,11 +174,11 @@ loadGlb(swampAssetUrl,'مرداب',g=>{
  if(carLoaded)finishLoading();
 },err=>{
  console.error('Swamp GLB error',err);
- swampFailed=true;loadText.textContent='بارگذاری مرداب متوقف شد: '+String(err?.message||err).slice(0,100);playButton.textContent='بارگذاری دوباره';playButton.disabled=false;playButton.style.opacity='1';playButton.onclick=()=>location.reload();
+ swampFailed=true;console.error('Using built-in swamp after GLB error',err);buildSwampFallback();if(carLoaded)finishLoading();
 });
 const car=new THREE.Group();scene.add(car);car.visible=false;
 let carModel=null,vehicleWheels=[],carLoaded=false;
-const playButton=document.querySelector('#play');playButton.disabled=true;playButton.style.opacity='.55';
+const playButton=document.querySelector('#play');playButton.disabled=true;playButton.style.opacity='.55';\nconst loadWatchdog=setTimeout(()=>{if(!swampLoaded)buildSwampFallback();if(!carLoaded)makeFallbackCar();if(swampLoaded&&carLoaded)finishLoading();},12000);
 loadGlb('https://cdn.mint.gg/owned-artifacts/495f3c9bf3c505d59c74d64dcfb11f2864bf28befeef77b4efad1705df8cfc01','خودرو',g=>{
  carModel=g.scene;carModel.rotation.y=Math.PI;carModel.scale.setScalar(1);carModel.position.set(0,0,0);carModel.updateMatrixWorld(true);
  let bounds=new THREE.Box3().setFromObject(carModel),size=bounds.getSize(new THREE.Vector3());
@@ -105,7 +194,7 @@ loadGlb('https://cdn.mint.gg/owned-artifacts/495f3c9bf3c505d59c74d64dcfb11f2864b
  loadText.textContent=swampLoaded?'مرداب و خودرو آماده‌اند؛ وارد شو!':'در حال بارگذاری محیط مرداب…';
  if(swampLoaded)finishLoading();
 },err=>{
- console.error('Vehicle GLB error',err);carFailed=true;loadText.textContent='بارگذاری خودرو متوقف شد: '+String(err?.message||err).slice(0,100);playButton.textContent='بارگذاری دوباره';playButton.disabled=false;playButton.style.opacity='1';playButton.onclick=()=>location.reload();
+ console.error('Using built-in car after GLB error',err);carFailed=true;makeFallbackCar();if(swampLoaded)finishLoading();
 });
 
 function finishLoading(){
