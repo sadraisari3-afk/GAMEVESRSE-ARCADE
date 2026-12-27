@@ -6,9 +6,56 @@
 <body><div id="start"><div class="card"><h1>GRAND HORIZON</h1><p>Explore a living 3D city. Drive the streets, switch to walking, and change the weather and time of day.</p><button id="play">ENTER THE CITY</button><p style="font-size:10px">Web prototype 0.1 · Keyboard + touchscreen</p></div></div>
 <div id="hud"><div class="brand panel"><b>GRAND HORIZON</b><small>OPEN WORLD • PROTOTYPE 0.1</small></div><div class="stats panel"><b id="speed">000</b> <span style="font-size:10px;color:#abc">KM/H</span><small id="mode">DRIVING</small></div><div class="actions"><button class="btn" id="weather">WEATHER: CLEAR</button><button class="btn" id="time">TIME: DAY</button><button class="btn" id="switch">EXIT CAR [E]</button></div><div class="hint panel">WASD / arrows — drive · E — enter / exit · Shift — boost<br>Drag — camera · Space — handbrake</div></div>
 <div class="touch"><div class="cluster left"><button class="tbtn" data-k="left">◀</button><button class="tbtn" data-k="right">▶</button></div><div class="cluster right"><div class="column"><button class="tbtn go" data-k="forward">▲</button><button class="tbtn brake" data-k="back">BRAKE</button></div></div></div>
+<script>
+(()=>{
+ const overlay=document.getElementById('start');
+ const button=document.getElementById('play');
+ const message=overlay.querySelector('.card p');
+ let requested=false,failed=false;
+ window.__ghIsReady=false;
+ window.__ghReady=()=>{
+   window.__ghIsReady=true;
+   button.disabled=false;
+   button.textContent='ENTER THE CITY';
+   if(requested) overlay.classList.add('hidden');
+ };
+ window.__ghFail=(reason)=>{
+   failed=true;
+   button.disabled=false;
+   button.textContent='RELOAD GAME';
+   message.textContent=reason;
+   button.onclick=()=>location.reload();
+ };
+ button.addEventListener('click',()=>{
+   if(failed) return;
+   if(window.__ghIsReady){overlay.classList.add('hidden');return;}
+   requested=true;
+   button.textContent='LOADING CITY...';
+   message.textContent='در حال آماده‌سازی شهر سه‌بعدی...';
+ });
+ window.addEventListener('error',e=>{
+   if(e.target && e.target!==window) window.__ghFail('یکی از فایل‌های بازی بارگذاری نشد. اینترنت را بررسی و صفحه را دوباره بارگذاری کن.');
+   else if(e.message) window.__ghFail('خطای اجرای بازی: '+e.message);
+ },true);
+ window.addEventListener('unhandledrejection',()=>{
+   window.__ghFail('بازی نتوانست موتور سه‌بعدی را اجرا کند. صفحه را دوباره بارگذاری کن.');
+ });
+})();
+</script>
 <script type="module">
-import * as THREE from 'three';
-const $=s=>document.querySelector(s), scene=new THREE.Scene();
+const $=s=>document.querySelector(s);
+let THREE;
+try {
+  THREE = await import('https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js');
+} catch (firstError) {
+  try {
+    THREE = await import('https://unpkg.com/three@0.169.0/build/three.module.js');
+  } catch (secondError) {
+    window.__ghFail('موتور سه‌بعدی دانلود نشد. اینترنت را بررسی کن و صفحه را دوباره بارگذاری کن.');
+    throw secondError;
+  }
+}
+const scene=new THREE.Scene();
 const day=new THREE.Color(0x86b9d0),night=new THREE.Color(0x101b31);scene.background=day.clone();scene.fog=new THREE.Fog(0x93b9bd,145,440);
 const camera=new THREE.PerspectiveCamera(62,innerWidth/innerHeight,.1,900);
 const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio,1.6));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;document.body.appendChild(renderer.domElement);
@@ -39,5 +86,5 @@ function drive(dt){let f=keys.has('w')||keys.has('arrowup')||touch.forward,b=key
 function world(dt){time+=dt;clouds.forEach(c=>{c.position.x+=dt*2;if(c.position.x>310)c.position.x=-310});traffic.forEach(t=>{t.x+=t.speed*t.dir*dt;if(t.x>170)t.x=-170;if(t.x< -170)t.x=170;t.g.position.set(t.x,.02,t.z);t.g.rotation.y=t.dir>0?-Math.PI/2:Math.PI/2});if(rain.visible){let a=pg.attributes.position.array;for(let i=0;i<count;i++){a[i*3+1]-=(weather==='SNOW'?3:23)*dt;if(a[i*3+1]<0){a[i*3+1]=65;a[i*3]=camera.position.x+(Math.random()-.5)*160;a[i*3+2]=camera.position.z+(Math.random()-.5)*160}}pg.attributes.position.needsUpdate=true}let k=night?1:0;sun.intensity=THREE.MathUtils.damp(sun.intensity,night?.08:2.4,1.4,dt);hemi.intensity=THREE.MathUtils.damp(hemi.intensity,night?.2:1.3,1.4,dt);scene.background.lerpColors(day,night?new THREE.Color(0x101b31):day,k);scene.fog.color.lerp(new THREE.Color(night?0x182338:0x93b9bd),1-Math.exp(-dt*1.4))}
 function cameraFollow(dt){let p=driving?car.position:walker.position,y=yaw+camYaw,d=driving?8.8:6.5,target=new THREE.Vector3(p.x+Math.sin(y)*d,p.y+(driving?4.3:3.3)+camPitch*2.6,p.z+Math.cos(y)*d);camera.position.lerp(target,1-Math.pow(.001,dt));camera.lookAt(p.x,p.y+(driving?1.1:1.35),p.z)}
 let last=performance.now();function loop(now){requestAnimationFrame(loop);let dt=Math.min(.04,(now-last)/1000);last=now;drive(dt);world(dt);cameraFollow(dt);$('#speed').textContent=String(Math.round(Math.abs(speed)*3.6)).padStart(3,'0');renderer.render(scene,camera)}function resize(){camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.6))}addEventListener('resize',resize);
-car.position.set(0,0,22);camera.position.set(0,6,32);camera.lookAt(0,1,22);$('#play').onclick=()=>$('#start').classList.add('hidden');requestAnimationFrame(loop);
+car.position.set(0,0,22);camera.position.set(0,6,32);camera.lookAt(0,1,22);window.__ghReady?.();requestAnimationFrame(loop);
 </script></body></html>
