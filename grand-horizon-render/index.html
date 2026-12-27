@@ -56,7 +56,7 @@ try {
   }
 }
 const scene=new THREE.Scene();
-const day=new THREE.Color(0x86b9d0),night=new THREE.Color(0x101b31);scene.background=day.clone();scene.fog=new THREE.Fog(0x93b9bd,145,440);
+const day=new THREE.Color(0x86b9d0),nightSky=new THREE.Color(0x101b31);scene.background=day.clone();scene.fog=new THREE.Fog(0x93b9bd,145,440);
 const camera=new THREE.PerspectiveCamera(62,innerWidth/innerHeight,.1,900);
 const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio,1.6));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;document.body.appendChild(renderer.domElement);
 const hemi=new THREE.HemisphereLight(0xc9e7f2,0x354c3c,1.3);scene.add(hemi);const sun=new THREE.DirectionalLight(0xffedcf,2.4);sun.position.set(-90,140,80);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-160;sun.shadow.camera.right=160;sun.shadow.camera.top=160;sun.shadow.camera.bottom=-160;scene.add(sun);
