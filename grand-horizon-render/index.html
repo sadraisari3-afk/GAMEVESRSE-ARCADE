@@ -368,10 +368,15 @@ function tickEnvironment(dt){
  scene.fog.color.lerp(new THREE.Color(night?0x172338:0x9fc9d3),1-Math.exp(-dt*1.1));
 }
 function resize(){
- const width=Math.max(1,Math.round(window.visualViewport?.width||innerWidth));
- const height=Math.max(1,Math.round(window.visualViewport?.height||innerHeight));
- camera.aspect=width/height;camera.updateProjectionMatrix();renderer.setSize(width,height,false);
+ // Use the layout viewport shared by the HUD and the canvas, not visualViewport,
+ // which can become narrower under Android browser zoom or viewport scaling.
+ const width=Math.max(1,Math.round(document.documentElement.clientWidth||innerWidth));
+ const height=Math.max(1,Math.round(document.documentElement.clientHeight||innerHeight));
+ camera.aspect=width/height;
+ camera.updateProjectionMatrix();
  renderer.setPixelRatio(Math.min(devicePixelRatio,1.35));
+ // Update both the WebGL drawing buffer and the canvas CSS size.
+ renderer.setSize(width,height,true);
 }
 resize();
 addEventListener('resize',resize);
