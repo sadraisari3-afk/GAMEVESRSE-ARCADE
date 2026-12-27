@@ -148,13 +148,6 @@ function groundY(x,z){
  const hits=groundRay.intersectObjects(swampMeshes,false);
  return hits.length?hits[0].point.y:swampBounds.min.y;
 }
-const groundRay=new THREE.Raycaster(),down=new THREE.Vector3(0,-1,0);
-function groundY(x,z){
- if(!swampLoaded||!swampBounds)return 0;
- groundRay.set(new THREE.Vector3(x,swampBounds.max.y+1000,z),down);
- const hits=groundRay.intersectObjects(swampMeshes,false);
- return hits.length?hits[0].point.y:swampBounds.min.y;
-}
 loadGlb(swampAssetUrl,'مرداب',g=>{
  if(fallbackWorld)return;
  const swamp=g.scene;
@@ -179,7 +172,8 @@ loadGlb(swampAssetUrl,'مرداب',g=>{
 });
 const car=new THREE.Group();scene.add(car);car.visible=false;
 let carModel=null,vehicleWheels=[],carLoaded=false;
-const playButton=document.querySelector('#play');playButton.disabled=true;playButton.style.opacity='.55';\nconst loadWatchdog=setTimeout(()=>{if(!swampLoaded)buildSwampFallback();if(!carLoaded)makeFallbackCar();if(swampLoaded&&carLoaded)finishLoading();},12000);
+const playButton=document.querySelector('#play');playButton.disabled=true;playButton.style.opacity='.55';
+const loadWatchdog=setTimeout(()=>{if(!swampLoaded)buildSwampFallback();if(!carLoaded)makeFallbackCar();if(swampLoaded&&carLoaded)finishLoading();},12000);
 loadGlb('https://cdn.mint.gg/owned-artifacts/495f3c9bf3c505d59c74d64dcfb11f2864bf28befeef77b4efad1705df8cfc01','خودرو',g=>{
  if(fallbackCar)return;
  carModel=g.scene;carModel.rotation.y=Math.PI;carModel.scale.setScalar(1);carModel.position.set(0,0,0);carModel.updateMatrixWorld(true);
