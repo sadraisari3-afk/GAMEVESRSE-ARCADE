@@ -132,12 +132,43 @@ const worldAssetUrls=[
 ];
 let swampLoaded=false,swampBounds=null,swampMeshes=[],swampFailed=false,carFailed=false,worldReadyCount=0;
 const groundRay=new THREE.Raycaster(),down=new THREE.Vector3(0,-1,0);
-function groundY(x,z){
- if(!swampLoaded||!swampBounds)return 0;
- groundRay.set(new THREE.Vector3(x,swampBounds.max.y+1000,z),down);
+const terrainHeightCache=new Map();
+const TERRAIN_CACHE_STEP=3;
+let lastTerrainHeight=0;
+function terrainCacheKey(ix,iz){return ix+':'+iz;}
+function sampleTerrain(x,z){
+ if(!swampLoaded||!swampBounds)return lastTerrainHeight;
+ groundRay.near=0;groundRay.far=Math.max(150,swampBounds.max.y-swampBounds.min.y+120);
+ groundRay.set(new THREE.Vector3(x,swampBounds.max.y+60,z),down);
  const hits=groundRay.intersectObjects(swampMeshes,false);
- return hits.length?hits[0].point.y:swampBounds.min.y;
+ if(hits.length){
+  const y=hits[0].point.y;
+  const ix=Math.round(x/TERRAIN_CACHE_STEP),iz=Math.round(z/TERRAIN_CACHE_STEP);
+  terrainHeightCache.set(terrainCacheKey(ix,iz),y);
+  lastTerrainHeight=y;
+  if(terrainHeightCache.size>8000){
+   const first=terrainHeightCache.keys().next().value;
+   terrainHeightCache.delete(first);
+  }
+  return y;
+ }
+ const ix=Math.round(x/TERRAIN_CACHE_STEP),iz=Math.round(z/TERRAIN_CACHE_STEP);
+ let best=lastTerrainHeight,bestDist=Infinity;
+ for(let radius=1;radius<=5;radius++){
+  for(let dz=-radius;dz<=radius;dz++){
+   for(let dx=-radius;dx<=radius;dx++){
+    if(Math.max(Math.abs(dx),Math.abs(dz))!==radius)continue;
+    const value=terrainHeightCache.get(terrainCacheKey(ix+dx,iz+dz));
+    if(value===undefined)continue;
+    const dist=dx*dx+dz*dz;
+    if(dist<bestDist){bestDist=dist;best=value;}
+   }
+  }
+  if(bestDist<Infinity)break;
+ }
+ return best;
 }
+function groundY(x,z){return sampleTerrain(x,z);}
 function addWorldPart(g,index){
  const part=g.scene;part.updateMatrixWorld(true);
  let b=new THREE.Box3().setFromObject(part);
@@ -189,10 +220,25 @@ function normalizeVehicle(g,number){
    const mats=Array.isArray(o.material)?o.material:[o.material];
    mats.forEach(m=>{
     if(!m)return;
-    if('envMapIntensity'in m)m.envMapIntensity=1.7;
+    if('envMapIntensity'in m)m.envMapIntensity=2.25;
     ['map','normalMap','roughnessMap','metalnessMap','aoMap','emissiveMap'].forEach(k=>{
-     if(m[k]&&m[k].isTexture)m[k].anisotropy=Math.min(8,maxAnisotropy);
-    });
+     if(m[k]&&m[k].isTexture){
+      m[k].anisotropy=Math.min(12,maxAnisotropy);
+      if(k==='map'||k==='emissiveMap')m[k].colorSpace=THREE.SRGBColorSpace;
+    }});
+    const materialLabel=((o.name||'')+' '+(m.name||'')).toLowerCase();
+    if(/paint|body|carros|exterior|shell|metallic/.test(materialLabel)){
+     if('roughness'in m)m.roughness=Math.min(m.roughness??.38,.34);
+     if('metalness'in m)m.metalness=Math.max(m.metalness??.25,.42);
+     if('clearcoat'in m)m.clearcoat=Math.max(m.clearcoat??0,.9);
+     if('clearcoatRoughness'in m)m.clearcoatRoughness=Math.min(m.clearcoatRoughness??.22,.18);
+    }else if(/glass|window|windshield|screen/.test(materialLabel)){
+     if('roughness'in m)m.roughness=Math.min(m.roughness??.18,.16);
+     if('envMapIntensity'in m)m.envMapIntensity=2.6;
+    }else if(/rubber|tire|tyre|wheel|plastic/.test(materialLabel)){
+     if('roughness'in m)m.roughness=Math.max(m.roughness??.78,.78);
+     if('metalness'in m)m.metalness=Math.min(m.metalness??0,.08);
+    }
     m.needsUpdate=true;
    });
   }
@@ -273,7 +319,8 @@ loadGlb('https://cdn.creativeclaw.co/u/6291407b/3d-models/43addc0d-49d2-4efe-a13
 function finishLoading(){
  if(!carLoaded||!carLoadComplete||!swampLoaded)return;
  const ride=activeVehicleMetrics?.rideHeight??.25;
- car.visible=true;car.position.set(0,groundY(0,15)+ride,15);car.rotation.set(0,0,0);
+ const spawnGround=sampleTerrain(0,15);
+ car.visible=true;car.position.set(0,spawnGround+ride,15);car.rotation.set(0,0,0);
  physics.verticalVelocity=0;physics.pitch=0;physics.roll=0;physics.pitchVelocity=0;physics.rollVelocity=0;
  camera.position.set(0,5.5,30);camera.lookAt(0,1,8);
  loadText.textContent='جهان آماده است؛ '+availableCars.length+' از ۴ ماشین بارگذاری شدند.';
@@ -319,12 +366,6 @@ const defaultVehicleMetrics={wheelBase:2.72,track:1.55,wheelRadius:.34,rideHeigh
  {x:-.78,z:-1.36,front:true,side:-1},{x:.78,z:-1.36,front:true,side:1},
  {x:-.78,z:1.36,front:false,side:-1},{x:.78,z:1.36,front:false,side:1}
 ]};
-function sampleTerrain(x,z){
- if(!swampLoaded||!swampBounds)return 0;
- groundRay.set(new THREE.Vector3(x,swampBounds.max.y+1000,z),down);
- const hits=groundRay.intersectObjects(swampMeshes,false);
- return hits.length?hits[0].point.y:swampBounds.min.y;
-}
 function sampleSuspension(){
  const m=activeVehicleMetrics||defaultVehicleMetrics;
  const c=Math.cos(heading),s=Math.sin(heading);
@@ -410,6 +451,11 @@ function animate(){
   const verticalAcceleration=(targetY-car.position.y)*springStiffness-physics.verticalVelocity*damper;
   physics.verticalVelocity+=verticalAcceleration*dt;
   car.position.y+=physics.verticalVelocity*dt;
+  const safeFloor=targetY-.09;
+  if(car.position.y<safeFloor){
+   car.position.y=safeFloor;
+   if(physics.verticalVelocity<0)physics.verticalVelocity=0;
+  }
 
   const pitchTarget=suspension.pitch;
   const rollTarget=suspension.roll;
