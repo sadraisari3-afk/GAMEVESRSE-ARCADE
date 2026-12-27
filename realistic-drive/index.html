@@ -298,24 +298,7 @@ const loadWatchdog=setTimeout(()=>{
   loadText.textContent='هنوز در حال دریافت '+pending+'…';
  }
 },20000);
-loadGlb('https://cdn.creativeclaw.co/u/6291407b/3d-models/43addc0d-49d2-4efe-a136-b0eac20c2076.glb','خودرو',g=>{
- carModel=g.scene;carModel.rotation.y=Math.PI;carModel.scale.setScalar(1);carModel.position.set(0,0,0);carModel.updateMatrixWorld(true);
- let bounds=new THREE.Box3().setFromObject(carModel),size=bounds.getSize(new THREE.Vector3());
- const horizontal=Math.max(size.x,size.z)||4.5,targetLength=4.55;
- carModel.scale.setScalar(targetLength/horizontal);carModel.updateMatrixWorld(true);
- bounds.setFromObject(carModel);const center=bounds.getCenter(new THREE.Vector3());
- carModel.position.x-=center.x;carModel.position.z-=center.z;carModel.position.y-=bounds.min.y;carModel.updateMatrixWorld(true);
- carModel.traverse(o=>{
-  if(o.isMesh){o.castShadow=true;o.receiveShadow=true;if(o.material&&'envMapIntensity'in o.material)o.material.envMapIntensity=1.65;}
-  if(o.name&&/(wheel|tire|tyre)/i.test(o.name))vehicleWheels.push({node:o,front:/(front|fl|fr)/i.test(o.name),baseY:o.rotation.y,sign:/(left|_l|fl|rl)/i.test(o.name)?-1:1});
- });
- car.add(carModel);carLoaded=true;
- loadText.textContent=swampLoaded?'مرداب و خودرو آماده‌اند؛ وارد شو!':'در حال بارگذاری محیط مرداب…';
- if(swampLoaded)finishLoading();
-},err=>{
- carFailed=true;loadText.textContent='بارگذاری مدل اصلی ماشین ناموفق بود: '+String(err?.message||err).slice(0,120);
-});
-
+// Removed obsolete single-car loader: four selectable uploaded vehicles are authoritative.
 function finishLoading(){
  if(!carLoaded||!carLoadComplete||!swampLoaded)return;
  const ride=activeVehicleMetrics?.rideHeight??.25;
@@ -326,38 +309,9 @@ function finishLoading(){
  loadText.textContent='جهان آماده است؛ '+availableCars.length+' از ۴ ماشین بارگذاری شدند.';
  playButton.disabled=false;playButton.style.opacity='1';
 }
-let audioContext=null,engineOsc=null,engineHarmonic=null,engineFilter=null,engineGain=null,windSource=null,windFilter=null,windGain=null;
-function startEngineAudio(){
- if(audioContext){audioContext.resume?.();return;}
- const AudioCtor=window.AudioContext||window.webkitAudioContext;
- if(!AudioCtor)return;
- try{
-  audioContext=new AudioCtor();
-  engineOsc=audioContext.createOscillator();engineOsc.type='sawtooth';
-  engineFilter=audioContext.createBiquadFilter();engineFilter.type='lowpass';engineFilter.frequency.value=720;
-  engineGain=audioContext.createGain();engineGain.gain.value=.0001;
-  engineOsc.connect(engineFilter);engineFilter.connect(engineGain);engineGain.connect(audioContext.destination);engineOsc.start();
-  engineHarmonic=audioContext.createOscillator();engineHarmonic.type='triangle';
-  const harmonicGain=audioContext.createGain();harmonicGain.gain.value=.16;
-  engineHarmonic.connect(harmonicGain);harmonicGain.connect(engineFilter);engineHarmonic.start();
-  const buffer=audioContext.createBuffer(1,audioContext.sampleRate*2,audioContext.sampleRate);
-  const channel=buffer.getChannelData(0);for(let i=0;i<channel.length;i++)channel[i]=(Math.random()*2-1)*.35;
-  windSource=audioContext.createBufferSource();windSource.buffer=buffer;windSource.loop=true;
-  windFilter=audioContext.createBiquadFilter();windFilter.type='lowpass';windFilter.frequency.value=620;
-  windGain=audioContext.createGain();windGain.gain.value=.0001;
-  windSource.connect(windFilter);windFilter.connect(windGain);windGain.connect(audioContext.destination);windSource.start();
-  audioContext.resume?.();
- }catch(error){console.warn('Game audio unavailable',error);}
-}
-function updateEngineAudio(){
- if(!audioContext||!engineOsc)return;
- const now=audioContext.currentTime;
- const rpm=850+Math.abs(speed)*145+(keys.up?520:0);
- engineOsc.frequency.setTargetAtTime(36+rpm/60*2.7,now,.08);
- engineHarmonic.frequency.setTargetAtTime((36+rpm/60*2.7)*2,now,.08);
- engineGain.gain.setTargetAtTime(started?.035+Math.min(.045,Math.abs(speed)*.0012):.0001,now,.12);
- if(windGain)windGain.gain.setTargetAtTime(started?Math.min(.035,Math.abs(speed)*.00065):.0001,now,.18);
-}
+// The old synthetic oscillator engine was removed. The new recorded engine loop is pending user approval.
+function startEngineAudio(){}
+function updateEngineAudio(){}
 let speed=0,steer=0,heading=0,started=false;
 const keys={up:false,down:false,left:false,right:false},clock=new THREE.Clock();
 const WHEELBASE=2.72;
