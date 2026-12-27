@@ -13,12 +13,28 @@
 <div class="speed glass"><div><strong id="speed">0</strong><small>KM/H</small></div></div><div class="hint glass">WASD / کلیدهای جهت‌دار برای رانندگی · موبایل: دکمه‌ها</div>
 <div class="controls"><button class="ctrl" data-key="left">◀</button><button class="ctrl" data-key="right">▶</button></div><div class="pedals"><button class="ctrl" data-key="up">گاز ▲</button><button class="ctrl brake" data-key="down">ترمز ▼</button></div><div id="toast" class="glass"></div></div>
 <div class="start" id="start"><div class="panel glass"><h1>GRAND <span>HORIZON</span></h1><p>یک محیط طبیعی مردابی برای رانندگی آزاد؛ تمام جهان قبلی حذف شده است.<br>خودرو روی سطح محیط حرکت می‌کند.</p><button class="go" id="play">ورود به مرداب</button><div class="loading" id="load">در حال ساخت محیط و بارگذاری خودروی واقعی…</div></div></div>
+<script>
+window.__ghModuleStarted=false;
+window.__ghBootTimer=setTimeout(()=>{
+ if(!window.__ghModuleStarted){
+  const msg=document.getElementById('load');
+  const btn=document.getElementById('play');
+  if(msg)msg.textContent='موتور سه‌بعدی شروع نشد؛ احتمالاً بارگذاری کتابخانهٔ گرافیکی یا WebGL ناموفق است.';
+  if(btn){btn.disabled=false;btn.style.opacity='1';btn.textContent='بارگذاری دوباره';btn.onclick=()=>location.reload();}
+ }
+},7000);
+window.addEventListener('error',e=>{
+ const msg=document.getElementById('load');
+ if(msg&&!window.__ghModuleStarted)msg.textContent='خطای شروع موتور: '+String(e.message||'ناشناخته').slice(0,100);
+});
+</script>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.164.1/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.164.1/examples/jsm/"}}</script>
 <script type="module">
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.164.1/build/three.module.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { Sky } from 'three/addons/objects/Sky.js';
 const host=document.querySelector('#game'),loadText=document.querySelector('#load');
+window.__ghModuleStarted=true;clearTimeout(window.__ghBootTimer);loadText.textContent='موتور سه‌بعدی روشن شد؛ در حال آماده‌سازی مرداب…';
 const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
 renderer.setPixelRatio(Math.min(devicePixelRatio,1.75));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.28;renderer.outputColorSpace=THREE.SRGBColorSpace;host.appendChild(renderer.domElement);
 
@@ -173,7 +189,17 @@ loadGlb(swampAssetUrl,'مرداب',g=>{
 const car=new THREE.Group();scene.add(car);car.visible=false;
 let carModel=null,vehicleWheels=[],carLoaded=false;
 const playButton=document.querySelector('#play');playButton.disabled=true;playButton.style.opacity='.55';
-const loadWatchdog=setTimeout(()=>{if(!swampLoaded)buildSwampFallback();if(!carLoaded)makeFallbackCar();if(swampLoaded&&carLoaded)finishLoading();},12000);
+const loadWatchdog=setTimeout(()=>{
+ try{
+  loadText.textContent='مدل اصلی دیر رسید؛ محیط مردابی جایگزین ساخته می‌شود…';
+  if(!swampLoaded)buildSwampFallback();
+  if(!carLoaded)makeFallbackCar();
+  if(swampLoaded&&carLoaded)finishLoading();
+ }catch(error){
+  console.error('Fallback boot failed',error);
+  loadText.textContent='خطای ساخت محیط: '+String(error?.message||error).slice(0,110);
+ }
+},9000);
 loadGlb('https://cdn.mint.gg/owned-artifacts/495f3c9bf3c505d59c74d64dcfb11f2864bf28befeef77b4efad1705df8cfc01','خودرو',g=>{
  if(fallbackCar)return;
  carModel=g.scene;carModel.rotation.y=Math.PI;carModel.scale.setScalar(1);carModel.position.set(0,0,0);carModel.updateMatrixWorld(true);
