@@ -437,6 +437,31 @@ new GLTFLoader().load('https://cdn.mint.gg/owned-artifacts/495f3c9bf3c505d59c74d
  console.error('Vehicle GLB error',err);loadText.textContent='مدل ماشین بارگذاری نشد؛ اتصال اینترنت را بررسی و صفحه را تازه‌سازی کن.';
 });
 
+// Imported swamp environment: a separate natural zone on the western edge of the open world.
+const swampAssetUrl='https://cdn.creativeclaw.co/u/6291407b/3d-models/f78e1436-1b83-46e2-bfcd-576ceaa2ee0b.glb';
+new GLTFLoader().load(swampAssetUrl,g=>{
+ const swamp=g.scene;
+ swamp.updateMatrixWorld(true);
+ const bounds=new THREE.Box3().setFromObject(swamp);
+ const size=bounds.getSize(new THREE.Vector3());
+ const center=bounds.getCenter(new THREE.Vector3());
+ const horizontal=Math.max(size.x,size.z);
+ if(horizontal>0){
+  const scale=260/horizontal;
+  swamp.scale.setScalar(scale);
+  swamp.updateMatrixWorld(true);
+  const fitted=new THREE.Box3().setFromObject(swamp);
+  swamp.position.x-=fitted.getCenter(new THREE.Vector3()).x;
+  swamp.position.z-=fitted.getCenter(new THREE.Vector3()).z;
+  swamp.position.x-=820;
+  swamp.position.z-=820;
+  swamp.position.y+=worldHeight(-820,-820)-fitted.min.y;
+ }
+ swamp.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});
+ scene.add(swamp);
+ console.info('Swamp environment loaded');
+},undefined,err=>console.warn('Swamp environment could not load:',err));
+
 let speed=0,steer=0,heading=0,started=false;
 const keys={up:false,down:false,left:false,right:false},clock=new THREE.Clock();
 const WHEELBASE=2.72;
