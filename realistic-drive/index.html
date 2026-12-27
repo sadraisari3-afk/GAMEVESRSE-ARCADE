@@ -128,7 +128,8 @@ const worldAssetUrls=[
  'https://cdn.creativeclaw.co/u/6291407b/3d-models/4e2fdfb5-3ce9-4c3d-a232-f736a2b0ac2b.glb',
  'https://cdn.creativeclaw.co/u/6291407b/3d-models/7c6a9b3a-9fe7-4c14-b1da-8ffe1a8e1e42.glb',
  'https://cdn.creativeclaw.co/u/6291407b/3d-models/e464eef7-e6b5-4134-87a6-214230e22202.glb',
- 'https://cdn.creativeclaw.co/u/6291407b/3d-models/f78e1436-1b83-46e2-bfcd-576ceaa2ee0b.glb'
+ 'https://cdn.creativeclaw.co/u/6291407b/3d-models/f78e1436-1b83-46e2-bfcd-576ceaa2ee0b.glb',
+ 'https://cdn.creativeclaw.co/u/6291407b/3d-models/7c73af7b-fc3b-4b70-bf4e-22dd56f45af0.glb'
 ];
 let swampLoaded=false,swampBounds=null,swampMeshes=[],swampFailed=false,carFailed=false,worldReadyCount=0;
 const groundRay=new THREE.Raycaster(),down=new THREE.Vector3(0,-1,0);
@@ -175,7 +176,7 @@ function addWorldPart(g,index){
  const s=b.getSize(new THREE.Vector3()),horizontal=Math.max(s.x,s.z);
  if(horizontal>0)part.scale.setScalar(250/horizontal);
  part.updateMatrixWorld(true);b.setFromObject(part);
- const center=b.getCenter(new THREE.Vector3()),offsets=[0,255,-255,510];
+ const center=b.getCenter(new THREE.Vector3()),offsets=[0,255,-255,510,765];
  part.position.x+=offsets[index]-center.x;
  part.position.z-=center.z;part.position.y-=b.min.y;part.updateMatrixWorld(true);
  part.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;swampMeshes.push(o);}});
