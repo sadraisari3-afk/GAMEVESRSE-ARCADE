@@ -21,7 +21,7 @@ button{color:#f5faf7;background:#102732e8;border:1px solid #ffffff39;border-radi
 .actions{position:absolute;right:12px;top:86px;display:flex;gap:6px;pointer-events:auto}.actions button{font-size:9px;padding:9px 10px}
 #toast{position:absolute;top:145px;left:50%;transform:translateX(-50%);padding:10px 14px;max-width:85vw;text-align:center;font-size:11px;opacity:0;transition:opacity .2s}
 #hint{position:absolute;bottom:12px;left:12px;padding:10px 12px;color:#c1d5d0;font-size:10px;line-height:1.6;max-width:260px}
-#touch{display:none;position:fixed;inset:0;z-index:4;pointer-events:none}.pad{position:absolute;left:14px;bottom:max(16px,env(safe-area-inset-bottom));display:grid;grid-template-columns:repeat(3,52px);grid-template-rows:repeat(2,52px);grid-template-areas:". up ." "left down right";gap:5px;pointer-events:auto}.tbtn{width:52px;height:52px;border-radius:15px;background:#0d2634e8;border:1px solid #ffffff65;font-size:21px;font-weight:900;box-shadow:0 6px 15px #0005}.tbtn:active{background:#397767}.touchActions{position:absolute;right:14px;bottom:max(18px,env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:8px;pointer-events:auto}.touchActions button{min-width:94px;min-height:48px;border-radius:14px;font-weight:900}#touchTalk{background:#a5d9ae;color:#14251e}#touchHit{background:#b87945;color:#fff}#touchDrive{background:#a5d9ae;color:#14251e;min-width:138px;font-size:13px;border:2px solid #e0ffe8}
+#touch{display:none;position:fixed;inset:0;z-index:4;pointer-events:none}.pad{position:absolute;left:14px;bottom:max(16px,env(safe-area-inset-bottom));display:grid;grid-template-columns:repeat(3,52px);grid-template-rows:repeat(2,52px);grid-template-areas:". up ." "left down right";gap:5px;pointer-events:auto}.tbtn{width:52px;height:52px;border-radius:15px;background:#0d2634e8;border:1px solid #ffffff65;font-size:21px;font-weight:900;box-shadow:0 6px 15px #0005}.tbtn:active{background:#397767}.touchActions{position:absolute;right:14px;bottom:max(18px,env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:8px;pointer-events:auto}.touchActions button{min-width:94px;min-height:48px;border-radius:14px;font-weight:900}#touchTalk{background:#a5d9ae;color:#14251e}#touchHit{background:#b87945;color:#fff}#touchDrive{background:#a5d9ae;color:#14251e;min-width:138px;font-size:13px;border:2px solid #e0ffe8}.carControls{position:absolute;inset:0;pointer-events:none}.steeringControls,.pedalControls{position:absolute;bottom:max(18px,env(safe-area-inset-bottom));display:flex;align-items:flex-end;gap:10px;pointer-events:auto}.steeringControls{left:14px}.pedalControls{right:14px}.carControlButton{width:64px;height:64px;border-radius:20px;font-size:20px;border:1px solid #ffffff85;box-shadow:0 6px 16px #0007}.gasPedal{width:76px;height:82px;background:#1f755a;color:white;font-size:16px}.brakePedal{background:#8c3434;color:white;font-size:14px}
 @media(pointer:coarse),(max-width:800px){#touch{display:block}#hint{bottom:145px;max-width:185px;font-size:9px}.actions{top:80px}.brand{top:10px;left:10px}.stats{top:10px;right:10px}}
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/"}}</script>
@@ -30,7 +30,7 @@ button{color:#f5faf7;background:#102732e8;border:1px solid #ffffff39;border-radi
 <div id="loading"><div class="card"><h1>GRAND HORIZON</h1><p>در حال بارگذاری جهان، کاراکتر و خودروها…</p><div id="loadbar"><div id="loadfill"></div></div><p id="loadstatus">آماده‌سازی موتور سه‌بعدی</p></div></div>
 <div id="start" class="hidden"><div class="card"><h1>GRAND HORIZON</h1><p>یک جهان سه‌بعدی برای گشت‌وگذار؛ رانندگی، پیاده‌روی، آب‌وهوا و NPCهای متحرک.</p><button id="play">ورود به جهان</button><p style="font-size:10px">نسخهٔ مرورگری · مناسب موبایل در حالت افقی</p></div></div>
 <div id="hud" class="hidden"><div class="brand panel"><b>GRAND HORIZON</b><small>LIVING WORLD · ANDROID WEB</small></div><div class="stats panel"><b id="speed">000</b> <span style="font-size:9px;color:#abc">KM/H</span><small id="mode">ON FOOT</small></div><div class="actions"><button id="weather">آب‌وهوا: صاف</button><button id="time">زمان: روز</button><button id="switch">سوار خودرو</button></div><div id="toast" class="panel"></div><div id="hint" class="panel">WASD / فلش‌ها: حرکت · E: سوار/پیاده · Shift: سرعت بیشتر<br>کشیدن صفحه: چرخاندن دوربین</div></div>
-<div id="touch"><div class="pad"><button class="tbtn" data-k="forward" style="grid-area:up">▲</button><button class="tbtn" data-k="left" style="grid-area:left">◀</button><button class="tbtn" data-k="back" style="grid-area:down">▼</button><button class="tbtn" data-k="right" style="grid-area:right">▶</button></div><div class="touchActions"><button id="touchDrive" class="hidden">🚗 سوار خودرو</button><button id="touchTalk" class="hidden">تعامل</button><button id="touchHit" class="hidden">ضربه</button></div></div>
+<div id="touch"><div id="footControls" class="pad"><button class="tbtn" data-k="forward" style="grid-area:up">▲</button><button class="tbtn" data-k="left" style="grid-area:left">◀</button><button class="tbtn" data-k="back" style="grid-area:down">▼</button><button class="tbtn" data-k="right" style="grid-area:right">▶</button></div><div id="carControls" class="carControls hidden"><div class="steeringControls"><button class="carControlButton" data-drive="left">◀</button><button class="carControlButton" data-drive="right">▶</button></div><div class="pedalControls"><button class="carControlButton brakePedal" data-drive="brake">ترمز</button><button class="carControlButton gasPedal" data-drive="gas">گاز</button></div></div><div class="touchActions"><button id="touchDrive" class="hidden">🚗 سوار خودرو</button><button id="touchTalk" class="hidden">تعامل</button><button id="touchHit" class="hidden">ضربه</button></div></div>
 <script type="module">
 import * as THREE from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
@@ -125,7 +125,7 @@ function spawnNPC(i){
 }
 function toast(t){const el=$('#toast');el.textContent=t;el.style.opacity='1';clearTimeout(toast.timer);toast.timer=setTimeout(()=>el.style.opacity='0',2600);}
 const playerState={x:0,z:0,yaw:0,speed:0,steer:0,driving:false};
-const input={};let night=false,weather='clear',camYaw=0,camPitch=.15,pointer=null,started=false;
+const input={},driveInput={gas:false,brake:false,left:false,right:false};let night=false,weather='clear',camYaw=0,camPitch=.15,pointer=null,started=false;
 function setMode(){
  playerState.speed=0;
  if(!playerState.driving){
@@ -141,6 +141,8 @@ function setMode(){
 $('#switch').onclick=setMode;addEventListener('keydown',e=>{const k=e.key.toLowerCase();input[k]=true;if(k==='e'&&!e.repeat)setMode();if(k==='f'&&!e.repeat)arcadeHit();if([' ','arrowup','arrowdown','arrowleft','arrowright'].includes(k))e.preventDefault();});
 addEventListener('keyup',e=>input[e.key.toLowerCase()]=false);
 document.querySelectorAll('[data-k]').forEach(el=>{const k=el.dataset.k;el.addEventListener('pointerdown',e=>{e.preventDefault();input[k]=true;el.setPointerCapture(e.pointerId);});['pointerup','pointercancel','lostpointercapture'].forEach(ev=>el.addEventListener(ev,()=>input[k]=false));});
+ document.querySelectorAll('[data-drive]').forEach(el=>{const k=el.dataset.drive;el.addEventListener('pointerdown',e=>{e.preventDefault();driveInput[k]=true;el.setPointerCapture(e.pointerId);});['pointerup','pointercancel','lostpointercapture'].forEach(ev=>el.addEventListener(ev,()=>driveInput[k]=false));});
+ addEventListener('blur',()=>{Object.keys(driveInput).forEach(k=>driveInput[k]=false);Object.keys(input).forEach(k=>input[k]=false);});
 renderer.domElement.addEventListener('pointerdown',e=>pointer={x:e.clientX,y:e.clientY,id:e.pointerId});
 renderer.domElement.addEventListener('pointermove',e=>{if(!pointer||pointer.id!==e.pointerId)return;camYaw-=(e.clientX-pointer.x)*.0042;camPitch=THREE.MathUtils.clamp(camPitch+(e.clientY-pointer.y)*.002,-.04,.55);pointer.x=e.clientX;pointer.y=e.clientY;});
 renderer.domElement.addEventListener('pointerup',()=>pointer=null);renderer.domElement.addEventListener('pointercancel',()=>pointer=null);
@@ -155,8 +157,9 @@ function blocked(x,z){const lim=worldRadius*.91;return Math.abs(x)>lim||Math.abs
 function tickPlayer(dt){
  const f=input.w||input.arrowup||input.forward,b=input.s||input.arrowdown||input.back,l=input.a||input.arrowleft||input.left,r=input.d||input.arrowright||input.right;
  if(playerState.driving){
-  const max=input.shift?48:34;if(f)playerState.speed=Math.min(max,playerState.speed+(input.shift?25:17)*dt);else if(b)playerState.speed=Math.max(-11,playerState.speed-23*dt);else playerState.speed*=Math.pow(.965,dt*60);
-  playerState.steer=THREE.MathUtils.damp(playerState.steer,(l?1:0)-(r?1:0),7,dt);
+  const gas=driveInput.gas||input.w||input.arrowup,brake=driveInput.brake||input.s||input.arrowdown,steerL=driveInput.left||input.a||input.arrowleft,steerR=driveInput.right||input.d||input.arrowright;
+  const max=input.shift?48:34;if(gas)playerState.speed=Math.min(max,playerState.speed+(input.shift?25:17)*dt);else if(brake)playerState.speed=Math.max(0,playerState.speed-38*dt);else playerState.speed*=Math.pow(.965,dt*60);
+  playerState.steer=THREE.MathUtils.damp(playerState.steer,(steerL?1:0)-(steerR?1:0),7,dt);
   playerState.yaw+=playerState.steer*THREE.MathUtils.clamp(Math.abs(playerState.speed)/15,0,1)*1.48*dt*Math.sign(playerState.speed||1);
   carRoot.rotation.y=playerState.yaw;const nx=carRoot.position.x-Math.sin(playerState.yaw)*playerState.speed*dt,nz=carRoot.position.z-Math.cos(playerState.yaw)*playerState.speed*dt;
   if(!blocked(nx,nz)){carRoot.position.x=nx;carRoot.position.z=nz;}else playerState.speed*= -.15;
@@ -202,7 +205,7 @@ function tickEnvironment(dt){
 }
 function resize(){camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.35));}
 addEventListener('resize',resize);
-let last=performance.now();function loop(now){requestAnimationFrame(loop);const dt=Math.min(.04,(now-last)/1000);last=now;if(started){tickPlayer(dt);tickNPC(dt);tickEnvironment(dt);cameraFollow(dt);hitCooldown=Math.max(0,hitCooldown-dt);const n=nearestNPC();$('#touchDrive').classList.toggle('hidden',playerState.driving);$('#touchTalk').classList.toggle('hidden',!n||playerState.driving);$('#touchHit').classList.toggle('hidden',!n||playerState.driving);}renderer.render(scene,camera);}
+let last=performance.now();function loop(now){requestAnimationFrame(loop);const dt=Math.min(.04,(now-last)/1000);last=now;if(started){tickPlayer(dt);tickNPC(dt);tickEnvironment(dt);cameraFollow(dt);hitCooldown=Math.max(0,hitCooldown-dt);const n=nearestNPC();$('#footControls').classList.toggle('hidden',playerState.driving);$('#carControls').classList.toggle('hidden',!playerState.driving);$('#touchDrive').classList.toggle('hidden',playerState.driving);$('#touchTalk').classList.toggle('hidden',!n||playerState.driving);$('#touchHit').classList.toggle('hidden',!n||playerState.driving);}renderer.render(scene,camera);}
 async function loadAsset(url,label,pct){try{progress(pct,label);const gltf=await loader.loadAsync(url);return gltf;}catch(e){console.error(label,e);return null;}}
 async function boot(){
  try{
