@@ -30,13 +30,22 @@ button{color:#f5faf7;background:#102732e8;border:1px solid #ffffff39;border-radi
 @media(orientation:portrait) and (pointer:coarse){body.game-started #rotateHint{display:grid}}
 @media(orientation:landscape) and (pointer:coarse){#hint{max-width:205px}.touchActions{bottom:max(14px,env(safe-area-inset-bottom))}.pad,.steeringControls{bottom:max(14px,env(safe-area-inset-bottom))}.pedalControls{bottom:max(14px,env(safe-area-inset-bottom))}}
 button{-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+#miniMapFrame{position:absolute;left:12px;top:76px;width:156px;height:174px;overflow:hidden;border:1px solid #b8e9f15c;border-radius:19px;background:linear-gradient(145deg,#071d2bc9,#06131bc9);box-shadow:0 12px 30px #0008,inset 0 1px #ffffff20;backdrop-filter:none}
+#miniMapHeader{position:absolute;left:9px;right:9px;top:7px;display:flex;justify-content:space-between;align-items:center;color:#e4f6f1;font-size:8px;font-weight:900;letter-spacing:1.6px}
+#miniMapHeader span:last-child{color:#8ed6d0;font-size:9px;letter-spacing:0}
+#miniMapView{position:absolute;left:8px;top:26px;width:140px;height:140px;border:1px solid #b2e3de80;border-radius:12px;overflow:hidden;background:rgba(4,17,25,.12);box-shadow:inset 0 0 18px #0008}
+#mapPlayerMarker{position:absolute;left:50%;top:50%;z-index:3;width:0;height:0;border-left:5px solid transparent;border-right:5px solid transparent;border-bottom:15px solid #65e7ff;filter:drop-shadow(0 0 4px #25c9ff);transform:translate(-50%,-50%);transform-origin:50% 50%}
+#mapHouseMarker{position:absolute;left:50%;top:50%;z-index:2;display:grid;place-items:center;width:19px;height:19px;border:1px solid #fff0c1;border-radius:50%;background:#dfaa4d;color:#38260c;font-size:12px;font-weight:900;line-height:1;box-shadow:0 0 9px #f4c76d99;transform:translate(-50%,-50%)}
+#miniMapFooter{position:absolute;left:10px;right:10px;bottom:5px;display:flex;justify-content:space-between;color:#a8c7c1;font-size:7px;font-weight:900;letter-spacing:1px}
+@media(orientation:landscape) and (pointer:coarse){#hint{left:176px;bottom:145px;max-width:175px}}
+@media(max-height:390px) and (pointer:coarse){#miniMapFrame{transform:scale(.88);transform-origin:top left}}
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/"}}</script>
 </head>
 <body>
 <div id="loading"><div class="card"><h1>GRAND HORIZON</h1><p>در حال بارگذاری جهان، کاراکتر و خودروها…</p><div id="loadbar"><div id="loadfill"></div></div><p id="loadstatus">آماده‌سازی موتور سه‌بعدی</p></div></div>
 <div id="start" class="hidden"><div class="card"><h1>GRAND HORIZON</h1><p>یک جهان سه‌بعدی برای گشت‌وگذار؛ رانندگی، پیاده‌روی، آب‌وهوا و NPCهای متحرک.</p><button id="play">ورود به جهان</button><p style="font-size:10px">نسخهٔ مرورگری · مناسب موبایل در حالت افقی</p></div></div>
-<div id="hud" class="hidden"><div class="brand panel"><b>GRAND HORIZON</b><small>LIVING WORLD · ANDROID WEB</small></div><div class="stats panel"><b id="speed">000</b> <span style="font-size:9px;color:#abc">KM/H</span><small id="mode">ON FOOT</small></div><div class="actions"><button id="weather">آب‌وهوا: صاف</button><button id="time">زمان: روز</button><button id="switch">سوار خودرو</button></div><div id="toast" class="panel"></div><div id="hint" class="panel">WASD / فلش‌ها: حرکت · E: سوار/پیاده · Shift: سرعت بیشتر<br>کشیدن صفحه: چرخاندن دوربین</div></div>
+<div id="hud" class="hidden"><div class="brand panel"><b>GRAND HORIZON</b><small>LIVING WORLD · ANDROID WEB</small></div><div id="miniMapFrame"><div id="miniMapHeader"><span>WORLD MAP</span><span>N ↑</span></div><div id="miniMapView"><div id="mapHouseMarker" class="hidden">⌂</div><div id="mapPlayerMarker"></div></div><div id="miniMapFooter"><span>● YOU</span><span>⌂ HOME</span></div></div><div class="stats panel"><b id="speed">000</b> <span style="font-size:9px;color:#abc">KM/H</span><small id="mode">ON FOOT</small></div><div class="actions"><button id="weather">آب‌وهوا: صاف</button><button id="time">زمان: روز</button><button id="switch">سوار خودرو</button></div><div id="toast" class="panel"></div><div id="hint" class="panel">WASD / فلش‌ها: حرکت · E: سوار/پیاده · Shift: سرعت بیشتر<br>کشیدن صفحه: چرخاندن دوربین</div></div>
 <div id="touch"><div id="footControls" class="pad"><button class="tbtn" data-k="forward" style="grid-area:up" aria-label="جلو">▲</button><button class="tbtn" data-k="left" style="grid-area:left" aria-label="چپ">◀</button><button class="tbtn" data-k="back" style="grid-area:down" aria-label="عقب">▼</button><button class="tbtn" data-k="right" style="grid-area:right" aria-label="راست">▶</button></div><div id="carControls" class="carControls hidden"><div class="steeringControls"><button class="carControlButton" data-drive="left" aria-label="فرمان چپ">◀</button><button class="carControlButton" data-drive="right" aria-label="فرمان راست">▶</button></div><div class="pedalControls"><button class="carControlButton brakePedal" data-drive="brake">ترمز</button><button class="carControlButton gasPedal" data-drive="gas">گاز</button></div></div><div class="touchActions"><button id="touchDrive" class="hidden">🚗 سوار خودرو</button><button id="touchTalk" class="hidden">تعامل</button><button id="touchHit" class="hidden">ضربه</button></div></div>
 <div id="rotateHint"><div class="card"><span class="rotateIcon">📱 ↻</span><h1>گوشی را افقی کن</h1><p>برای نمایش کامل دنیای GRAND HORIZON، گوشی را به حالت افقی بچرخان. بعد از چرخش، بازی خودش ادامه پیدا می‌کند.</p></div></div>
 <script>
@@ -51,13 +60,18 @@ const ASSETS={
  world:'https://cdn.creativeclaw.co/u/6291407b/3d-models/270621a2-3b28-4777-bc78-0bf96cffa23d.glb',
  worldExtension:'https://cdn.creativeclaw.co/u/6291407b/3d-models/7c73af7b-fc3b-4b70-bf4e-22dd56f45af0.glb',
  player:'https://cdn.creativeclaw.co/u/6291407b/3d-models/65ce4215-27ba-4732-82e6-0eb19802adf5.glb',
- car:'https://cdn.creativeclaw.co/u/6291407b/3d-models/6d5b0040-b33c-460d-b752-2daabde608fc.glb'
+ car:'https://cdn.creativeclaw.co/u/6291407b/3d-models/6d5b0040-b33c-460d-b752-2daabde608fc.glb',
+ house:'https://cdn.creativeclaw.co/u/6291407b/3d-models/db13b63b-da86-4cd5-ba59-278ecf47b6c3.glb'
 };
 const $=s=>document.querySelector(s), status=$('#loadstatus'), fill=$('#loadfill');
 function progress(n,s){fill.style.width=n+'%';status.textContent=s}
 const loader=new GLTFLoader();
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x9fc9d3);scene.fog=new THREE.Fog(0x9fc9d3,220,980);
 const camera=new THREE.PerspectiveCamera(62,innerWidth/innerHeight,.1,1800);
+const miniMapCamera=new THREE.OrthographicCamera(-260,260,260,-260,.1,3000);
+miniMapCamera.up.set(0,0,-1);
+const MINI_MAP={left:12,top:76,viewOffsetX:8,viewOffsetY:26,size:140};
+let miniMapBounds=null;
 function showDeviceCompatibilityMessage(message){
  const label=$('#loadstatus');
  if(label)label.textContent=message;
@@ -99,6 +113,36 @@ const sun=new THREE.DirectionalLight(0xffedcf,2.1);sun.position.set(-90,140,75);
 const fallbackGround=new THREE.Mesh(new THREE.PlaneGeometry(600,600),new THREE.MeshStandardMaterial({color:0x526d50,roughness:1}));fallbackGround.rotation.x=-Math.PI/2;fallbackGround.position.y=-.12;fallbackGround.receiveShadow=true;scene.add(fallbackGround);
 const worldRoot=new THREE.Group();scene.add(worldRoot);
 let worldBox=new THREE.Box3(),worldMaxY=80,worldMinY=0,worldRadius=250,worldReady=false;
+function mapWorldPoint(x,z,bounds,size){
+ const span=bounds.span||Math.max(bounds.maxX-bounds.minX,bounds.maxZ-bounds.minZ,1);
+ return {x:THREE.MathUtils.clamp((x-bounds.minX)/span*size,0,size),y:THREE.MathUtils.clamp((z-bounds.minZ)/span*size,0,size)};
+}
+function refreshMiniMapCamera(){
+ if(worldBox.isEmpty())return;
+ const size=worldBox.getSize(new THREE.Vector3()),center=worldBox.getCenter(new THREE.Vector3());
+ const span=Math.max(size.x,size.z,120)*1.12;
+ miniMapBounds={minX:center.x-span*.5,maxX:center.x+span*.5,minZ:center.z-span*.5,maxZ:center.z+span*.5,span};
+ miniMapCamera.left=-span*.5;miniMapCamera.right=span*.5;miniMapCamera.top=span*.5;miniMapCamera.bottom=-span*.5;
+ miniMapCamera.near=.1;miniMapCamera.far=Math.max(3000,span*4+worldMaxY+500);
+ miniMapCamera.position.set(center.x,worldMaxY+span*1.65+50,center.z);
+ miniMapCamera.up.set(0,0,-1);miniMapCamera.lookAt(center.x,center.y,center.z);
+ miniMapCamera.updateProjectionMatrix();miniMapCamera.updateMatrixWorld(true);
+}
+function updateMiniMapMarkers(){
+ if(!miniMapBounds)return;
+ const pos=playerState.driving?carRoot.position:playerRoot.position,p=mapWorldPoint(pos.x,pos.z,miniMapBounds,MINI_MAP.size);
+ const marker=$('#mapPlayerMarker');
+ if(marker){marker.style.left=p.x+'px';marker.style.top=p.y+'px';const heading=playerState.driving?carRoot.rotation.y:playerRoot.rotation.y;marker.style.transform='translate(-50%,-50%) rotate('+(-heading*180/Math.PI)+'deg)';}
+ const home=$('#mapHouseMarker');
+ if(home&&houseRoot){const h=mapWorldPoint(houseRoot.position.x,houseRoot.position.z,miniMapBounds,MINI_MAP.size);home.style.left=h.x+'px';home.style.top=h.y+'px';home.classList.remove('hidden');}
+}
+function renderMiniMap(){
+ if(!started||!miniMapBounds)return;
+ const w=renderer.domElement.clientWidth||innerWidth,h=renderer.domElement.clientHeight||innerHeight;
+ const x=MINI_MAP.left+MINI_MAP.viewOffsetX,top=MINI_MAP.top+MINI_MAP.viewOffsetY,y=h-top-MINI_MAP.size;
+ renderer.setScissorTest(true);renderer.setViewport(x,y,MINI_MAP.size,MINI_MAP.size);renderer.setScissor(x,y,MINI_MAP.size,MINI_MAP.size);
+ renderer.render(scene,miniMapCamera);renderer.setScissorTest(false);renderer.setViewport(0,0,w,h);updateMiniMapMarkers();
+}
 const raycaster=new THREE.Raycaster();raycaster.far=1600;
 function groundAt(x,z){
  if(worldReady){raycaster.set(new THREE.Vector3(x,worldMaxY+180,z),new THREE.Vector3(0,-1,0));const hits=raycaster.intersectObject(worldRoot,true);if(hits.length&&Number.isFinite(hits[0].point.y))return hits[0].point.y;}
@@ -111,7 +155,7 @@ function prepareWorld(root){
  root.updateMatrixWorld(true);
  const b2=new THREE.Box3().setFromObject(root);root.position.y-=b2.min.y;root.updateMatrixWorld(true);
  worldBox.setFromObject(root);worldMaxY=worldBox.max.y;worldMinY=worldBox.min.y;worldRadius=Math.max(worldBox.getSize(new THREE.Vector3()).x,worldBox.getSize(new THREE.Vector3()).z)*.48;
- worldReady=true;fallbackGround.visible=false;
+ worldReady=true;fallbackGround.visible=false;refreshMiniMapCamera();
  root.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;const mats=Array.isArray(o.material)?o.material:[o.material];for(const m of mats){if(m){if(m.map)m.map.colorSpace=THREE.SRGBColorSpace;if(m.emissiveMap)m.emissiveMap.colorSpace=THREE.SRGBColorSpace;m.needsUpdate=true;}}}});
 }
 function attachWorldExtension(root){
@@ -146,7 +190,7 @@ function attachWorldExtension(root){
  worldRoot.updateMatrixWorld(true);
  worldBox.setFromObject(worldRoot);
  worldMinY=worldBox.min.y;worldMaxY=worldBox.max.y;
- worldRadius=Math.max(worldBox.getSize(new THREE.Vector3()).x,worldBox.getSize(new THREE.Vector3()).z)*.48;
+ worldRadius=Math.max(worldBox.getSize(new THREE.Vector3()).x,worldBox.getSize(new THREE.Vector3()).z)*.48;refreshMiniMapCamera();
 }
 function fitModel(root,target,axis='xz'){
  root.updateMatrixWorld(true);let b=new THREE.Box3().setFromObject(root),s=b.getSize(new THREE.Vector3()),c=b.getCenter(new THREE.Vector3());
@@ -170,6 +214,7 @@ function setAnim(actor,name){
 let playerRoot=new THREE.Group();scene.add(playerRoot);playerRoot.visible=true;
 const carRoot=new THREE.Group();scene.add(carRoot);carRoot.visible=true;
 let npcList=[];
+let houseRoot=null,houseFootprint=null;
 function cloneCharacter(){
  const model=SkeletonUtils.clone(charScene);
  model.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;if(o.material){if(Array.isArray(o.material))o.material=o.material.map(m=>m.clone());else o.material=o.material.clone();}}});
@@ -182,6 +227,16 @@ function setupPlayer(){
 let playerActor=null;
 function setupCar(){
  const model=carScene.clone(true);fitModel(model,4.35,'xz');carRoot.add(model);
+}
+function setupHouse(model){
+ fitModel(model,18,'xz');
+ const size=worldBox.getSize(new THREE.Vector3()),center=worldBox.getCenter(new THREE.Vector3());
+ const x=THREE.MathUtils.clamp(center.x+size.x*.30,worldBox.min.x+35,worldBox.max.x-35);
+ const z=THREE.MathUtils.clamp(center.z+Math.min(size.z*.08,24),worldBox.min.z+35,worldBox.max.z-35);
+ const ground=groundAt(x,z),offset=model.position.clone();model.position.set(x+offset.x,ground+offset.y,z+offset.z);
+ scene.add(model);model.updateMatrixWorld(true);
+ const b=new THREE.Box3().setFromObject(model);houseFootprint={minX:b.min.x-1.6,maxX:b.max.x+1.6,minZ:b.min.z-1.6,maxZ:b.max.z+1.6};
+ houseRoot=model;updateMiniMapMarkers();
 }
 function makeFallbackPerson(group,index){
  const mat=(c)=>new THREE.MeshStandardMaterial({color:c,roughness:.8});
@@ -313,10 +368,13 @@ let particles=null,particleGeo=null;{
  particleGeo=new THREE.BufferGeometry();particleGeo.setAttribute('position',new THREE.BufferAttribute(p,3));
  particles=new THREE.Points(particleGeo,new THREE.PointsMaterial({color:0xc9e7f2,size:.12,transparent:true,opacity:.72}));particles.visible=false;scene.add(particles);
 }
-function blocked(x,z){
+function blocked(x,z,padding=0){
  if(!worldReady)return Math.abs(x)>worldRadius*.91||Math.abs(z)>worldRadius*.91;
  const margin=9;
- return x<worldBox.min.x+margin||x>worldBox.max.x-margin||z<worldBox.min.z+margin||z>worldBox.max.z-margin;
+ const outside=x<worldBox.min.x+margin||x>worldBox.max.x-margin||z<worldBox.min.z+margin||z>worldBox.max.z-margin;
+ if(outside)return true;
+ if(houseFootprint&&x>houseFootprint.minX-padding&&x<houseFootprint.maxX+padding&&z>houseFootprint.minZ-padding&&z<houseFootprint.maxZ+padding)return true;
+ return false;
 }
 function tickPlayer(dt){
  const f=input.w||input.arrowup||input.forward,b=input.s||input.arrowdown||input.back,l=input.a||input.arrowleft||input.left,r=input.d||input.arrowright||input.right;
@@ -326,12 +384,12 @@ function tickPlayer(dt){
   playerState.steer=THREE.MathUtils.damp(playerState.steer,(steerR?1:0)-(steerL?1:0),7,dt);
   playerState.yaw+=playerState.steer*THREE.MathUtils.clamp(Math.abs(playerState.speed)/15,0,1)*1.48*dt*Math.sign(playerState.speed||1);
   carRoot.rotation.y=playerState.yaw;const nx=carRoot.position.x+Math.sin(playerState.yaw)*playerState.speed*dt,nz=carRoot.position.z+Math.cos(playerState.yaw)*playerState.speed*dt;
-  if(!blocked(nx,nz)){carRoot.position.x=nx;carRoot.position.z=nz;}else playerState.speed*= -.15;
+  if(!blocked(nx,nz,2.7)){carRoot.position.x=nx;carRoot.position.z=nz;}else playerState.speed*= -.15;
   carRoot.position.y=groundAt(carRoot.position.x,carRoot.position.z);
  }else{
   const v=(f?1:0)-(b?1:0),s=(r?1:0)-(l?1:0),a=camYaw,dx=-Math.sin(a)*v+Math.cos(a)*s,dz=-Math.cos(a)*v-Math.sin(a)*s,mag=Math.hypot(dx,dz)||1;
   const nx=playerRoot.position.x+dx/mag*5.6*dt,nz=playerRoot.position.z+dz/mag*5.6*dt;
-  if((v||s)&&!blocked(nx,nz)){playerRoot.position.x=nx;playerRoot.position.z=nz;if(v)playerRoot.rotation.y=Math.atan2(-dx,-dz);}
+  if((v||s)&&!blocked(nx,nz,.65)){playerRoot.position.x=nx;playerRoot.position.z=nz;if(v)playerRoot.rotation.y=Math.atan2(-dx,-dz);}
   playerRoot.position.y=groundAt(playerRoot.position.x,playerRoot.position.z);
   const moving=!!(v||s);setAnim(playerActor,moving?(input.shift?'run':'walk'):'idle');
   if(playerMixer)playerMixer.update(dt);
@@ -384,7 +442,7 @@ addEventListener('orientationchange',()=>setTimeout(resize,120));
 if(window.visualViewport)window.visualViewport.addEventListener('resize',resize);
 if(screen.orientation&&screen.orientation.addEventListener)screen.orientation.addEventListener('change',resize);
 
-let last=performance.now();function loop(now){requestAnimationFrame(loop);const dt=Math.min(.04,(now-last)/1000);last=now;if(started){tickPlayer(dt);tickNPC(dt);tickEnvironment(dt);cameraFollow(dt);updateGameAudio(dt);hitCooldown=Math.max(0,hitCooldown-dt);const n=nearestNPC();$('#footControls').classList.toggle('hidden',playerState.driving);$('#carControls').classList.toggle('hidden',!playerState.driving);$('#touchDrive').classList.toggle('hidden',playerState.driving);$('#touchTalk').classList.toggle('hidden',!n||playerState.driving);$('#touchHit').classList.toggle('hidden',!n||playerState.driving);}renderer.render(scene,camera);}
+let last=performance.now();function loop(now){requestAnimationFrame(loop);const dt=Math.min(.04,(now-last)/1000);last=now;if(started){tickPlayer(dt);tickNPC(dt);tickEnvironment(dt);cameraFollow(dt);updateGameAudio(dt);hitCooldown=Math.max(0,hitCooldown-dt);const n=nearestNPC();$('#footControls').classList.toggle('hidden',playerState.driving);$('#carControls').classList.toggle('hidden',!playerState.driving);$('#touchDrive').classList.toggle('hidden',playerState.driving);$('#touchTalk').classList.toggle('hidden',!n||playerState.driving);$('#touchHit').classList.toggle('hidden',!n||playerState.driving);}renderer.render(scene,camera);renderMiniMap();}
 async function loadAsset(url,label,pct){try{progress(pct,label);const gltf=await loader.loadAsync(url);return gltf;}catch(e){console.error(label,e);return null;}}
 async function boot(){
  try{
@@ -404,9 +462,14 @@ async function boot(){
   progress(70,'بارگذاری خودرو');
   const car=await loadAsset(ASSETS.car,'در حال دریافت خودرو…',73);
   if(car){carScene=car.scene;setupCar();}else{const body=new THREE.Mesh(new THREE.BoxGeometry(2,1,4),new THREE.MeshStandardMaterial({color:0x218e80,metalness:.5,roughness:.3}));body.position.y=.6;carRoot.add(body);toast('خودرو اصلی بارگذاری نشد؛ خودرو جایگزین فعال شد');}
+  progress(82,'قرار دادن خانه در جهان');
+  const house=await loadAsset(ASSETS.house,'در حال بارگذاری خانه…',83);
+  if(house&&worldReady){try{setupHouse(house.scene);toast('خانه به جهان اضافه شد');}catch(error){console.error('House placement failed',error);toast('مدل خانه دریافت شد اما در جهان قرار نگرفت');}}else toast('مدل خانه بارگذاری نشد؛ جهان اصلی حفظ شد');
   progress(88,'ساخت NPCهای متحرک');
   playerState.x=0;playerState.z=0;playerRoot.position.set(0,groundAt(0,0),0);carRoot.position.set(3.2,groundAt(3.2,0),0);carRoot.rotation.y=-Math.PI/2;carRoot.visible=true;playerRoot.visible=true;$('#mode').textContent='ON FOOT';$('#switch').textContent='سوار خودرو';
   for(let i=0;i<8;i++)spawnNPC(i);
+  if(!worldReady){worldBox.setFromCenterAndSize(new THREE.Vector3(0,0,0),new THREE.Vector3(520,30,520));refreshMiniMapCamera();}
+  updateMiniMapMarkers();
   progress(100,'جهان آماده است');
  }catch(e){console.error(e);progress(100,'بازی با محیط جایگزین آماده شد');}
  $('#loading').classList.add('hidden');$('#start').classList.remove('hidden');$('#hud').classList.remove('hidden');
