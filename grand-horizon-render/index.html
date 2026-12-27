@@ -161,6 +161,71 @@ function spawnNPC(i){
 function toast(t){const el=$('#toast');el.textContent=t;el.style.opacity='1';clearTimeout(toast.timer);toast.timer=setTimeout(()=>el.style.opacity='0',2600);}
 const playerState={x:0,z:0,yaw:0,speed:0,steer:0,driving:false};
 const input={},driveInput={gas:false,brake:false,left:false,right:false};let night=false,weather='clear',camYaw=0,camPitch=.15,pointer=null,started=false;
+const SOUND_URLS={
+ ambience:'https://cdn.creativeclaw.co/u/6291407b/audio/62c2e504-9754-48c3-af18-81a235e35b89.mp3',
+ footsteps:'https://cdn.creativeclaw.co/u/6291407b/audio/bacb3d52-f947-409f-9b12-8c6a387dba0e.mp3',
+ braking:'https://cdn.creativeclaw.co/u/6291407b/audio/db5d5c3d-687f-423d-8873-9c2a0cf70d8a.mp3',
+ engine:'https://cdn.creativeclaw.co/u/6291407b/audio/6005baef-a6be-4707-9ac5-c9ec85e9beac.mp3'
+};
+function makeGameAudio(url,loop=false){
+ const audio=new Audio(url);audio.preload='auto';audio.loop=loop;audio.volume=0;
+ audio.addEventListener('error',()=>console.warn('Game audio failed to load:',url));
+ return audio;
+}
+const gameAudio={
+ ambience:makeGameAudio(SOUND_URLS.ambience,true),
+ footsteps:makeGameAudio(SOUND_URLS.footsteps,true),
+ braking:makeGameAudio(SOUND_URLS.braking,false),
+ engine:makeGameAudio(SOUND_URLS.engine,true)
+};
+let gameAudioUnlocked=false,brakeSoundCooldown=0;
+function playGameAudio(audio){
+ if(!audio)return;
+ const p=audio.play();
+ if(p&&typeof p.catch==='function')p.catch(error=>console.warn('Game audio playback blocked:',error));
+}
+function initGameAudio(){
+ if(gameAudioUnlocked)return;
+ gameAudioUnlocked=true;
+ gameAudio.ambience.volume=.34;
+ playGameAudio(gameAudio.ambience);
+ // Prime event and engine clips within the user's Start-button gesture for mobile browsers.
+ [gameAudio.footsteps,gameAudio.braking,gameAudio.engine].forEach(audio=>{
+  audio.volume=0;
+  const p=audio.play();
+  if(p&&typeof p.then==='function')p.then(()=>{
+   audio.pause();audio.currentTime=0;audio.volume=0;
+  }).catch(()=>{audio.volume=0;});
+ });
+}
+function setLoopAudio(audio,enabled,targetVolume,targetRate,dt){
+ if(enabled){
+  audio.playbackRate=THREE.MathUtils.damp(audio.playbackRate,targetRate,4.5,dt);
+  audio.volume=THREE.MathUtils.damp(audio.volume,targetVolume,5.5,dt);
+  if(audio.paused)playGameAudio(audio);
+ }else{
+  audio.volume=THREE.MathUtils.damp(audio.volume,0,5.5,dt);
+  if(audio.volume<.018&&!audio.paused){audio.pause();audio.currentTime=0;}
+ }
+}
+function updateGameAudio(dt){
+ if(!gameAudioUnlocked||!started)return;
+ const driving=playerState.driving;
+ const walking=!driving&&(input.w||input.arrowup||input.forward||input.s||input.arrowdown||input.back||input.a||input.arrowleft||input.left||input.d||input.arrowright||input.right);
+ setLoopAudio(gameAudio.footsteps,!!walking,walking?(input.shift?.53:.43):0,walking?(input.shift?1.28:1):1,dt);
+ const gas=driveInput.gas||input.w||input.arrowup;
+ const brake=driveInput.brake||input.s||input.arrowdown;
+ const engineVolume=driving?THREE.MathUtils.clamp(.34+Math.abs(playerState.speed)*.006+(gas?.13:0),.34,.62):0;
+ const engineRate=driving?THREE.MathUtils.clamp(.86+Math.abs(playerState.speed)*.008+(gas?.12:0),.86,1.34):1;
+ setLoopAudio(gameAudio.engine,driving,engineVolume,engineRate,dt);
+ brakeSoundCooldown=Math.max(0,brakeSoundCooldown-dt);
+ if(driving&&brake&&Math.abs(playerState.speed)>1.8&&brakeSoundCooldown<=0){
+  gameAudio.braking.currentTime=0;
+  gameAudio.braking.volume=THREE.MathUtils.clamp(.44+Math.abs(playerState.speed)*.006,.44,.72);
+  playGameAudio(gameAudio.braking);
+  brakeSoundCooldown=1.65;
+ }
+}
 function setMode(){
  playerState.speed=0;camYaw=0;camPitch=.10;
  if(!playerState.driving){
@@ -181,6 +246,10 @@ document.querySelectorAll('[data-k]').forEach(el=>{const k=el.dataset.k;el.addEv
 renderer.domElement.addEventListener('pointerdown',e=>pointer={x:e.clientX,y:e.clientY,id:e.pointerId});
 renderer.domElement.addEventListener('pointermove',e=>{if(!pointer||pointer.id!==e.pointerId)return;camYaw-=(e.clientX-pointer.x)*.0032;camPitch=THREE.MathUtils.clamp(camPitch+(e.clientY-pointer.y)*.0015,-.06,.30);pointer.x=e.clientX;pointer.y=e.clientY;});
 renderer.domElement.addEventListener('pointerup',()=>pointer=null);renderer.domElement.addEventListener('pointercancel',()=>pointer=null);
+document.addEventListener('visibilitychange',()=>{
+ if(document.hidden){Object.values(gameAudio).forEach(audio=>audio.pause());}
+ else if(started&&gameAudioUnlocked){playGameAudio(gameAudio.ambience);}
+});
 $('#weather').onclick=()=>{weather=weather==='clear'?'rain':weather==='rain'?'snow':'clear';$('#weather').textContent='آب‌وهوا: '+({clear:'صاف',rain:'باران',snow:'برف'}[weather]);if(particles)particles.visible=weather!=='clear';toast('آب‌وهوا تغییر کرد');};
 $('#time').onclick=()=>{night=!night;$('#time').textContent='زمان: '+(night?'شب':'روز');toast(night?'شب شد':'روز شد');};
 let particles=null,particleGeo=null;{
@@ -244,7 +313,7 @@ function tickEnvironment(dt){
 }
 function resize(){camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.35));}
 addEventListener('resize',resize);
-let last=performance.now();function loop(now){requestAnimationFrame(loop);const dt=Math.min(.04,(now-last)/1000);last=now;if(started){tickPlayer(dt);tickNPC(dt);tickEnvironment(dt);cameraFollow(dt);hitCooldown=Math.max(0,hitCooldown-dt);const n=nearestNPC();$('#footControls').classList.toggle('hidden',playerState.driving);$('#carControls').classList.toggle('hidden',!playerState.driving);$('#touchDrive').classList.toggle('hidden',playerState.driving);$('#touchTalk').classList.toggle('hidden',!n||playerState.driving);$('#touchHit').classList.toggle('hidden',!n||playerState.driving);}renderer.render(scene,camera);}
+let last=performance.now();function loop(now){requestAnimationFrame(loop);const dt=Math.min(.04,(now-last)/1000);last=now;if(started){tickPlayer(dt);tickNPC(dt);tickEnvironment(dt);cameraFollow(dt);updateGameAudio(dt);hitCooldown=Math.max(0,hitCooldown-dt);const n=nearestNPC();$('#footControls').classList.toggle('hidden',playerState.driving);$('#carControls').classList.toggle('hidden',!playerState.driving);$('#touchDrive').classList.toggle('hidden',playerState.driving);$('#touchTalk').classList.toggle('hidden',!n||playerState.driving);$('#touchHit').classList.toggle('hidden',!n||playerState.driving);}renderer.render(scene,camera);}
 async function loadAsset(url,label,pct){try{progress(pct,label);const gltf=await loader.loadAsync(url);return gltf;}catch(e){console.error(label,e);return null;}}
 async function boot(){
  try{
@@ -272,9 +341,10 @@ async function boot(){
  $('#loading').classList.add('hidden');$('#start').classList.remove('hidden');$('#hud').classList.remove('hidden');
 }
 $('#play').onclick=async()=>{
- started=true;$('#start').classList.add('hidden');
+ started=true;
+ initGameAudio();
+ $('#start').classList.add('hidden');
  try{if(document.documentElement.requestFullscreen)await document.documentElement.requestFullscreen();if(screen.orientation&&screen.orientation.lock)await screen.orientation.lock('landscape');}catch(e){}
- try{const C=window.AudioContext||window.webkitAudioContext;if(C){const ac=new C(),osc=ac.createOscillator(),sub=ac.createOscillator(),filter=ac.createBiquadFilter(),gain=ac.createGain();osc.type='sawtooth';sub.type='triangle';osc.frequency.value=55;sub.frequency.value=27.5;filter.type='lowpass';filter.frequency.value=145;gain.gain.value=.018;osc.connect(filter);sub.connect(filter);filter.connect(gain);gain.connect(ac.destination);osc.start();sub.start();window.__ghAudio={ac,osc,sub,filter};}}catch(e){}
 };
 boot();requestAnimationFrame(loop);
 </script>
