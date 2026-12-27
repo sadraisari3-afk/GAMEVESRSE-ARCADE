@@ -309,9 +309,38 @@ function finishLoading(){
  loadText.textContent='جهان آماده است؛ '+availableCars.length+' از ۴ ماشین بارگذاری شدند.';
  playButton.disabled=false;playButton.style.opacity='1';
 }
-// The old synthetic oscillator engine was removed. The new recorded engine loop is pending user approval.
-function startEngineAudio(){}
-function updateEngineAudio(){}
+// Recorded engine loop generated with Creative Claw / ElevenLabs Sound Effects v2.
+const ENGINE_AUDIO_URL='https://cdn.creativeclaw.co/u/6291407b/audio/6005baef-a6be-4707-9ac5-c9ec85e9beac.mp3';
+let engineAudio=null,engineAudioStarted=false;
+function startEngineAudio(){
+ if(!engineAudio){
+  engineAudio=new Audio(ENGINE_AUDIO_URL);
+  engineAudio.loop=true;
+  engineAudio.preload='auto';
+  engineAudio.volume=.52;
+  engineAudio.addEventListener('error',()=>console.warn('Engine audio could not load; check the audio CDN URL.'));
+ }
+ const playPromise=engineAudio.play();
+ if(playPromise&&typeof playPromise.then==='function'){
+  playPromise.then(()=>{engineAudioStarted=true;}).catch(error=>{
+   engineAudioStarted=false;
+   console.warn('Engine audio playback was blocked:',error);
+  });
+ }
+}
+function updateEngineAudio(){
+ if(!engineAudio||!engineAudioStarted)return;
+ const throttle=keys.up?1:0;
+ const targetRate=THREE.MathUtils.clamp(.88+Math.abs(speed)*.0065+throttle*.12,.88,1.28);
+ engineAudio.playbackRate=THREE.MathUtils.damp(engineAudio.playbackRate,targetRate,2.4,1/60);
+ const targetVolume=started?THREE.MathUtils.clamp(.42+Math.abs(speed)*.003+throttle*.12,.42,.68):0;
+ engineAudio.volume=THREE.MathUtils.damp(engineAudio.volume,targetVolume,2.2,1/60);
+}
+document.addEventListener('visibilitychange',()=>{
+ if(!engineAudio)return;
+ if(document.hidden)engineAudio.pause();
+ else if(started)startEngineAudio();
+});
 let speed=0,steer=0,heading=0,started=false;
 const keys={up:false,down:false,left:false,right:false},clock=new THREE.Clock();
 const WHEELBASE=2.72;
