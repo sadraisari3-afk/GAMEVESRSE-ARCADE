@@ -24,7 +24,7 @@
 </style>
 </head>
 <body><div id="game"></div><div id="hud">
-<div class="top"><div class="brand glass">GRAND <span>HORIZON</span> · DRIVE</div><div class="stats glass"><div><span class="label">سرعت</span><b id="speedTop">۰ km/h</b></div><div><span class="label">منطقه</span><b id="weather">مرداب</b></div><div><span class="label">گرافیک</span><b>ULTRA</b></div></div></div>
+<div class="top"><div class="brand glass">GRAND <span>HORIZON</span> · DRIVE</div><div class="stats glass"><div><span class="label">سرعت</span><b id="speedTop">۰ km/h</b></div><div><span class="label">منطقه</span><b id="weather">دشت آزاد</b></div><div><span class="label">گرافیک</span><b>ULTRA</b></div></div></div>
 <div class="speed glass"><div><strong id="speed">0</strong><small>KM/H</small></div></div><div class="hint glass">WASD / کلیدهای جهت‌دار برای رانندگی · موبایل: دکمه‌ها</div>
 <div class="control-deck">
  <div class="steer-cluster">
@@ -45,7 +45,7 @@
   <button class="ctrl brake" data-key="down" aria-label="ترمز"><span>▼</span><small>ترمز</small></button>
  </div>
 </div><div id="toast" class="glass"></div></div>
-<div class="start" id="start"><div class="panel glass"><h1>GRAND <span>HORIZON</span></h1><p>جهان طبیعی متصل با چهار خودروی قابل انتخاب.<br>تعلیق فنری، شیب بدنه و صدای موتور فعال است.</p><button class="go" id="play">ورود به جهان رانندگی</button><div class="loading" id="load">در حال دریافت مدل اصلی مرداب و خودروی واقعی…</div></div></div>
+<div class="start" id="start"><div class="panel glass"><h1>GRAND <span>HORIZON</span></h1><p>پنج منطقهٔ طبیعی در یک دشت بزرگ قابل رانندگی.<br>جادهٔ حلقه‌ای، مسیرهای اتصال و چهار خودروی قابل انتخاب.</p><button class="go" id="play">ورود به جهان رانندگی</button><div class="loading" id="load">در حال دریافت مدل اصلی مرداب و خودروی واقعی…</div></div></div>
 <script>
 window.__ghModuleStarted=false;
 window.__ghBootTimer=setTimeout(()=>{
@@ -122,8 +122,35 @@ const sun=new THREE.DirectionalLight(0xfff1d2,3.2);
 sun.position.set(-120,260,90);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-220;sun.shadow.camera.right=220;sun.shadow.camera.top=220;sun.shadow.camera.bottom=-220;sun.shadow.camera.far=700;scene.add(sun);
 scene.add(new THREE.AmbientLight(0xffffff,.35));
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
-const worldHeight=()=>0;
-const nearRoad=()=>false;
+const smoothStep=(a,b,v)=>{const t=clamp((v-a)/(b-a),0,1);return t*t*(3-2*t);};
+let worldTiles=[],roadSegments=[],worldHalfX=1300,worldHalfZ=1300,lakeCenterX=720,lakeCenterZ=-660,terrainMesh=null;
+function worldHeight(x,z){
+ let edgeDistance=Infinity;
+ for(const tile of worldTiles){
+  if(!tile)continue;
+  const dx=Math.max(Math.abs(x-tile.cx)-tile.width*.5,0);
+  const dz=Math.max(Math.abs(z-tile.cz)-tile.depth*.5,0);
+  edgeDistance=Math.min(edgeDistance,Math.hypot(dx,dz));
+ }
+ const blend=smoothStep(0,125,edgeDistance);
+ const broad=4.2*Math.sin(x*.0042+Math.cos(z*.0031)*.7)+3.3*Math.cos(z*.0048-x*.0024)+1.2*Math.sin((x+z)*.012);
+ let height=-.75+blend*(broad+.75);
+ const lakeDistance=Math.hypot((x-lakeCenterX)*.82,z-lakeCenterZ);
+ const lakeBlend=1-smoothStep(92,172,lakeDistance);
+ height=THREE.MathUtils.lerp(height,-5.6,lakeBlend);
+ return height;
+}
+function nearRoad(x,z,radius=2){
+ const limit=(radius+5.8)*(radius+5.8);
+ for(const seg of roadSegments){
+  const dx=seg.bx-seg.ax,dz=seg.bz-seg.az;
+  const len=dx*dx+dz*dz||1;
+  const t=clamp(((x-seg.ax)*dx+(z-seg.az)*dz)/len,0,1);
+  const px=seg.ax+t*dx,pz=seg.az+t*dz;
+  if((x-px)*(x-px)+(z-pz)*(z-pz)<=limit)return true;
+ }
+ return false;
+}
 const worldAssetUrls=[
  'https://cdn.creativeclaw.co/u/6291407b/3d-models/4e2fdfb5-3ce9-4c3d-a232-f736a2b0ac2b.glb',
  'https://cdn.creativeclaw.co/u/6291407b/3d-models/7c6a9b3a-9fe7-4c14-b1da-8ffe1a8e1e42.glb',
@@ -138,61 +165,223 @@ const TERRAIN_CACHE_STEP=3;
 let lastTerrainHeight=0;
 function terrainCacheKey(ix,iz){return ix+':'+iz;}
 function sampleTerrain(x,z){
- if(!swampLoaded||!swampBounds)return lastTerrainHeight;
- groundRay.near=0;groundRay.far=Math.max(150,swampBounds.max.y-swampBounds.min.y+120);
- groundRay.set(new THREE.Vector3(x,swampBounds.max.y+60,z),down);
+ if(!swampLoaded||!swampBounds)return worldHeight(x,z);
+ groundRay.near=0;groundRay.far=Math.max(180,swampBounds.max.y-swampBounds.min.y+160);
+ groundRay.set(new THREE.Vector3(x,swampBounds.max.y+80,z),down);
  const hits=groundRay.intersectObjects(swampMeshes,false);
- if(hits.length){
-  const y=hits[0].point.y;
-  const ix=Math.round(x/TERRAIN_CACHE_STEP),iz=Math.round(z/TERRAIN_CACHE_STEP);
-  terrainHeightCache.set(terrainCacheKey(ix,iz),y);
-  lastTerrainHeight=y;
-  if(terrainHeightCache.size>8000){
-   const first=terrainHeightCache.keys().next().value;
-   terrainHeightCache.delete(first);
+ let hit=null;
+ for(const candidate of hits){
+  if(candidate.face){
+   const normal=candidate.face.normal.clone().transformDirection(candidate.object.matrixWorld);
+   if(normal.y<.32)continue;
   }
+  hit=candidate;break;
+ }
+ if(hit){
+  const y=hit.point.y;
+  const ix=Math.round(x/TERRAIN_CACHE_STEP),iz=Math.round(z/TERRAIN_CACHE_STEP);
+  terrainHeightCache.set(terrainCacheKey(ix,iz),y);lastTerrainHeight=y;
+  if(terrainHeightCache.size>12000)terrainHeightCache.delete(terrainHeightCache.keys().next().value);
   return y;
  }
  const ix=Math.round(x/TERRAIN_CACHE_STEP),iz=Math.round(z/TERRAIN_CACHE_STEP);
- let best=lastTerrainHeight,bestDist=Infinity;
+ let best=worldHeight(x,z),bestDist=Infinity;
  for(let radius=1;radius<=5;radius++){
-  for(let dz=-radius;dz<=radius;dz++){
-   for(let dx=-radius;dx<=radius;dx++){
-    if(Math.max(Math.abs(dx),Math.abs(dz))!==radius)continue;
-    const value=terrainHeightCache.get(terrainCacheKey(ix+dx,iz+dz));
-    if(value===undefined)continue;
-    const dist=dx*dx+dz*dz;
-    if(dist<bestDist){bestDist=dist;best=value;}
-   }
+  for(let dz=-radius;dz<=radius;dz++)for(let dx=-radius;dx<=radius;dx++){
+   if(Math.max(Math.abs(dx),Math.abs(dz))!==radius)continue;
+   const value=terrainHeightCache.get(terrainCacheKey(ix+dx,iz+dz));
+   if(value===undefined)continue;
+   const dist=dx*dx+dz*dz;
+   if(dist<bestDist){bestDist=dist;best=value;}
   }
   if(bestDist<Infinity)break;
  }
  return best;
 }
 function groundY(x,z){return sampleTerrain(x,z);}
+function createTerrainMesh(){
+ const tileEdges=worldTiles.filter(Boolean);
+ let maxX=0,maxZ=0;
+ for(const tile of tileEdges){
+  maxX=Math.max(maxX,Math.abs(tile.cx)+tile.width*.5);
+  maxZ=Math.max(maxZ,Math.abs(tile.cz)+tile.depth*.5);
+ }
+ worldHalfX=Math.max(1320,maxX+850);worldHalfZ=Math.max(1320,maxZ+850);
+ lakeCenterX=worldHalfX*.57;lakeCenterZ=-worldHalfZ*.53;
+ const nx=184,nz=184,positions=[],colors=[],indices=[];
+ const col=new THREE.Color();
+ for(let iz=0;iz<=nz;iz++){
+  const z=-worldHalfZ+2*worldHalfZ*iz/nz;
+  for(let ix=0;ix<=nx;ix++){
+   const x=-worldHalfX+2*worldHalfX*ix/nx;
+   const h=worldHeight(x,z);
+   positions.push(x,h,z);
+   if(h>10)col.setHex(0x817d6a);
+   else if(h>5)col.setHex(0x728a53);
+   else if(h>0)col.setHex(0x5b8044);
+   else col.setHex(0x4b733d);
+   const variation=1+Math.sin(x*.031+z*.019)*.035;
+   colors.push(col.r*variation,col.g*variation,col.b*variation);
+  }
+ }
+ for(let iz=0;iz<nz;iz++)for(let ix=0;ix<nx;ix++){
+  const a=iz*(nx+1)+ix,b=a+1,c=a+nx+1,d=c+1;
+  indices.push(a,c,b,b,c,d);
+ }
+ const geometry=new THREE.BufferGeometry();
+ geometry.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));
+ geometry.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));
+ geometry.setIndex(indices);geometry.computeVertexNormals();
+ const material=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.97,metalness:0,side:THREE.DoubleSide});
+ const mesh=new THREE.Mesh(geometry,material);mesh.receiveShadow=true;mesh.name='GH connected procedural terrain';
+ scene.add(mesh);swampMeshes.push(mesh);terrainMesh=mesh;
+ const box=new THREE.Box3().setFromObject(mesh);
+ if(!swampBounds)swampBounds=box.clone();else swampBounds.union(box);
+}
+function addRoad(points,closed=false){
+ const route=points.slice();
+ const curve=new THREE.CatmullRomCurve3(route.map(p=>new THREE.Vector3(p[0],0,p[1])),closed,'catmullrom',.18);
+ const samples=curve.getSpacedPoints(Math.max(180,Math.ceil(curve.getLength()/4)));
+ function stripFromSamples(width,offset,material,name,recordSegments){
+  const vertices=[],indices=[];
+  for(let i=0;i<samples.length;i++){
+   const p=samples[i],before=samples[Math.max(0,i-1)],after=samples[Math.min(samples.length-1,i+1)];
+   let tx=after.x-before.x,tz=after.z-before.z;
+   const len=Math.hypot(tx,tz)||1;tx/=len;tz/=len;
+   const sx=-tz,sz=tx,half=width*.5,y=worldHeight(p.x,p.z)+offset;
+   vertices.push(p.x+sx*half,y,p.z+sz*half,p.x-sx*half,y,p.z-sz*half);
+   if(i<samples.length-1){
+    const a=i*2,b=a+1,d=a+3,e=a+2;
+    indices.push(a,e,b,b,e,d);
+    if(recordSegments)roadSegments.push({ax:p.x,az:p.z,bx:samples[i+1].x,bz:samples[i+1].z});
+   }
+  }
+  const geo=new THREE.BufferGeometry();
+  geo.setAttribute('position',new THREE.Float32BufferAttribute(vertices,3));
+  geo.setIndex(indices);geo.computeVertexNormals();
+  const mesh=new THREE.Mesh(geo,material);mesh.receiveShadow=true;mesh.name=name;
+  scene.add(mesh);swampMeshes.push(mesh);
+  const box=new THREE.Box3().setFromObject(mesh);if(swampBounds)swampBounds.union(box);
+ }
+ stripFromSamples(14,.045,new THREE.MeshStandardMaterial({color:0x817a66,roughness:1}),'GH road shoulder',false);
+ stripFromSamples(9.2,.12,new THREE.MeshStandardMaterial({color:0x292f32,roughness:.94,metalness:0}),'GH asphalt road',true);
+ const marks=[];let distance=0,nextMark=0;
+ for(let i=1;i<samples.length-1;i++){
+  const p=samples[i],prev=samples[i-1],next=samples[i+1];
+  distance+=Math.hypot(p.x-prev.x,p.z-prev.z);
+  if(distance<nextMark)continue;
+  nextMark=distance+24;
+  let tx=next.x-prev.x,tz=next.z-prev.z;const len=Math.hypot(tx,tz)||1;tx/=len;tz/=len;
+  const y=worldHeight(p.x,p.z)+.19;
+  marks.push(p.x-tx*3,y,p.z-tz*3,p.x+tx*3,y,p.z+tz*3);
+ }
+ const markGeo=new THREE.BufferGeometry();markGeo.setAttribute('position',new THREE.Float32BufferAttribute(marks,3));
+ scene.add(new THREE.LineSegments(markGeo,new THREE.LineBasicMaterial({color:0xf0dda0,transparent:true,opacity:.8})));
+}
+function buildRoadNetwork(){
+ roadSegments=[];
+ const extents=worldTiles.filter(Boolean);
+ let maxX=0,maxZ=0;
+ for(const t of extents){maxX=Math.max(maxX,Math.abs(t.cx)+t.width*.5);maxZ=Math.max(maxZ,Math.abs(t.cz)+t.depth*.5);}
+ const rx=maxX+210,rz=maxZ+210;
+ const loop=[[0,-rz],[rx*.58,-rz*.88],[rx,-rz*.34],[rx,rz*.34],[rx*.58,rz*.88],[0,rz],[-rx*.58,rz*.88],[-rx,rz*.34],[-rx,-rz*.34],[-rx*.58,-rz*.88]];
+ addRoad(loop,true);
+ const east=worldTiles[1],west=worldTiles[2],north=worldTiles[3],south=worldTiles[4];
+ if(east)addRoad([[east.cx+east.width*.5+4,east.cz],[east.cx+east.width*.5+55,east.cz-24],[rx*.86,-70],[rx,0]]);
+ if(west)addRoad([[west.cx-west.width*.5-4,west.cz],[west.cx-west.width*.5-55,west.cz+24],[-rx*.86,70],[-rx,0]]);
+ if(north)addRoad([[north.cx,-north.depth*.5+north.cz-4],[north.cx+30,north.cz-north.depth*.5-55],[80,-rz*.86],[0,-rz]]);
+ if(south)addRoad([[south.cx,south.cz+south.depth*.5+4],[south.cx-30,south.cz+south.depth*.5+55],[-80,rz*.86],[0,rz]]);
+}
+function addLake(){
+ const water=new THREE.Mesh(new THREE.CircleGeometry(138,72),new THREE.MeshPhysicalMaterial({color:0x3998a9,roughness:.22,metalness:.08,clearcoat:.95,clearcoatRoughness:.12}));
+ water.rotation.x=-Math.PI/2;water.position.set(lakeCenterX,-5.08,lakeCenterZ);water.scale.set(1.25,1,1);water.name='GH highland lake';scene.add(water);
+}
+function addWorldForest(){
+ let seed=812731;
+ const rand=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296;};
+ const trunkGeo=new THREE.CylinderGeometry(.28,.48,3.8,6);
+ const crownGeo=new THREE.ConeGeometry(3.15,8.5,7);
+ const trunkMat=new THREE.MeshStandardMaterial({color:0x705038,roughness:1});
+ const crownMat=new THREE.MeshStandardMaterial({color:0x315f3d,roughness:1});
+ const trunks=new THREE.InstancedMesh(trunkGeo,trunkMat,650);
+ const crowns=new THREE.InstancedMesh(crownGeo,crownMat,650);
+ const dummy=new THREE.Object3D();let placed=0,tries=0;
+ while(placed<650&&tries<9000){
+  tries++;
+  const x=(rand()*2-1)*(worldHalfX-45),z=(rand()*2-1)*(worldHalfZ-45);
+  let insideTile=false;
+  for(const t of worldTiles){
+   if(t&&Math.abs(x-t.cx)<t.width*.5+38&&Math.abs(z-t.cz)<t.depth*.5+38){insideTile=true;break;}
+  }
+  if(insideTile||nearRoad(x,z,16)||Math.hypot(x-lakeCenterX,z-lakeCenterZ)<190)continue;
+  const y=worldHeight(x,z),scale=.62+rand()*.78,turn=rand()*Math.PI*2;
+  dummy.position.set(x,y+1.9*scale,z);dummy.scale.set(scale,scale,scale);dummy.rotation.set(0,turn,0);dummy.updateMatrix();
+  trunks.setMatrixAt(placed,dummy.matrix);
+  dummy.position.set(x,y+6.5*scale,z);dummy.updateMatrix();crowns.setMatrixAt(placed,dummy.matrix);
+  placed++;
+ }
+ trunks.count=placed;crowns.count=placed;
+ trunks.instanceMatrix.needsUpdate=true;crowns.instanceMatrix.needsUpdate=true;
+ trunks.frustumCulled=false;crowns.frustumCulled=false;
+ scene.add(trunks,crowns);
+}
+function finalizeWorld(){
+ const fallback={width:250,depth:250,cx:0,cz:0,part:null};
+ const dims=worldTiles.map(t=>t||{...fallback});
+ const positions=[
+  [0,0],
+  [dims[0].width*.5+dims[1].width*.5-14,0],
+  [-(dims[0].width*.5+dims[2].width*.5-14),0],
+  [0,-(dims[0].depth*.5+dims[3].depth*.5-14)],
+  [0,dims[0].depth*.5+dims[4].depth*.5-14]
+ ];
+ for(let i=0;i<worldTiles.length;i++){
+  const tile=worldTiles[i];if(!tile)continue;
+  tile.cx=positions[i][0];tile.cz=positions[i][1];
+  tile.part.position.x+=tile.cx;tile.part.position.z+=tile.cz;tile.part.updateMatrixWorld(true);
+  tile.part.traverse(o=>{
+   if(!o.isMesh)return;
+   o.castShadow=true;o.receiveShadow=true;
+   const box=new THREE.Box3().setFromObject(o),size=box.getSize(new THREE.Vector3());
+   if(size.x*size.z>22&&size.y<130)swampMeshes.push(o);
+  });
+  scene.add(tile.part);
+  const box=new THREE.Box3().setFromObject(tile.part);
+  if(!swampBounds)swampBounds=box.clone();else swampBounds.union(box);
+ }
+ createTerrainMesh();
+ buildRoadNetwork();
+ addLake();
+ addWorldForest();
+ swampLoaded=true;
+ const loadedCount=worldTiles.filter(Boolean).length;
+ loadText.textContent='جهان باز آماده‌سازی شد؛ '+loadedCount+' منطقهٔ سه‌بعدی + دشت و جادهٔ پیوسته.';
+ if(carLoaded)finishLoading();
+}
+const worldPartsHandled=new Set();
+function completeWorldPart(index,tile){
+ if(worldPartsHandled.has(index))return;
+ worldPartsHandled.add(index);
+ if(tile)worldTiles[index]=tile;
+ worldReadyCount++;
+ if(worldReadyCount===worldAssetUrls.length)finalizeWorld();
+}
 function addWorldPart(g,index){
  const part=g.scene;part.updateMatrixWorld(true);
  let b=new THREE.Box3().setFromObject(part);
  const s=b.getSize(new THREE.Vector3()),horizontal=Math.max(s.x,s.z);
  if(horizontal>0)part.scale.setScalar(250/horizontal);
+ if((index===1||index===2)&&s.z>s.x)part.rotation.y+=Math.PI/2;
+ if((index===3||index===4)&&s.x>s.z)part.rotation.y+=Math.PI/2;
  part.updateMatrixWorld(true);b.setFromObject(part);
- const center=b.getCenter(new THREE.Vector3()),offsets=[0,255,-255,510,765];
- part.position.x+=offsets[index]-center.x;
- part.position.z-=center.z;part.position.y-=b.min.y;part.updateMatrixWorld(true);
- part.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;swampMeshes.push(o);}});
- scene.add(part);
- const pb=new THREE.Box3().setFromObject(part);
- if(!swampBounds)swampBounds=pb.clone();else swampBounds.union(pb);
- worldReadyCount++;
- if(worldReadyCount===worldAssetUrls.length){
-  swampLoaded=true;
-  loadText.textContent=carLoaded?'سه بخش جهان آماده‌اند؛ وارد شو!':'در حال آماده‌سازی چهار خودرو…';
-  if(carLoaded)finishLoading();
- }
+ const center=b.getCenter(new THREE.Vector3()),size=b.getSize(new THREE.Vector3());
+ part.position.x-=center.x;part.position.z-=center.z;part.position.y+=(-.75-b.min.y);part.updateMatrixWorld(true);
+ completeWorldPart(index,{part,width:Math.max(40,size.x),depth:Math.max(40,size.z),height:size.y,cx:0,cz:0});
 }
 worldAssetUrls.forEach((url,index)=>loadGlb(url,'بخش جهان '+(index+1),g=>addWorldPart(g,index),err=>{
  console.error('World part error',index,err);swampFailed=true;
- loadText.textContent='بارگذاری یکی از بخش‌های جهان ناموفق بود: '+String(err?.message||err).slice(0,100);
+ loadText.textContent='بخش '+(index+1)+' بارگذاری نشد؛ بقیهٔ جهان ادامه پیدا می‌کند.';
+ completeWorldPart(index,null);
 }));
 const car=new THREE.Group();scene.add(car);car.visible=false;
 let carModel=null,vehicleWheels=[],carLoaded=false,carLoadComplete=false,availableCars=[],activeCarIndex=0,activeVehicleMetrics=null,failedVehicleNumbers=[];
@@ -398,7 +587,13 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)Object.keys
 document.querySelector('#play').onclick=()=>{if(carLoaded&&carLoadComplete&&swampLoaded){started=true;document.querySelector('#start').style.display='none';startEngineAudio();}};
 document.querySelectorAll('[data-car]').forEach(button=>button.addEventListener('click',()=>selectCarNumber(Number(button.dataset.car))));
 function areaName(x,z){
- return 'مرداب';
+ if(nearRoad(x,z,2))return 'جادهٔ اصلی';
+ const names=['درهٔ مرکزی','منطقهٔ شرقی','منطقهٔ غربی','منطقهٔ شمالی','منطقهٔ جنوبی'];
+ for(let i=0;i<worldTiles.length;i++){
+  const t=worldTiles[i];
+  if(t&&Math.abs(x-t.cx)<t.width*.5+35&&Math.abs(z-t.cz)<t.depth*.5+35)return names[i];
+ }
+ return 'دشت آزاد';
 }
 function animate(){
  requestAnimationFrame(animate);
