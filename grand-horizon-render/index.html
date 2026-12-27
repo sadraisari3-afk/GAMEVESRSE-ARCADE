@@ -161,7 +161,7 @@ function tickPlayer(dt){
   const max=input.shift?48:34;if(gas)playerState.speed=Math.min(max,playerState.speed+(input.shift?25:17)*dt);else if(brake)playerState.speed=Math.max(0,playerState.speed-38*dt);else playerState.speed*=Math.pow(.965,dt*60);
   playerState.steer=THREE.MathUtils.damp(playerState.steer,(steerL?1:0)-(steerR?1:0),7,dt);
   playerState.yaw+=playerState.steer*THREE.MathUtils.clamp(Math.abs(playerState.speed)/15,0,1)*1.48*dt*Math.sign(playerState.speed||1);
-  carRoot.rotation.y=playerState.yaw;const nx=carRoot.position.x-Math.sin(playerState.yaw)*playerState.speed*dt,nz=carRoot.position.z-Math.cos(playerState.yaw)*playerState.speed*dt;
+  carRoot.rotation.y=playerState.yaw;const nx=carRoot.position.x+Math.sin(playerState.yaw)*playerState.speed*dt,nz=carRoot.position.z+Math.cos(playerState.yaw)*playerState.speed*dt;
   if(!blocked(nx,nz)){carRoot.position.x=nx;carRoot.position.z=nz;}else playerState.speed*= -.15;
   carRoot.position.y=groundAt(carRoot.position.x,carRoot.position.z);
  }else{
