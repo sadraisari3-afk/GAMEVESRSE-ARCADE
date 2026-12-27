@@ -57,7 +57,7 @@ const worldRoot=new THREE.Group();scene.add(worldRoot);
 let worldBox=new THREE.Box3(),worldMaxY=80,worldMinY=0,worldRadius=250,worldReady=false;
 const raycaster=new THREE.Raycaster();raycaster.far=1600;
 function groundAt(x,z){
- if(worldReady){raycaster.set(new THREE.Vector3(x,worldMaxY+180,z),new THREE.Vector3(0,-1,0));const hits=raycaster.intersectObject(worldRoot,true);for(let i=hits.length-1;i>=0;i--){const y=hits[i].point.y;if(Number.isFinite(y)&&y>=worldMinY-.25)return y;}}
+ if(worldReady){raycaster.set(new THREE.Vector3(x,worldMaxY+180,z),new THREE.Vector3(0,-1,0));const hits=raycaster.intersectObject(worldRoot,true);if(hits.length&&Number.isFinite(hits[0].point.y))return hits[0].point.y;}
  return 0;
 }
 function prepareWorld(root){
