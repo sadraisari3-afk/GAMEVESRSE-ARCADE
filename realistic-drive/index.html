@@ -32,6 +32,24 @@ const sunDirection=new THREE.Vector3(-.12,.96,.24).normalize();
 skyUniforms.sunPosition.value.copy(sunDirection);
 const camera=new THREE.PerspectiveCamera(63,innerWidth/innerHeight,.1,2400);
 const loader=new GLTFLoader();
+function loadGlb(url,label,onLoad,onError){
+ const controller=new AbortController();
+ const timeout=setTimeout(()=>controller.abort(),25000);
+ fetch(url,{mode:'cors',cache:'no-store',signal:controller.signal})
+  .then(async response=>{
+   if(!response.ok)throw new Error(label+' HTTP '+response.status);
+   const buffer=await response.arrayBuffer();
+   clearTimeout(timeout);
+   loader.parse(buffer,'',gltf=>{
+    try{onLoad(gltf);}catch(error){onError(error);}
+   },error=>onError(error));
+  })
+  .catch(error=>{clearTimeout(timeout);onError(error);});
+}
+window.addEventListener('unhandledrejection',event=>{
+ console.error('Unhandled game error',event.reason);
+ if(!swampLoaded||!carLoaded)loadText.textContent='خطای بارگذاری: '+String(event.reason?.message||event.reason).slice(0,110);
+});
 const hemi=new THREE.HemisphereLight(0xe4f6ff,0x35452e,2.1);scene.add(hemi);
 const sun=new THREE.DirectionalLight(0xfff1d2,3.2);
 sun.position.set(-120,260,90);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-220;sun.shadow.camera.right=220;sun.shadow.camera.top=220;sun.shadow.camera.bottom=-220;sun.shadow.camera.far=700;scene.add(sun);
@@ -48,7 +66,7 @@ function groundY(x,z){
  const hits=groundRay.intersectObjects(swampMeshes,false);
  return hits.length?hits[0].point.y:swampBounds.min.y;
 }
-loader.load(swampAssetUrl,g=>{
+loadGlb(swampAssetUrl,'مرداب',g=>{
  const swamp=g.scene;
  swamp.updateMatrixWorld(true);
  let b=new THREE.Box3().setFromObject(swamp);
@@ -65,14 +83,14 @@ loader.load(swampAssetUrl,g=>{
  swampLoaded=true;
  loadText.textContent=carLoaded?'مرداب آماده است؛ وارد شو!':'در حال بارگذاری خودرو و مرداب…';
  if(carLoaded)finishLoading();
-},undefined,err=>{
+},err=>{
  console.error('Swamp GLB error',err);
- swampFailed=true;loadText.textContent='دریافت فایل مرداب ناموفق بود. اتصال اینترنت را بررسی کن.';playButton.textContent='تلاش دوباره';playButton.disabled=false;playButton.style.opacity='1';
+ swampFailed=true;loadText.textContent='بارگذاری مرداب متوقف شد: '+String(err?.message||err).slice(0,100);playButton.textContent='بارگذاری دوباره';playButton.disabled=false;playButton.style.opacity='1';playButton.onclick=()=>location.reload();
 });
 const car=new THREE.Group();scene.add(car);car.visible=false;
 let carModel=null,vehicleWheels=[],carLoaded=false;
 const playButton=document.querySelector('#play');playButton.disabled=true;playButton.style.opacity='.55';
-new GLTFLoader().load('https://cdn.mint.gg/owned-artifacts/495f3c9bf3c505d59c74d64dcfb11f2864bf28befeef77b4efad1705df8cfc01',g=>{
+loadGlb('https://cdn.mint.gg/owned-artifacts/495f3c9bf3c505d59c74d64dcfb11f2864bf28befeef77b4efad1705df8cfc01','خودرو',g=>{
  carModel=g.scene;carModel.rotation.y=Math.PI;carModel.scale.setScalar(1);carModel.position.set(0,0,0);carModel.updateMatrixWorld(true);
  let bounds=new THREE.Box3().setFromObject(carModel),size=bounds.getSize(new THREE.Vector3());
  const horizontal=Math.max(size.x,size.z)||4.5,targetLength=4.55;
@@ -86,8 +104,8 @@ new GLTFLoader().load('https://cdn.mint.gg/owned-artifacts/495f3c9bf3c505d59c74d
  car.add(carModel);carLoaded=true;
  loadText.textContent=swampLoaded?'مرداب و خودرو آماده‌اند؛ وارد شو!':'در حال بارگذاری محیط مرداب…';
  if(swampLoaded)finishLoading();
-},undefined,err=>{
- console.error('Vehicle GLB error',err);carFailed=true;loadText.textContent='دریافت مدل خودرو ناموفق بود. اتصال اینترنت را بررسی کن.';playButton.textContent='تلاش دوباره';playButton.disabled=false;playButton.style.opacity='1';
+},err=>{
+ console.error('Vehicle GLB error',err);carFailed=true;loadText.textContent='بارگذاری خودرو متوقف شد: '+String(err?.message||err).slice(0,100);playButton.textContent='بارگذاری دوباره';playButton.disabled=false;playButton.style.opacity='1';playButton.onclick=()=>location.reload();
 });
 
 function finishLoading(){
