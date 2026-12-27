@@ -21,7 +21,7 @@ button{color:#f5faf7;background:#102732e8;border:1px solid #ffffff39;border-radi
 .actions{position:absolute;right:12px;top:86px;display:flex;gap:6px;pointer-events:auto}.actions button{font-size:9px;padding:9px 10px}
 #toast{position:absolute;top:145px;left:50%;transform:translateX(-50%);padding:10px 14px;max-width:85vw;text-align:center;font-size:11px;opacity:0;transition:opacity .2s}
 #hint{position:absolute;bottom:12px;left:12px;padding:10px 12px;color:#c1d5d0;font-size:10px;line-height:1.6;max-width:260px}
-#touch{display:none;position:fixed;inset:0;z-index:4;pointer-events:none}.pad{position:absolute;left:14px;bottom:max(16px,env(safe-area-inset-bottom));display:grid;grid-template-columns:repeat(3,52px);grid-template-rows:repeat(2,52px);grid-template-areas:". up ." "left down right";gap:5px;pointer-events:auto}.tbtn{width:52px;height:52px;border-radius:15px;background:#0d2634e8;border:1px solid #ffffff65;font-size:21px;font-weight:900;box-shadow:0 6px 15px #0005}.tbtn:active{background:#397767}.touchActions{position:absolute;right:14px;bottom:max(18px,env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:8px;pointer-events:auto}.touchActions button{min-width:94px;min-height:48px;border-radius:14px;font-weight:900}#touchTalk{background:#a5d9ae;color:#14251e}#touchHit{background:#b87945;color:#fff}
+#touch{display:none;position:fixed;inset:0;z-index:4;pointer-events:none}.pad{position:absolute;left:14px;bottom:max(16px,env(safe-area-inset-bottom));display:grid;grid-template-columns:repeat(3,52px);grid-template-rows:repeat(2,52px);grid-template-areas:". up ." "left down right";gap:5px;pointer-events:auto}.tbtn{width:52px;height:52px;border-radius:15px;background:#0d2634e8;border:1px solid #ffffff65;font-size:21px;font-weight:900;box-shadow:0 6px 15px #0005}.tbtn:active{background:#397767}.touchActions{position:absolute;right:14px;bottom:max(18px,env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:8px;pointer-events:auto}.touchActions button{min-width:94px;min-height:48px;border-radius:14px;font-weight:900}#touchTalk{background:#a5d9ae;color:#14251e}#touchHit{background:#b87945;color:#fff}#touchDrive{background:#a5d9ae;color:#14251e;min-width:138px;font-size:13px;border:2px solid #e0ffe8}
 @media(pointer:coarse),(max-width:800px){#touch{display:block}#hint{bottom:145px;max-width:185px;font-size:9px}.actions{top:80px}.brand{top:10px;left:10px}.stats{top:10px;right:10px}}
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/"}}</script>
@@ -29,8 +29,8 @@ button{color:#f5faf7;background:#102732e8;border:1px solid #ffffff39;border-radi
 <body>
 <div id="loading"><div class="card"><h1>GRAND HORIZON</h1><p>در حال بارگذاری جهان، کاراکتر و خودروها…</p><div id="loadbar"><div id="loadfill"></div></div><p id="loadstatus">آماده‌سازی موتور سه‌بعدی</p></div></div>
 <div id="start" class="hidden"><div class="card"><h1>GRAND HORIZON</h1><p>یک جهان سه‌بعدی برای گشت‌وگذار؛ رانندگی، پیاده‌روی، آب‌وهوا و NPCهای متحرک.</p><button id="play">ورود به جهان</button><p style="font-size:10px">نسخهٔ مرورگری · مناسب موبایل در حالت افقی</p></div></div>
-<div id="hud" class="hidden"><div class="brand panel"><b>GRAND HORIZON</b><small>LIVING WORLD · ANDROID WEB</small></div><div class="stats panel"><b id="speed">000</b> <span style="font-size:9px;color:#abc">KM/H</span><small id="mode">DRIVING</small></div><div class="actions"><button id="weather">آب‌وهوا: صاف</button><button id="time">زمان: روز</button><button id="switch">پیاده‌شدن</button></div><div id="toast" class="panel"></div><div id="hint" class="panel">WASD / فلش‌ها: حرکت · E: سوار/پیاده · Shift: سرعت بیشتر<br>کشیدن صفحه: چرخاندن دوربین</div></div>
-<div id="touch"><div class="pad"><button class="tbtn" data-k="forward" style="grid-area:up">▲</button><button class="tbtn" data-k="left" style="grid-area:left">◀</button><button class="tbtn" data-k="back" style="grid-area:down">▼</button><button class="tbtn" data-k="right" style="grid-area:right">▶</button></div><div class="touchActions"><button id="touchTalk" class="hidden">تعامل</button><button id="touchHit" class="hidden">ضربه</button></div></div>
+<div id="hud" class="hidden"><div class="brand panel"><b>GRAND HORIZON</b><small>LIVING WORLD · ANDROID WEB</small></div><div class="stats panel"><b id="speed">000</b> <span style="font-size:9px;color:#abc">KM/H</span><small id="mode">ON FOOT</small></div><div class="actions"><button id="weather">آب‌وهوا: صاف</button><button id="time">زمان: روز</button><button id="switch">سوار خودرو</button></div><div id="toast" class="panel"></div><div id="hint" class="panel">WASD / فلش‌ها: حرکت · E: سوار/پیاده · Shift: سرعت بیشتر<br>کشیدن صفحه: چرخاندن دوربین</div></div>
+<div id="touch"><div class="pad"><button class="tbtn" data-k="forward" style="grid-area:up">▲</button><button class="tbtn" data-k="left" style="grid-area:left">◀</button><button class="tbtn" data-k="back" style="grid-area:down">▼</button><button class="tbtn" data-k="right" style="grid-area:right">▶</button></div><div class="touchActions"><button id="touchDrive" class="hidden">🚗 سوار خودرو</button><button id="touchTalk" class="hidden">تعامل</button><button id="touchHit" class="hidden">ضربه</button></div></div>
 <script type="module">
 import * as THREE from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
@@ -98,7 +98,7 @@ function cloneCharacter(){
  return model;
 }
 function setupPlayer(){
- const model=cloneCharacter();fitModel(model,1.8,'y');playerRoot.add(model);
+ const model=cloneCharacter();fitModel(model,1.8,'y');model.rotation.y=Math.PI;playerRoot.add(model);
  const a=makeMixer(model,charClips);playerMixer=a.mixer;playerActions=a.acts;playerActor={acts:a.acts,current:a.acts.idle||null};
 }
 let playerActor=null;
@@ -116,7 +116,7 @@ function makeFallbackPerson(group,index){
 }
 function spawnNPC(i){
  const g=new THREE.Group();scene.add(g);let model;
- if(charScene){model=cloneCharacter();fitModel(model,1.68,'y');g.add(model);}
+ if(charScene){model=cloneCharacter();fitModel(model,1.68,'y');model.rotation.y=Math.PI;g.add(model);}
  else makeFallbackPerson(g,i);
  const a=model?makeMixer(model,charClips):{mixer:null,acts:{},current:null};
  const ang=i*Math.PI*2/8,rad=12+(i%3)*7,x=Math.cos(ang)*rad,z=Math.sin(ang)*rad;
@@ -162,7 +162,7 @@ function tickPlayer(dt){
   if(!blocked(nx,nz)){carRoot.position.x=nx;carRoot.position.z=nz;}else playerState.speed*= -.15;
   carRoot.position.y=groundAt(carRoot.position.x,carRoot.position.z);
  }else{
-  const v=(f?1:0)-(b?1:0),s=(r?1:0)-(l?1:0),a=playerRoot.rotation.y+camYaw,dx=-Math.sin(a)*v+Math.cos(a)*s,dz=-Math.cos(a)*v-Math.sin(a)*s,mag=Math.hypot(dx,dz)||1;
+  const v=(f?1:0)-(b?1:0),s=(r?1:0)-(l?1:0),a=camYaw,dx=-Math.sin(a)*v+Math.cos(a)*s,dz=-Math.cos(a)*v-Math.sin(a)*s,mag=Math.hypot(dx,dz)||1;
   const nx=playerRoot.position.x+dx/mag*5.6*dt,nz=playerRoot.position.z+dz/mag*5.6*dt;
   if((v||s)&&!blocked(nx,nz)){playerRoot.position.x=nx;playerRoot.position.z=nz;if(v)playerRoot.rotation.y=Math.atan2(-dx,-dz);}
   playerRoot.position.y=groundAt(playerRoot.position.x,playerRoot.position.z);
@@ -188,9 +188,9 @@ function nearestNPC(){
 function talk(){const n=nearestNPC();if(!n){toast('برای صحبت به یک NPC نزدیک شو');return;}const lines=['سلام! روز خوبی برای گشت‌وگذاره.','به این منطقه خوش اومدی!','من هر روز این مسیر رو پیاده‌روی می‌کنم.','اگه دنبال منظرهٔ قشنگی هستی، اطراف پارک رو بگرد.','امروز هوا خیلی خوبه!'];toast(lines[Math.floor(Math.random()*lines.length)]);}
 let hitCooldown=0;
 function arcadeHit(){if(playerState.driving){toast('برای تعامل از ماشین پیاده شو');return;}if(hitCooldown>0)return;const n=nearestNPC();if(!n){toast('به یک NPC نزدیک‌تر شو');return;}hitCooldown=.8;const away=new THREE.Vector3(n.g.position.x-playerRoot.position.x,0,n.g.position.z-playerRoot.position.z);if(away.lengthSq()<.001)away.set(0,0,1);away.normalize();const start=n.g.position.clone(),end=start.clone().addScaledVector(away,1.15),t0=performance.now();const move=()=>{const t=Math.min(1,(performance.now()-t0)/260);n.g.position.lerpVectors(start,end,t);if(t<1)requestAnimationFrame(move);};move();n.wait=2.2;n.target.copy(end).add(new THREE.Vector3((Math.random()-.5)*8,0,(Math.random()-.5)*8));const clip=charClips.find(x=>/attack|punch|hit/i.test(x.name));if(clip&&playerMixer){const a=playerMixer.clipAction(clip);a.reset().setLoop(THREE.LoopOnce,1);a.clampWhenFinished=true;a.fadeIn(.08).play();setTimeout(()=>a.fadeOut(.15),500);}toast('واکنش کارتونی NPC!');}
-$('#touchTalk').onclick=talk;$('#touchHit').onclick=arcadeHit;
+$('#touchDrive').onclick=setMode;$('#touchTalk').onclick=talk;$('#touchHit').onclick=arcadeHit;
 function cameraFollow(dt){
- const p=playerState.driving?carRoot.position:playerRoot.position,yaw=(playerState.driving?playerState.yaw:playerRoot.rotation.y)+camYaw,d=playerState.driving?9.5:6.8;
+ const p=playerState.driving?carRoot.position:playerRoot.position,yaw=playerState.driving?playerState.yaw+camYaw:camYaw,d=playerState.driving?9.5:6.8;
  const target=new THREE.Vector3(p.x+Math.sin(yaw)*d,p.y+(playerState.driving?4.3:3.3)+camPitch*2.7,p.z+Math.cos(yaw)*d);
  camera.position.lerp(target,1-Math.pow(.001,dt));camera.lookAt(p.x,p.y+(playerState.driving?1.1:1.35),p.z);
 }
@@ -202,7 +202,7 @@ function tickEnvironment(dt){
 }
 function resize(){camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.35));}
 addEventListener('resize',resize);
-let last=performance.now();function loop(now){requestAnimationFrame(loop);const dt=Math.min(.04,(now-last)/1000);last=now;if(started){tickPlayer(dt);tickNPC(dt);tickEnvironment(dt);cameraFollow(dt);hitCooldown=Math.max(0,hitCooldown-dt);const n=nearestNPC();$('#touchTalk').classList.toggle('hidden',!n||playerState.driving);$('#touchHit').classList.toggle('hidden',!n||playerState.driving);}renderer.render(scene,camera);}
+let last=performance.now();function loop(now){requestAnimationFrame(loop);const dt=Math.min(.04,(now-last)/1000);last=now;if(started){tickPlayer(dt);tickNPC(dt);tickEnvironment(dt);cameraFollow(dt);hitCooldown=Math.max(0,hitCooldown-dt);const n=nearestNPC();$('#touchDrive').classList.toggle('hidden',playerState.driving);$('#touchTalk').classList.toggle('hidden',!n||playerState.driving);$('#touchHit').classList.toggle('hidden',!n||playerState.driving);}renderer.render(scene,camera);}
 async function loadAsset(url,label,pct){try{progress(pct,label);const gltf=await loader.loadAsync(url);return gltf;}catch(e){console.error(label,e);return null;}}
 async function boot(){
  try{
@@ -216,7 +216,7 @@ async function boot(){
   const car=await loadAsset(ASSETS.car,'در حال دریافت خودرو…',73);
   if(car){carScene=car.scene;setupCar();}else{const body=new THREE.Mesh(new THREE.BoxGeometry(2,1,4),new THREE.MeshStandardMaterial({color:0x218e80,metalness:.5,roughness:.3}));body.position.y=.6;carRoot.add(body);toast('خودرو اصلی بارگذاری نشد؛ خودرو جایگزین فعال شد');}
   progress(88,'ساخت NPCهای متحرک');
-  playerState.x=0;playerState.z=0;carRoot.position.set(5,groundAt(5,0),-2);carRoot.rotation.y=-Math.PI/2;playerRoot.position.set(0,groundAt(0,0),0);carRoot.visible=true;playerRoot.visible=true;
+  playerState.x=0;playerState.z=0;playerRoot.position.set(0,groundAt(0,0),0);carRoot.position.set(3.2,groundAt(3.2,0),0);carRoot.rotation.y=-Math.PI/2;carRoot.visible=true;playerRoot.visible=true;$('#mode').textContent='ON FOOT';$('#switch').textContent='سوار خودرو';
   for(let i=0;i<8;i++)spawnNPC(i);
   progress(100,'جهان آماده است');
  }catch(e){console.error(e);progress(100,'بازی با محیط جایگزین آماده شد');}
