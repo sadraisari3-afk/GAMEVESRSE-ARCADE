@@ -23,6 +23,13 @@ button{color:#f5faf7;background:#102732e8;border:1px solid #ffffff39;border-radi
 #hint{position:absolute;bottom:12px;left:12px;padding:10px 12px;color:#c1d5d0;font-size:10px;line-height:1.6;max-width:260px}
 #touch{display:none;position:fixed;inset:0;z-index:4;pointer-events:none;user-select:none;-webkit-user-select:none}.pad{position:absolute;left:clamp(16px,3vw,34px);bottom:max(20px,env(safe-area-inset-bottom));display:grid;grid-template-columns:repeat(3,clamp(54px,7vw,72px));grid-template-rows:repeat(2,clamp(54px,7vw,72px));grid-template-areas:". up ." "left down right";gap:7px;pointer-events:auto;padding:9px;border:1px solid #b9f4ff45;border-radius:25px;background:linear-gradient(145deg,#102b3bd9,#061722c9);backdrop-filter:blur(15px);box-shadow:0 12px 30px #0007,inset 0 1px #ffffff20}.tbtn,.carControlButton{display:grid;place-items:center;min-width:0;min-height:0;padding:0;width:clamp(54px,7vw,72px);height:clamp(54px,7vw,72px);border-radius:20px;background:linear-gradient(145deg,#1c3e50ed,#0a1e2beF);border:1px solid #b8e9f15c;color:#f4fbff;font-size:clamp(20px,3vw,27px);font-weight:900;box-shadow:0 7px 17px #0006,inset 0 1px #ffffff20;touch-action:none}.tbtn:active,.carControlButton:active{background:linear-gradient(145deg,#397d79,#174c56);transform:scale(.96)}.touchActions{position:absolute;right:clamp(16px,3vw,34px);bottom:max(20px,env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:10px;pointer-events:auto}.touchActions button{min-width:clamp(90px,11vw,120px);min-height:clamp(52px,7vw,66px);border-radius:19px;font-size:clamp(12px,1.8vw,15px);font-weight:900;border:1px solid #ffffff55;box-shadow:0 8px 22px #0007;backdrop-filter:blur(12px)}#touchTalk{background:linear-gradient(145deg,#a5d9ae,#559f85);color:#102a25}#touchHit{background:linear-gradient(145deg,#d58c58,#8b4c32);color:#fff}#touchDrive{background:linear-gradient(145deg,#a5e5bb,#3d9b78);color:#102a25;min-width:clamp(110px,13vw,145px);font-size:clamp(12px,1.8vw,15px);border:1px solid #e0ffe8}.carControls{position:absolute;inset:0;pointer-events:none}.steeringControls,.pedalControls{position:absolute;bottom:max(20px,env(safe-area-inset-bottom));display:flex;align-items:flex-end;gap:10px;pointer-events:auto}.steeringControls{left:clamp(16px,3vw,34px);padding:9px;border:1px solid #b9f4ff45;border-radius:25px;background:linear-gradient(145deg,#102b3bd9,#061722c9);backdrop-filter:blur(15px);box-shadow:0 12px 30px #0007}.pedalControls{right:clamp(16px,3vw,34px);gap:12px}.carControlButton{width:clamp(62px,8vw,82px);height:clamp(62px,8vw,82px);border-radius:22px;font-size:clamp(18px,2.4vw,24px)}.gasPedal{width:clamp(76px,10vw,104px);height:clamp(82px,11vw,112px);background:linear-gradient(145deg,#239a75,#126048);color:white;font-size:clamp(15px,2vw,19px);border-color:#a8f3d0}.brakePedal{width:clamp(68px,9vw,92px);height:clamp(72px,9.5vw,98px);background:linear-gradient(145deg,#c04c4c,#812e35);color:white;font-size:clamp(13px,1.8vw,16px);border-color:#ffc1bd}
 @media(pointer:coarse),(max-width:800px){#touch{display:block}#hint{bottom:145px;max-width:185px;font-size:9px}.actions{top:80px}.brand{top:10px;left:10px}.stats{top:10px;right:10px}}
+@supports(height:100dvh){html,body{height:100dvh}#loading,#start,#hud,#touch{height:100dvh}}
+#rotateHint{display:none;position:fixed;inset:0;z-index:30;place-items:center;padding:22px;text-align:center;background:#06131ff2;backdrop-filter:blur(16px)}
+#rotateHint .card{width:min(90vw,390px)}
+#rotateHint .rotateIcon{font-size:52px;line-height:1.4;display:block;margin-bottom:8px}
+@media(orientation:portrait) and (pointer:coarse){body.game-started #rotateHint{display:grid}}
+@media(orientation:landscape) and (pointer:coarse){#hint{max-width:205px}.touchActions{bottom:max(14px,env(safe-area-inset-bottom))}.pad,.steeringControls{bottom:max(14px,env(safe-area-inset-bottom))}.pedalControls{bottom:max(14px,env(safe-area-inset-bottom))}}
+button{-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/"}}</script>
 </head>
@@ -31,6 +38,10 @@ button{color:#f5faf7;background:#102732e8;border:1px solid #ffffff39;border-radi
 <div id="start" class="hidden"><div class="card"><h1>GRAND HORIZON</h1><p>یک جهان سه‌بعدی برای گشت‌وگذار؛ رانندگی، پیاده‌روی، آب‌وهوا و NPCهای متحرک.</p><button id="play">ورود به جهان</button><p style="font-size:10px">نسخهٔ مرورگری · مناسب موبایل در حالت افقی</p></div></div>
 <div id="hud" class="hidden"><div class="brand panel"><b>GRAND HORIZON</b><small>LIVING WORLD · ANDROID WEB</small></div><div class="stats panel"><b id="speed">000</b> <span style="font-size:9px;color:#abc">KM/H</span><small id="mode">ON FOOT</small></div><div class="actions"><button id="weather">آب‌وهوا: صاف</button><button id="time">زمان: روز</button><button id="switch">سوار خودرو</button></div><div id="toast" class="panel"></div><div id="hint" class="panel">WASD / فلش‌ها: حرکت · E: سوار/پیاده · Shift: سرعت بیشتر<br>کشیدن صفحه: چرخاندن دوربین</div></div>
 <div id="touch"><div id="footControls" class="pad"><button class="tbtn" data-k="forward" style="grid-area:up" aria-label="جلو">▲</button><button class="tbtn" data-k="left" style="grid-area:left" aria-label="چپ">◀</button><button class="tbtn" data-k="back" style="grid-area:down" aria-label="عقب">▼</button><button class="tbtn" data-k="right" style="grid-area:right" aria-label="راست">▶</button></div><div id="carControls" class="carControls hidden"><div class="steeringControls"><button class="carControlButton" data-drive="left" aria-label="فرمان چپ">◀</button><button class="carControlButton" data-drive="right" aria-label="فرمان راست">▶</button></div><div class="pedalControls"><button class="carControlButton brakePedal" data-drive="brake">ترمز</button><button class="carControlButton gasPedal" data-drive="gas">گاز</button></div></div><div class="touchActions"><button id="touchDrive" class="hidden">🚗 سوار خودرو</button><button id="touchTalk" class="hidden">تعامل</button><button id="touchHit" class="hidden">ضربه</button></div></div>
+<div id="rotateHint"><div class="card"><span class="rotateIcon">📱 ↻</span><h1>گوشی را افقی کن</h1><p>برای نمایش کامل دنیای GRAND HORIZON، گوشی را به حالت افقی بچرخان. بعد از چرخش، بازی خودش ادامه پیدا می‌کند.</p></div></div>
+<script>
+(()=>{try{const ok=!!(window.HTMLScriptElement&&HTMLScriptElement.supports&&HTMLScriptElement.supports('importmap'));if(!ok){const s=document.getElementById('loadstatus');if(s)s.textContent='مرورگر فعلی از Import Maps پشتیبانی نمی‌کند؛ بازی را با نسخهٔ جدید Chrome باز کن.';}}catch(e){}})();
+</script>
 <script type="module">
 import * as THREE from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
@@ -47,10 +58,42 @@ function progress(n,s){fill.style.width=n+'%';status.textContent=s}
 const loader=new GLTFLoader();
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x9fc9d3);scene.fog=new THREE.Fog(0x9fc9d3,220,980);
 const camera=new THREE.PerspectiveCamera(62,innerWidth/innerHeight,.1,1800);
-const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
+function showDeviceCompatibilityMessage(message){
+ const label=$('#loadstatus');
+ if(label)label.textContent=message;
+ const bar=$('#loadfill');if(bar)bar.style.width='100%';
+}
+const importMapsSupported=!!(window.HTMLScriptElement&&HTMLScriptElement.supports&&HTMLScriptElement.supports('importmap'));
+if(!importMapsSupported){
+ showDeviceCompatibilityMessage('مرورگر این نسخه از Import Maps پشتیبانی نمی‌کند. بازی را در Chrome به‌روز باز کن.');
+ throw new Error('Import Maps are required for this game build.');
+}
+const probeCanvas=document.createElement('canvas');
+const probeGL=probeCanvas.getContext('webgl2',{alpha:false,antialias:false});
+if(!probeGL){
+ showDeviceCompatibilityMessage('مرورگر نتوانست WebGL2 را فعال کند. Chrome را به‌روز کن و بازی را در تب عادی مرورگر باز کن، نه پنجرهٔ داخلی یک برنامه.');
+ throw new Error('WebGL2 is unavailable in the current browser context.');
+}
+const loseProbe=probeGL.getExtension('WEBGL_lose_context');
+if(loseProbe)loseProbe.loseContext();
+let renderer;
+try{
+ renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
+}catch(error){
+ showDeviceCompatibilityMessage('ساخت موتور گرافیکی ناموفق بود. مرورگر را ببند و دوباره با Chrome باز کن.');
+ throw error;
+}
 renderer.setPixelRatio(Math.min(devicePixelRatio,1.35));renderer.setSize(innerWidth,innerHeight);
 renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.05;
 renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;document.body.appendChild(renderer.domElement);
+renderer.domElement.addEventListener('webglcontextlost',event=>{
+ event.preventDefault();
+ showDeviceCompatibilityMessage('ارتباط گرافیک مرورگر موقتاً قطع شد. صفحه را دوباره بارگذاری کن تا بازی از نو شروع شود.');
+});
+renderer.domElement.addEventListener('webglcontextrestored',()=>{
+ resize();
+ toast('گرافیک دوباره متصل شد');
+});
 scene.add(new THREE.HemisphereLight(0xd7efff,0x394b3b,1.45));
 const sun=new THREE.DirectionalLight(0xffedcf,2.1);sun.position.set(-90,140,75);sun.castShadow=true;sun.shadow.mapSize.set(1536,1536);sun.shadow.camera.left=-160;sun.shadow.camera.right=160;sun.shadow.camera.top=160;sun.shadow.camera.bottom=-160;sun.shadow.bias=-.0002;scene.add(sun);
 const fallbackGround=new THREE.Mesh(new THREE.PlaneGeometry(600,600),new THREE.MeshStandardMaterial({color:0x526d50,roughness:1}));fallbackGround.rotation.x=-Math.PI/2;fallbackGround.position.y=-.12;fallbackGround.receiveShadow=true;scene.add(fallbackGround);
@@ -240,8 +283,21 @@ function setMode(){
 }
 $('#switch').onclick=setMode;addEventListener('keydown',e=>{const k=e.key.toLowerCase();input[k]=true;if(k==='e'&&!e.repeat)setMode();if(k==='f'&&!e.repeat)arcadeHit();if([' ','arrowup','arrowdown','arrowleft','arrowright'].includes(k))e.preventDefault();});
 addEventListener('keyup',e=>input[e.key.toLowerCase()]=false);
-document.querySelectorAll('[data-k]').forEach(el=>{const k=el.dataset.k;el.addEventListener('pointerdown',e=>{e.preventDefault();input[k]=true;el.setPointerCapture(e.pointerId);});['pointerup','pointercancel','lostpointercapture'].forEach(ev=>el.addEventListener(ev,()=>input[k]=false));});
- document.querySelectorAll('[data-drive]').forEach(el=>{const k=el.dataset.drive;el.addEventListener('pointerdown',e=>{e.preventDefault();driveInput[k]=true;el.setPointerCapture(e.pointerId);});['pointerup','pointercancel','lostpointercapture'].forEach(ev=>el.addEventListener(ev,()=>driveInput[k]=false));});
+function bindGameTouchButton(el,state,key){
+ const press=e=>{if(e.pointerType==='mouse'&&e.button!==0)return;e.preventDefault();state[key]=true;if(e.pointerId!==undefined&&el.setPointerCapture){try{el.setPointerCapture(e.pointerId);}catch(_){}}};
+ const release=e=>{if(e&&e.preventDefault)e.preventDefault();state[key]=false;};
+ if(window.PointerEvent){
+  el.addEventListener('pointerdown',press,{passive:false});
+  ['pointerup','pointercancel','lostpointercapture'].forEach(name=>el.addEventListener(name,release,{passive:false}));
+ }else{
+  el.addEventListener('touchstart',e=>{e.preventDefault();state[key]=true;},{passive:false});
+  ['touchend','touchcancel'].forEach(name=>el.addEventListener(name,release,{passive:false}));
+  el.addEventListener('mousedown',press);['mouseup','mouseleave'].forEach(name=>el.addEventListener(name,release));
+ }
+ el.addEventListener('contextmenu',e=>e.preventDefault());
+}
+document.querySelectorAll('[data-k]').forEach(el=>bindGameTouchButton(el,input,el.dataset.k));
+document.querySelectorAll('[data-drive]').forEach(el=>bindGameTouchButton(el,driveInput,el.dataset.drive));
  addEventListener('blur',()=>{Object.keys(driveInput).forEach(k=>driveInput[k]=false);Object.keys(input).forEach(k=>input[k]=false);});
 renderer.domElement.addEventListener('pointerdown',e=>pointer={x:e.clientX,y:e.clientY,id:e.pointerId});
 renderer.domElement.addEventListener('pointermove',e=>{if(!pointer||pointer.id!==e.pointerId)return;camYaw-=(e.clientX-pointer.x)*.0032;camPitch=THREE.MathUtils.clamp(camPitch+(e.clientY-pointer.y)*.0015,-.06,.30);pointer.x=e.clientX;pointer.y=e.clientY;});
@@ -311,8 +367,18 @@ function tickEnvironment(dt){
  scene.background.lerp(new THREE.Color(night?0x101b31:0x9fc9d3),1-Math.exp(-dt*1.1));
  scene.fog.color.lerp(new THREE.Color(night?0x172338:0x9fc9d3),1-Math.exp(-dt*1.1));
 }
-function resize(){camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.35));}
+function resize(){
+ const width=Math.max(1,Math.round(window.visualViewport?.width||innerWidth));
+ const height=Math.max(1,Math.round(window.visualViewport?.height||innerHeight));
+ camera.aspect=width/height;camera.updateProjectionMatrix();renderer.setSize(width,height,false);
+ renderer.setPixelRatio(Math.min(devicePixelRatio,1.35));
+}
+resize();
 addEventListener('resize',resize);
+addEventListener('orientationchange',()=>setTimeout(resize,120));
+if(window.visualViewport)window.visualViewport.addEventListener('resize',resize);
+if(screen.orientation&&screen.orientation.addEventListener)screen.orientation.addEventListener('change',resize);
+
 let last=performance.now();function loop(now){requestAnimationFrame(loop);const dt=Math.min(.04,(now-last)/1000);last=now;if(started){tickPlayer(dt);tickNPC(dt);tickEnvironment(dt);cameraFollow(dt);updateGameAudio(dt);hitCooldown=Math.max(0,hitCooldown-dt);const n=nearestNPC();$('#footControls').classList.toggle('hidden',playerState.driving);$('#carControls').classList.toggle('hidden',!playerState.driving);$('#touchDrive').classList.toggle('hidden',playerState.driving);$('#touchTalk').classList.toggle('hidden',!n||playerState.driving);$('#touchHit').classList.toggle('hidden',!n||playerState.driving);}renderer.render(scene,camera);}
 async function loadAsset(url,label,pct){try{progress(pct,label);const gltf=await loader.loadAsync(url);return gltf;}catch(e){console.error(label,e);return null;}}
 async function boot(){
@@ -342,9 +408,19 @@ async function boot(){
 }
 $('#play').onclick=async()=>{
  started=true;
+ document.body.classList.add('game-started');
  initGameAudio();
  $('#start').classList.add('hidden');
- try{if(document.documentElement.requestFullscreen)await document.documentElement.requestFullscreen();if(screen.orientation&&screen.orientation.lock)await screen.orientation.lock('landscape');}catch(e){}
+ try{
+  const requestFullscreen=document.documentElement.requestFullscreen||document.documentElement.webkitRequestFullscreen;
+  if(requestFullscreen)await requestFullscreen.call(document.documentElement);
+ }catch(e){}
+ try{
+  if(screen.orientation&&screen.orientation.lock)await screen.orientation.lock('landscape');
+ }catch(e){
+  // The portrait guidance overlay remains available when the browser denies orientation locking.
+ }
+ resize();
 };
 boot();requestAnimationFrame(loop);
 </script>
