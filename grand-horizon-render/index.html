@@ -71,9 +71,9 @@ function prepareWorld(root){
  worldReady=true;fallbackGround.visible=false;
  root.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;const mats=Array.isArray(o.material)?o.material:[o.material];for(const m of mats){if(m){if(m.map)m.map.colorSpace=THREE.SRGBColorSpace;if(m.emissiveMap)m.emissiveMap.colorSpace=THREE.SRGBColorSpace;m.needsUpdate=true;}}}});
 }
-function fitModel(root,targetXZ,targetHeight){
+function fitModel(root,target,axis='xz'){
  root.updateMatrixWorld(true);let b=new THREE.Box3().setFromObject(root),s=b.getSize(new THREE.Vector3()),c=b.getCenter(new THREE.Vector3());
- const denom=targetXZ?Math.max(s.x,s.z):s.y;const scale=(denom>0?targetXZ/denom:1);
+ const denom=axis==='y'?s.y:Math.max(s.x,s.z);const scale=(denom>0?target/denom:1);
  root.scale.setScalar(scale);root.position.x=-c.x*scale;root.position.z=-c.z*scale;
  root.updateMatrixWorld(true);b.setFromObject(root);root.position.y-=b.min.y;root.updateMatrixWorld(true);
  root.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;const mats=Array.isArray(o.material)?o.material:[o.material];for(const m of mats){if(m){if(m.map)m.map.colorSpace=THREE.SRGBColorSpace;m.needsUpdate=true;}}}});
@@ -87,7 +87,7 @@ function makeMixer(model,clips){
  if(acts.idle)acts.idle.play();return {mixer,acts};
 }
 function setAnim(actor,name){
- if(!actor.acts)return;const next=actor.acts[name]||actor.acts.idle||actor.acts.walk;if(!next||actor.current===next)return;
+ if(!actor||!actor.acts)return;const next=actor.acts[name]||actor.acts.idle||actor.acts.walk;if(!next||actor.current===next)return;
  Object.values(actor.acts).forEach(a=>{if(a!==next)a.fadeOut(.16);});next.reset().fadeIn(.16).play();actor.current=next;
 }
 let playerRoot=new THREE.Group();scene.add(playerRoot);playerRoot.visible=false;
@@ -99,12 +99,12 @@ function cloneCharacter(){
  return model;
 }
 function setupPlayer(){
- const model=cloneCharacter();fitModel(model,1.8,false);playerRoot.add(model);
+ const model=cloneCharacter();fitModel(model,1.8,'y');playerRoot.add(model);
  const a=makeMixer(model,charClips);playerMixer=a.mixer;playerActions=a.acts;playerActor={acts:a.acts,current:a.acts.idle||null};
 }
 let playerActor=null;
 function setupCar(){
- const model=carScene.clone(true);fitModel(model,4.35,false);carRoot.add(model);
+ const model=carScene.clone(true);fitModel(model,4.35,'xz');carRoot.add(model);
 }
 function makeFallbackPerson(group,index){
  const mat=(c)=>new THREE.MeshStandardMaterial({color:c,roughness:.8});
@@ -117,7 +117,7 @@ function makeFallbackPerson(group,index){
 }
 function spawnNPC(i){
  const g=new THREE.Group();scene.add(g);let model;
- if(charScene){model=cloneCharacter();fitModel(model,1.68,false);g.add(model);}
+ if(charScene){model=cloneCharacter();fitModel(model,1.68,'y');g.add(model);}
  else makeFallbackPerson(g,i);
  const a=model?makeMixer(model,charClips):{mixer:null,acts:{},current:null};
  const ang=i*Math.PI*2/8,rad=12+(i%3)*7,x=Math.cos(ang)*rad,z=Math.sin(ang)*rad;
@@ -173,7 +173,7 @@ function tickNPC(dt){
   if(dist<1.1||n.wait<0){n.wait=1.2+Math.random()*3.5;n.target.set((Math.random()-.5)*Math.min(90,worldRadius*.5),0,(Math.random()-.5)*Math.min(90,worldRadius*.5));}
   else{const step=Math.min(dist,1.15*dt);n.g.position.x+=dx/dist*step;n.g.position.z+=dz/dist*step;n.g.rotation.y=Math.atan2(-dx,-dz);}
   n.g.position.y=groundAt(n.g.position.x,n.g.position.z);
-  if(n.mixer){setAnim(n,{acts:n.acts,current:n.current},'walk');n.mixer.update(dt);}
+  if(n.mixer){if(n.acts.walk&&n.current!==n.acts.walk){Object.values(n.acts).forEach(a=>a.fadeOut(.16));n.acts.walk.reset().fadeIn(.16).play();n.current=n.acts.walk;}n.mixer.update(dt);}
  }
 }
 function nearestNPC(){
