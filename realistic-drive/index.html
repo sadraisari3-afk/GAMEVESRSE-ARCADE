@@ -156,6 +156,7 @@ function groundY(x,z){
  return hits.length?hits[0].point.y:swampBounds.min.y;
 }
 loadGlb(swampAssetUrl,'مرداب',g=>{
+ if(fallbackWorld)return;
  const swamp=g.scene;
  swamp.updateMatrixWorld(true);
  let b=new THREE.Box3().setFromObject(swamp);
@@ -180,6 +181,7 @@ const car=new THREE.Group();scene.add(car);car.visible=false;
 let carModel=null,vehicleWheels=[],carLoaded=false;
 const playButton=document.querySelector('#play');playButton.disabled=true;playButton.style.opacity='.55';\nconst loadWatchdog=setTimeout(()=>{if(!swampLoaded)buildSwampFallback();if(!carLoaded)makeFallbackCar();if(swampLoaded&&carLoaded)finishLoading();},12000);
 loadGlb('https://cdn.mint.gg/owned-artifacts/495f3c9bf3c505d59c74d64dcfb11f2864bf28befeef77b4efad1705df8cfc01','خودرو',g=>{
+ if(fallbackCar)return;
  carModel=g.scene;carModel.rotation.y=Math.PI;carModel.scale.setScalar(1);carModel.position.set(0,0,0);carModel.updateMatrixWorld(true);
  let bounds=new THREE.Box3().setFromObject(carModel),size=bounds.getSize(new THREE.Vector3());
  const horizontal=Math.max(size.x,size.z)||4.5,targetLength=4.55;
@@ -201,7 +203,7 @@ function finishLoading(){
  if(!carLoaded||!swampLoaded)return;
  car.visible=true;car.position.set(0,groundY(0,15)+.18,15);car.rotation.y=0;
  camera.position.set(0,5.5,30);camera.lookAt(0,1,8);
- loadText.textContent='محیط مرداب آماده است؛ وارد شو!';
+ loadText.textContent=fallbackWorld?'محیط مردابی آماده شد؛ ورود آزاد است.':'محیط مرداب اصلی آماده است؛ وارد شو!';
  playButton.disabled=false;playButton.style.opacity='1';
 }
 let speed=0,steer=0,heading=0,started=false;
