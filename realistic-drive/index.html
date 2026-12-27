@@ -11,7 +11,7 @@
 <body><div id="game"></div><div id="hud">
 <div class="top"><div class="brand glass">GRAND <span>HORIZON</span> · DRIVE</div><div class="stats glass"><div><span class="label">سرعت</span><b id="speedTop">۰ km/h</b></div><div><span class="label">منطقه</span><b id="weather">مرداب</b></div><div><span class="label">گرافیک</span><b>ULTRA</b></div></div></div>
 <div class="speed glass"><div><strong id="speed">0</strong><small>KM/H</small></div></div><div class="hint glass">WASD / کلیدهای جهت‌دار برای رانندگی · موبایل: دکمه‌ها</div>
-<div class="controls"><button class="ctrl" data-key="left">◀</button><button class="ctrl" data-key="right">▶</button></div><div class="pedals"><button class="ctrl" data-key="up">گاز ▲</button><button class="ctrl brake" data-key="down">ترمز ▼</button></div><div id="toast" class="glass"></div></div>
+<div class="controls"><button class="ctrl" data-key="left">◀</button><button class="ctrl" data-key="right">▶</button><button class="ctrl" id="nextCar">🚘</button></div><div id="vehicleName" class="glass" style="position:absolute;bottom:104px;left:14px;padding:8px 11px;font-size:11px">ماشین ۱ از ۴</div><div class="pedals"><button class="ctrl" data-key="up">گاز ▲</button><button class="ctrl brake" data-key="down">ترمز ▼</button></div><div id="toast" class="glass"></div></div>
 <div class="start" id="start"><div class="panel glass"><h1>GRAND <span>HORIZON</span></h1><p>یک محیط طبیعی مردابی برای رانندگی آزاد؛ تمام جهان قبلی حذف شده است.<br>خودرو روی سطح محیط حرکت می‌کند.</p><button class="go" id="play">ورود به مرداب</button><div class="loading" id="load">در حال دریافت مدل اصلی مرداب و خودروی واقعی…</div></div></div>
 <script>
 window.__ghModuleStarted=false;
@@ -73,9 +73,12 @@ scene.add(new THREE.AmbientLight(0xffffff,.35));
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const worldHeight=()=>0;
 const nearRoad=()=>false;
-const swampAssetUrl='https://cdn.creativeclaw.co/u/6291407b/3d-models/4e2fdfb5-3ce9-4c3d-a232-f736a2b0ac2b.glb';
-let swampLoaded=false,swampBounds=null,swampMeshes=[];
-let swampFailed=false,carFailed=false;
+const worldAssetUrls=[
+ 'https://cdn.creativeclaw.co/u/6291407b/3d-models/4e2fdfb5-3ce9-4c3d-a232-f736a2b0ac2b.glb',
+ 'https://cdn.creativeclaw.co/u/6291407b/3d-models/7c6a9b3a-9fe7-4c14-b1da-8ffe1a8e1e42.glb',
+ 'https://cdn.creativeclaw.co/u/6291407b/3d-models/e464eef7-e6b5-4134-87a6-214230e22202.glb'
+];
+let swampLoaded=false,swampBounds=null,swampMeshes=[],swampFailed=false,carFailed=false,worldReadyCount=0;
 const groundRay=new THREE.Raycaster(),down=new THREE.Vector3(0,-1,0);
 function groundY(x,z){
  if(!swampLoaded||!swampBounds)return 0;
@@ -83,29 +86,73 @@ function groundY(x,z){
  const hits=groundRay.intersectObjects(swampMeshes,false);
  return hits.length?hits[0].point.y:swampBounds.min.y;
 }
-loadGlb(swampAssetUrl,'مرداب',g=>{
- const swamp=g.scene;
- swamp.updateMatrixWorld(true);
- let b=new THREE.Box3().setFromObject(swamp);
+function addWorldPart(g,index){
+ const part=g.scene;part.updateMatrixWorld(true);
+ let b=new THREE.Box3().setFromObject(part);
  const s=b.getSize(new THREE.Vector3()),horizontal=Math.max(s.x,s.z);
- if(horizontal>0)swamp.scale.setScalar(260/horizontal);
- swamp.updateMatrixWorld(true);
- b.setFromObject(swamp);
- const center=b.getCenter(new THREE.Vector3());
- swamp.position.x-=center.x;swamp.position.z-=center.z;swamp.position.y-=b.min.y;
- swamp.updateMatrixWorld(true);
- swamp.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;swampMeshes.push(o);}});
- scene.add(swamp);
- swampBounds=new THREE.Box3().setFromObject(swamp);
- swampLoaded=true;
- loadText.textContent=carLoaded?'مرداب آماده است؛ وارد شو!':'در حال بارگذاری خودرو و مرداب…';
- if(carLoaded)finishLoading();
-},err=>{
- console.error('Swamp GLB error',err);
- swampFailed=true;loadText.textContent='بارگذاری مدل اصلی مرداب ناموفق بود: '+String(err?.message||err).slice(0,120);
-});
+ if(horizontal>0)part.scale.setScalar(250/horizontal);
+ part.updateMatrixWorld(true);b.setFromObject(part);
+ const center=b.getCenter(new THREE.Vector3()),offsets=[0,255,-255];
+ part.position.x+=offsets[index]-center.x;
+ part.position.z-=center.z;part.position.y-=b.min.y;part.updateMatrixWorld(true);
+ part.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;swampMeshes.push(o);}});
+ scene.add(part);
+ const pb=new THREE.Box3().setFromObject(part);
+ if(!swampBounds)swampBounds=pb.clone();else swampBounds.union(pb);
+ worldReadyCount++;
+ if(worldReadyCount===worldAssetUrls.length){
+  swampLoaded=true;
+  loadText.textContent=carLoaded?'سه بخش جهان آماده‌اند؛ وارد شو!':'در حال آماده‌سازی چهار خودرو…';
+  if(carLoaded)finishLoading();
+ }
+}
+worldAssetUrls.forEach((url,index)=>loadGlb(url,'بخش جهان '+(index+1),g=>addWorldPart(g,index),err=>{
+ console.error('World part error',index,err);swampFailed=true;
+ loadText.textContent='بارگذاری یکی از بخش‌های جهان ناموفق بود: '+String(err?.message||err).slice(0,100);
+}));
 const car=new THREE.Group();scene.add(car);car.visible=false;
-let carModel=null,vehicleWheels=[],carLoaded=false;
+let carModel=null,vehicleWheels=[],carLoaded=false,availableCars=[],activeCarIndex=0;
+function normalizeVehicle(g){
+ const model=g.scene;model.rotation.y=Math.PI;model.scale.setScalar(1);model.position.set(0,0,0);model.updateMatrixWorld(true);
+ let bounds=new THREE.Box3().setFromObject(model),size=bounds.getSize(new THREE.Vector3());
+ const horizontal=Math.max(size.x,size.z)||4.5;
+ model.scale.setScalar(4.55/horizontal);model.updateMatrixWorld(true);
+ bounds.setFromObject(model);const center=bounds.getCenter(new THREE.Vector3());
+ model.position.x-=center.x;model.position.z-=center.z;model.position.y-=bounds.min.y;model.updateMatrixWorld(true);
+ const wheels=[];
+ model.traverse(o=>{
+  if(o.isMesh){o.castShadow=true;o.receiveShadow=true;if(o.material&&'envMapIntensity'in o.material)o.material.envMapIntensity=1.65;}
+  if(o.name&&/(wheel|tire|tyre)/i.test(o.name))wheels.push({node:o,front:/(front|fl|fr)/i.test(o.name),baseY:o.rotation.y,sign:/(left|_l|fl|rl)/i.test(o.name)?-1:1});
+ });
+ return {model,wheels};
+}
+const vehicleUrls=[
+ 'https://cdn.creativeclaw.co/u/6291407b/3d-models/6d5b0040-b33c-460d-b752-2daabde608fc.glb',
+ 'https://cdn.creativeclaw.co/u/6291407b/3d-models/025bb2d4-0ae8-49ab-9376-6a240f558a9d.glb',
+ 'https://cdn.creativeclaw.co/u/6291407b/3d-models/0069be7d-b8f2-4d41-845a-7c61d105ca9f.glb',
+ 'https://cdn.creativeclaw.co/u/6291407b/3d-models/228114e2-cb69-4785-9dc9-d0b347e28bfc.glb'
+];
+function activateCar(index){
+ if(!availableCars.length)return;
+ activeCarIndex=(index+availableCars.length)%availableCars.length;
+ const selected=availableCars[activeCarIndex];
+ if(carModel)car.remove(carModel);
+ carModel=selected.model;vehicleWheels=selected.wheels;car.add(carModel);
+ const label=document.getElementById('vehicleName');
+ if(label)label.textContent='ماشین '+(activeCarIndex+1)+' از '+availableCars.length;
+}
+vehicleUrls.forEach((url,index)=>loadGlb(url,'خودرو '+(index+1),g=>{
+ availableCars[index]=normalizeVehicle(g);
+ if(index===0)activateCar(0);
+ if(availableCars.filter(Boolean).length===vehicleUrls.length){
+  carLoaded=true;
+  loadText.textContent=swampLoaded?'سه بخش جهان و چهار ماشین آماده‌اند؛ وارد شو!':'در حال بارگذاری سه بخش جهان…';
+  if(swampLoaded)finishLoading();
+ }
+},err=>{
+ console.error('Vehicle GLB error',index,err);carFailed=true;
+ loadText.textContent='بارگذاری ماشین '+(index+1)+' ناموفق بود: '+String(err?.message||err).slice(0,100);
+}));
 const playButton=document.querySelector('#play');playButton.disabled=true;playButton.style.opacity='.55';
 const loadWatchdog=setTimeout(()=>{
  if(!swampLoaded||!carLoaded){
@@ -172,7 +219,8 @@ addEventListener('keyup',e=>{
 });
 addEventListener('blur',()=>Object.keys(keys).forEach(k=>keys[k]=false));
 document.addEventListener('visibilitychange',()=>{if(document.hidden)Object.keys(keys).forEach(k=>keys[k]=false);});
-document.querySelector('#play').onclick=()=>{if(carLoaded){started=true;document.querySelector('#start').style.display='none';}};
+document.querySelector('#play').onclick=()=>{if(carLoaded&&swampLoaded){started=true;document.querySelector('#start').style.display='none';}};
+document.querySelector('#nextCar').addEventListener('click',()=>{if(availableCars.length)activateCar(activeCarIndex+1);});
 function areaName(x,z){
  return 'مرداب';
 }
