@@ -73,7 +73,7 @@ scene.add(new THREE.AmbientLight(0xffffff,.35));
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const worldHeight=()=>0;
 const nearRoad=()=>false;
-const swampAssetUrl='./assets/swamp.glb';
+const swampAssetUrl='https://cdn.creativeclaw.co/u/6291407b/3d-models/2e2ee22e-0c3c-4472-a9f4-913a6d2efdb5.glb';
 let swampLoaded=false,swampBounds=null,swampMeshes=[];
 let swampFailed=false,carFailed=false;
 const groundRay=new THREE.Raycaster(),down=new THREE.Vector3(0,-1,0);
@@ -113,7 +113,7 @@ const loadWatchdog=setTimeout(()=>{
   loadText.textContent='هنوز در حال دریافت '+pending+'…';
  }
 },20000);
-loadGlb('./assets/car.glb','خودرو',g=>{
+loadGlb('https://cdn.mint.gg/owned-artifacts/495f3c9bf3c505d59c74d64dcfb11f2864bf28befeef77b4efad1705df8cfc01','خودرو',g=>{
  carModel=g.scene;carModel.rotation.y=Math.PI;carModel.scale.setScalar(1);carModel.position.set(0,0,0);carModel.updateMatrixWorld(true);
  let bounds=new THREE.Box3().setFromObject(carModel),size=bounds.getSize(new THREE.Vector3());
  const horizontal=Math.max(size.x,size.z)||4.5,targetLength=4.55;
