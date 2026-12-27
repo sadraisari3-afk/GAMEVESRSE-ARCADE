@@ -9,10 +9,10 @@
 </style>
 </head>
 <body><div id="game"></div><div id="hud">
-<div class="top"><div class="brand glass">GRAND <span>HORIZON</span> · DRIVE</div><div class="stats glass"><div><span class="label">سرعت</span><b id="speedTop">۰ km/h</b></div><div><span class="label">منطقه</span><b id="weather">شهر</b></div><div><span class="label">گرافیک</span><b>ULTRA</b></div></div></div>
+<div class="top"><div class="brand glass">GRAND <span>HORIZON</span> · DRIVE</div><div class="stats glass"><div><span class="label">سرعت</span><b id="speedTop">۰ km/h</b></div><div><span class="label">منطقه</span><b id="weather">مرداب</b></div><div><span class="label">گرافیک</span><b>ULTRA</b></div></div></div>
 <div class="speed glass"><div><strong id="speed">0</strong><small>KM/H</small></div></div><div class="hint glass">WASD / کلیدهای جهت‌دار برای رانندگی · موبایل: دکمه‌ها</div>
 <div class="controls"><button class="ctrl" data-key="left">◀</button><button class="ctrl" data-key="right">▶</button></div><div class="pedals"><button class="ctrl" data-key="up">گاز ▲</button><button class="ctrl brake" data-key="down">ترمز ▼</button></div><div id="toast" class="glass"></div></div>
-<div class="start" id="start"><div class="panel glass"><h1>GRAND <span>HORIZON</span></h1><p>یک نقشهٔ بزرگ برای رانندگی آزاد: شهر، جنگل، کوهستان، دشت و ساحل؛ بدون اجبار به یک مسیر مشخص.<br>خودرو روی زمین می‌نشیند و جاده‌ها چندشاخه‌اند.</p><button class="go" id="play">ورود به شهر و رانندگی</button><div class="loading" id="load">در حال ساخت محیط و بارگذاری خودروی واقعی…</div></div></div>
+<div class="start" id="start"><div class="panel glass"><h1>GRAND <span>HORIZON</span></h1><p>یک محیط طبیعی مردابی برای رانندگی آزاد؛ تمام جهان قبلی حذف شده است.<br>خودرو روی سطح محیط حرکت می‌کند.</p><button class="go" id="play">ورود به مرداب</button><div class="loading" id="load">در حال ساخت محیط و بارگذاری خودروی واقعی…</div></div></div>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.164.1/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.164.1/examples/jsm/"}}</script>
 <script type="module">
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.164.1/build/three.module.js';
@@ -31,390 +31,44 @@ skyUniforms.turbidity.value=4.1;skyUniforms.rayleigh.value=2.15;skyUniforms.mieC
 const sunDirection=new THREE.Vector3(-.12,.96,.24).normalize();
 skyUniforms.sunPosition.value.copy(sunDirection);
 const camera=new THREE.PerspectiveCamera(63,innerWidth/innerHeight,.1,2400);
-const textureLoader=new THREE.TextureLoader();
-const maxAniso=renderer.capabilities.getMaxAnisotropy();
-function tiled(path,repeat=1,onLoad){
- const t=textureLoader.load(path,onLoad);
- t.wrapS=THREE.RepeatWrapping;t.wrapT=THREE.RepeatWrapping;
- t.repeat.set(repeat,repeat);t.anisotropy=Math.min(8,maxAniso);
- t.colorSpace=THREE.SRGBColorSpace;
- return t;
-}
-function makeHeightMap(img,repeat=1){
- const canvas=document.createElement('canvas');canvas.width=img.width;canvas.height=img.height;
- const ctx=canvas.getContext('2d',{willReadFrequently:true});ctx.drawImage(img,0,0);
- const frame=ctx.getImageData(0,0,canvas.width,canvas.height),p=frame.data;
- for(let i=0;i<p.length;i+=4){
-  const v=(p[i]*.299+p[i+1]*.587+p[i+2]*.114);
-  const c=Math.max(0,Math.min(255,128+(v-128)*1.45));
-  p[i]=p[i+1]=p[i+2]=c;p[i+3]=255;
- }
- ctx.putImageData(frame,0,0);
- const map=new THREE.CanvasTexture(canvas);map.wrapS=map.wrapT=THREE.RepeatWrapping;map.repeat.set(repeat,repeat);map.anisotropy=Math.min(8,maxAniso);return map;
-}
-const panorama=textureLoader.load('./assets/daytime-hdri.jpg');
-panorama.mapping=THREE.EquirectangularReflectionMapping;panorama.colorSpace=THREE.SRGBColorSpace;
-panorama.anisotropy=Math.min(8,maxAniso);
-panorama.needsUpdate=true;scene.environment=panorama;scene.environmentIntensity=1.35;
-let grassMat,roadMat,dirtRoadMat;
-const grassTex=tiled('./assets/grass.jpg',1,tex=>{if(grassMat){grassMat.bumpMap=makeHeightMap(tex.image,1);grassMat.bumpScale=.13;grassMat.needsUpdate=true;}});
-const asphaltTex=tiled('./assets/asphalt.jpg',1,tex=>{if(roadMat){roadMat.bumpMap=makeHeightMap(tex.image,1);roadMat.bumpScale=.055;roadMat.needsUpdate=true;}});
-const dirtTex=tiled('./assets/dirt.jpg',1,tex=>{if(dirtRoadMat){dirtRoadMat.bumpMap=makeHeightMap(tex.image,1);dirtRoadMat.bumpScale=.12;dirtRoadMat.needsUpdate=true;}});
-const facadeTex=tiled('./assets/city-facade.jpg',1);
-const rockTex=tiled('./assets/rock.jpg',1,tex=>{if(rockMat){rockMat.bumpMap=makeHeightMap(tex.image,1);rockMat.bumpScale=.2;rockMat.needsUpdate=true;}});
-const mat=(color,rough=.8,metal=0)=>new THREE.MeshStandardMaterial({color,roughness:rough,metalness:metal});
-const windowMat=new THREE.MeshPhysicalMaterial({color:0x9bcbdc,roughness:.085,metalness:.18,clearcoat:1,clearcoatRoughness:.04,envMapIntensity:1.8});
-const windowFrameMat=mat(0x25363d,.43,.48);
-const windowFrameInstances=new THREE.InstancedMesh(new THREE.BoxGeometry(1.94,1.94,.13),windowFrameMat,5200);
-const windowGlassInstances=new THREE.InstancedMesh(new THREE.BoxGeometry(1.72,1.72,.045),windowMat,5200);
-const windowFrameDummy=new THREE.Object3D(),windowGlassDummy=new THREE.Object3D();
-let windowInstanceCount=0;
-function addBuildingWindow(x,y,z,rotationY){
- if(windowInstanceCount>=5200)return;
- windowFrameDummy.position.set(x,y,z);windowFrameDummy.rotation.set(0,rotationY,0);windowFrameDummy.scale.set(1,1,1);windowFrameDummy.updateMatrix();windowFrameInstances.setMatrixAt(windowInstanceCount,windowFrameDummy.matrix);
- windowGlassDummy.position.set(x+Math.sin(rotationY)*.085,y,z+Math.cos(rotationY)*.085);
- windowGlassDummy.rotation.copy(windowFrameDummy.rotation);windowGlassDummy.scale.set(1,1,1);windowGlassDummy.updateMatrix();windowGlassInstances.setMatrixAt(windowInstanceCount,windowGlassDummy.matrix);
- windowInstanceCount++;
-}
-const darkMat=mat(0x222b30,.48,.35);
-const concreteMat=mat(0xb0a99b,.9);
-const sandMat=mat(0xbba17d,.95);
-let rockMat;
-roadMat=new THREE.MeshStandardMaterial({map:asphaltTex,roughness:.88,metalness:.02});
-dirtRoadMat=new THREE.MeshStandardMaterial({map:dirtTex,roughness:1,metalness:0});
-const cityFacadeMat=new THREE.MeshStandardMaterial({map:facadeTex,roughness:.62,metalness:.14});
-grassMat=new THREE.MeshStandardMaterial({map:grassTex,roughness:1,metalness:0});
-const hemi=new THREE.HemisphereLight(0xe4f6ff,0x8c9870,2.25);scene.add(hemi);
-const sun=new THREE.DirectionalLight(0xfff6df,4.25);
-sun.position.copy(sunDirection).multiplyScalar(430);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.radius=3;
-sun.shadow.camera.left=-680;sun.shadow.camera.right=680;sun.shadow.camera.top=680;sun.shadow.camera.bottom=-680;
-sun.shadow.bias=-.00012;sun.shadow.normalBias=.025;sun.shadow.camera.near=1;sun.shadow.camera.far=1600;scene.add(sun);
-scene.add(new THREE.AmbientLight(0xffffff,.2));
+const loader=new GLTFLoader();
+const hemi=new THREE.HemisphereLight(0xe4f6ff,0x35452e,2.1);scene.add(hemi);
+const sun=new THREE.DirectionalLight(0xfff1d2,3.2);
+sun.position.set(-120,260,90);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-220;sun.shadow.camera.right=220;sun.shadow.camera.top=220;sun.shadow.camera.bottom=-220;sun.shadow.camera.far=700;scene.add(sun);
+scene.add(new THREE.AmbientLight(0xffffff,.35));
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
-const smooth=(a,b,x)=>{const t=clamp((x-a)/(b-a),0,1);return t*t*(3-2*t)};
-const gauss=(x,z,cx,cz,sx,sz)=>Math.exp(-(((x-cx)*(x-cx))/(sx*sx)+((z-cz)*(z-cz))/(sz*sz)));
-function hash2(x,z){
- const n=Math.sin(x*127.1+z*311.7)*43758.5453123;
- return (n-Math.floor(n))*2-1;
+const worldHeight=()=>0;
+const nearRoad=()=>false;
+const swampAssetUrl='https://cdn.creativeclaw.co/u/6291407b/3d-models/f78e1436-1b83-46e2-bfcd-576ceaa2ee0b.glb';
+let swampLoaded=false,swampBounds=null,swampMeshes=[];
+const groundRay=new THREE.Raycaster(),down=new THREE.Vector3(0,-1,0);
+function groundY(x,z){
+ if(!swampLoaded||!swampBounds)return 0;
+ groundRay.set(new THREE.Vector3(x,swampBounds.max.y+1000,z),down);
+ const hits=groundRay.intersectObjects(swampMeshes,false);
+ return hits.length?hits[0].point.y:swampBounds.min.y;
 }
-function valueNoise(x,z){
- const ix=Math.floor(x),iz=Math.floor(z),fx=x-ix,fz=z-iz;
- const ux=fx*fx*(3-2*fx),uz=fz*fz*(3-2*fz);
- const a=hash2(ix,iz),b=hash2(ix+1,iz),c=hash2(ix,iz+1),d=hash2(ix+1,iz+1);
- return THREE.MathUtils.lerp(THREE.MathUtils.lerp(a,b,ux),THREE.MathUtils.lerp(c,d,ux),uz);
-}
-function fbm(x,z){
- let sum=0,amp=.56,freq=1,norm=0;
- for(let i=0;i<5;i++){sum+=valueNoise(x*freq,z*freq)*amp;norm+=amp;amp*=.52;freq*=2.03;}
- return sum/norm;
-}
-function worldHeight(x,z){
- const town=1-smooth(95,330,Math.hypot(x-5,z-5));
- const west=smooth(170,710,-x);
- const northSouth=smooth(300,820,Math.abs(z));
- const eastHigh=smooth(360,820,x-220)*.58;
- const mountainMask=Math.max(west,northSouth*.74,eastHigh);
- const broad=fbm(x*.0024,z*.0024)*48;
- const mid=fbm(x*.007,z*.007)*17;
- const ridge=(1-Math.abs(fbm(x*.0034,z*.0034)))*38;
- const fine=fbm(x*.023,z*.023)*2.7;
- let height=(broad+mid+ridge)*mountainMask*(1-town*.94)+fine*(1-town*.7);
- height+=2.2*Math.sin(x*.008)*Math.cos(z*.009)*(1-town);
- const coast=smooth(520,700,x);
- height=height*(1-coast)-4.6*coast;
- return height;
-}
-const unitBoxGeometry=new THREE.BoxGeometry(1,1,1);
-function box(w,h,d,material,x,y,z,cast=true,receive=true){
- const m=new THREE.Mesh(unitBoxGeometry,material);m.scale.set(w,h,d);
- m.position.set(x,y,z);m.castShadow=cast;m.receiveShadow=receive;scene.add(m);return m;
-}
-function terrainMesh(){
- const size=2400,segments=320,half=size/2,positions=[],uvs=[],indices=[];
- for(let iz=0;iz<=segments;iz++)for(let ix=0;ix<=segments;ix++){
-  const x=-half+size*ix/segments,z=-half+size*iz/segments;
-  positions.push(x,worldHeight(x,z),z);uvs.push(x/18,z/18);
-  if(ix<segments&&iz<segments){
-   const a=iz*(segments+1)+ix,b=a+1,c=a+(segments+1),d=c+1;
-   indices.push(a,c,b,b,c,d);
-  }
- }
- const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));
- g.setAttribute('uv',new THREE.Float32BufferAttribute(uvs,2));g.setIndex(indices);g.computeVertexNormals();
- const m=new THREE.Mesh(g,grassMat);m.receiveShadow=true;scene.add(m);return m;
-}
-terrainMesh();
-function makeWaterNormal(size=256){
- const data=new Uint8Array(size*size*4);
- const h=(x,y)=>Math.sin(x*.095+Math.sin(y*.043)*1.3)*.45+Math.cos(y*.12+Math.sin(x*.052)*.8)*.28+Math.sin((x+y)*.038)*.14;
- for(let y=0;y<size;y++)for(let x=0;x<size;x++){
-  const dx=h(x+1,y)-h(x-1,y),dy=h(x,y+1)-h(x,y-1);
-  let nx=-dx*5,ny=-dy*5,nz=1.0,len=Math.hypot(nx,ny,nz);nx/=len;ny/=len;nz/=len;
-  const k=(y*size+x)*4;data[k]=Math.round((nx*.5+.5)*255);data[k+1]=Math.round((ny*.5+.5)*255);data[k+2]=Math.round((nz*.5+.5)*255);data[k+3]=255;
- }
- const t=new THREE.DataTexture(data,size,size,THREE.RGBAFormat);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(18,18);t.magFilter=THREE.LinearFilter;t.minFilter=THREE.LinearMipmapLinearFilter;t.generateMipmaps=true;t.needsUpdate=true;return t;
-}
-const waterNormalMap=makeWaterNormal();
-const oceanMat=new THREE.MeshPhysicalMaterial({color:0x2096b5,roughness:.13,metalness:.16,clearcoat:1,clearcoatRoughness:.035,envMapIntensity:2,normalMap:waterNormalMap,normalScale:new THREE.Vector2(.48,.48)});
-const ocean=new THREE.Mesh(new THREE.PlaneGeometry(1500,1900,1,1),oceanMat);
-ocean.rotation.x=-Math.PI/2;ocean.position.set(1430,-4.42,0);ocean.receiveShadow=true;scene.add(ocean);
-const shore=new THREE.Mesh(new THREE.PlaneGeometry(280,1900),sandMat);
-shore.rotation.x=-Math.PI/2;shore.position.set(620,-4.15,0);shore.receiveShadow=true;scene.add(shore);
-const roadSpecs=[
- {name:'Coastal Highway',width:13,kind:'asphalt',points:[[0,650],[20,450],[8,280],[0,140],[0,15],[55,-160],[180,-300],[350,-330],[520,-245],[640,-90]]},
- {name:'Northern Bypass',width:10,kind:'asphalt',points:[[-680,300],[-500,220],[-300,180],[-120,240],[80,310],[300,330],[520,250]]},
- {name:'Western Mountain Pass',width:9,kind:'asphalt',points:[[-660,-520],[-530,-380],[-370,-260],[-200,-270],[-50,-410],[140,-520],[340,-500]]},
- {name:'Forest Backroad',width:8,kind:'asphalt',points:[[-590,620],[-430,480],[-330,320],[-280,140],[-360,-50],[-520,-180]]},
- {name:'Dust Trail',width:7,kind:'dirt',points:[[250,520],[380,420],[430,260],[330,110],[260,-40],[420,-170],[590,-160]]},
- {name:'Town Ring',width:10,kind:'asphalt',closed:true,points:[[-205,-180],[-80,-240],[70,-215],[200,-100],[190,80],[70,210],[-100,210],[-220,80]]},
- {name:'Town West Link',width:9,kind:'asphalt',points:[[-650,10],[-420,0],[-250,10],[-120,20],[0,15],[180,15],[390,20],[570,-30]]},
- {name:'Highland Loop',width:7.5,kind:'dirt',closed:true,points:[[-630,520],[-490,660],[-280,680],[-120,560],[-170,390],[-380,340],[-590,390]]},
- {name:'North Ridge Highway',width:11,kind:'asphalt',points:[[0,650],[120,760],[290,820],[470,790],[630,680],[520,540]]},
- {name:'West Ridge Connector',width:8.5,kind:'asphalt',points:[[-650,10],[-780,120],[-910,260],[-930,430],[-820,570],[-630,520]]},
- {name:'East Farm Road',width:8,kind:'asphalt',points:[[390,20],[560,80],[710,180],[850,330],[910,500]]},
- {name:'South Valley Road',width:9,kind:'asphalt',points:[[0,15],[60,-160],[115,-330],[260,-470],[430,-530]]},
- {name:'Coastline Loop',width:8,kind:'asphalt',closed:true,points:[[520,-245],[680,-180],[780,-10],[760,180],[650,330],[520,250]]},
- {name:'Old Village Road',width:7,kind:'dirt',points:[[-360,-50],[-280,-110],[-205,-180],[-120,-260],[-50,-410]]}
-];
-const roadLines=[];
-function roadCurve(spec){const pts=spec.points.map(([x,z])=>new THREE.Vector3(x,worldHeight(x,z)+.12,z));return new THREE.CatmullRomCurve3(pts,spec.closed||false,'catmullrom',.28);}
-function makeRoad(spec){
- const curve=roadCurve(spec),length=curve.getLength(),steps=Math.max(100,Math.ceil(length/4)),pts=curve.getSpacedPoints(steps);
- const pos=[],uv=[],idx=[];let travelled=0;
- for(let i=0;i<pts.length;i++){
-  const tangent=curve.getTangentAt(i/steps).normalize();
-  const side=new THREE.Vector3(tangent.z,0,-tangent.x).normalize();
-  const p=pts[i],lx=p.x+side.x*spec.width/2,lz=p.z+side.z*spec.width/2,rx=p.x-side.x*spec.width/2,rz=p.z-side.z*spec.width/2;
-  const step=i?pts[i].distanceTo(pts[i-1]):0;travelled+=step;
-  pos.push(lx,worldHeight(lx,lz)+.12,lz,rx,worldHeight(rx,rz)+.12,rz);
-  uv.push(0,travelled/14,1,travelled/14);
-  if(i<pts.length-1){const a=i*2;idx.push(a,a+1,a+2,a+1,a+3,a+2);}
- }
- const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
- g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setIndex(idx);g.computeVertexNormals();
- const road=new THREE.Mesh(g,spec.kind==='dirt'?dirtRoadMat:roadMat);road.receiveShadow=true;road.castShadow=false;scene.add(road);
- if(spec.kind==='asphalt'){
-  const paint=mat(0xf0ead8,.58,0);
-  for(let d=9;d<length-8;d+=23){
-   const t=d/length,p=curve.getPointAt(t),tan=curve.getTangentAt(t);
-   const dash=new THREE.Mesh(new THREE.BoxGeometry(.19,.035,5.4),paint);
-   dash.position.set(p.x,worldHeight(p.x,p.z)+.145,p.z);dash.rotation.y=Math.atan2(tan.x,tan.z);
-   dash.receiveShadow=true;scene.add(dash);
-  }
- }
- // Raised edge strips make the road boundaries readable at speed.
- const edgeMat=mat(0xd0c8b3,.78,0);
- for(const sideSign of [-1,1]){
-  const edgePos=[],edgeUv=[],edgeIdx=[];
-  for(let i=0;i<pts.length;i++){
-   const tangent=curve.getTangentAt(i/steps).normalize();
-   const side=new THREE.Vector3(tangent.z,0,-tangent.x).normalize();
-   const p=pts[i],offset=sideSign*(spec.width*.43);
-   const cx=p.x+side.x*offset,cz=p.z+side.z*offset;
-   edgePos.push(cx-side.x*.075,worldHeight(cx,cz)+.155,cz-side.z*.075,cx+side.x*.075,worldHeight(cx,cz)+.155,cz+side.z*.075);
-   edgeUv.push(0,travelled/12,1,travelled/12);
-   if(i<pts.length-1){const a=i*2;edgeIdx.push(a,a+1,a+2,a+1,a+3,a+2);}
-  }
-  const eg=new THREE.BufferGeometry();eg.setAttribute('position',new THREE.Float32BufferAttribute(edgePos,3));eg.setAttribute('uv',new THREE.Float32BufferAttribute(edgeUv,2));eg.setIndex(edgeIdx);eg.computeVertexNormals();
-  const edgeMesh=new THREE.Mesh(eg,edgeMat);edgeMesh.receiveShadow=true;scene.add(edgeMesh);
- }
- roadLines.push({points:spec.points,closed:!!spec.closed,width:spec.width});
-}
-roadSpecs.forEach(makeRoad);
-function distToSegment(x,z,a,b){
- const vx=b[0]-a[0],vz=b[1]-a[1],len=vx*vx+vz*vz;
- const t=clamp(((x-a[0])*vx+(z-a[1])*vz)/(len||1),0,1);
- return Math.hypot(x-(a[0]+vx*t),z-(a[1]+vz*t));
-}
-function nearRoad(x,z,margin){
- for(const road of roadLines){
-  const path=road.points,edges=road.closed?path.length:path.length-1;
-  for(let i=0;i<edges;i++){
-   const a=path[i],b=path[(i+1)%path.length];
-   if(distToSegment(x,z,a,b)<margin+road.width*.5)return true;
-  }
- }
- return false;
-}
-let seed=73129;function rnd(){seed=(seed*1664525+1013904223)>>>0;return seed/4294967296;}
-function addBuilding(x,z,w,d,h,variant=0){
- const y=worldHeight(x,z),bodyMat=variant%3===0?cityFacadeMat:mat([0xc3b9a7,0xaab5b7,0xd0c7b9][variant%3],.72,.06);
- const body=box(w,h,d,bodyMat,x,y+h/2,z);body.castShadow=true;body.receiveShadow=true;
- box(w+.9,.48,d+.9,concreteMat,x,y+h+.22,z);
- box(w+.35,.32,d+.35,mat(0x48565a,.68,.18),x,y+.22,z,false,true);
- const windowRows=Math.floor((h-2.8)/3.15);
- for(let row=0;row<windowRows;row++){
-  const floor=2.4+row*3.1;
-  const count=Math.max(2,Math.floor(w/3.25));
-  for(let j=0;j<count;j++){
-   const wx=x-w/2+1.65+j*(w-3.3)/(count-1);
-   addBuildingWindow(wx,y+floor,z+d/2+.03,0);
-   addBuildingWindow(wx,y+floor,z-d/2-.03,Math.PI);
-   if(variant%4===0&&row%2===0&&j%2===0){
-    box(1.92,.1,.78,concreteMat,wx,y+floor-1.08,z+d/2+.38,false,true);
-    box(1.92,.08,.08,darkMat,wx,y+floor-.12,z+d/2+.76,false,false);
-   }
-  }
-  const sideCount=Math.max(2,Math.floor(d/3.25));
-  for(let j=0;j<sideCount;j++){
-   const wz=z-d/2+1.65+j*(d-3.3)/(sideCount-1);
-   addBuildingWindow(x+w/2+.03,y+floor,wz,Math.PI/2);
-   addBuildingWindow(x-w/2-.03,y+floor,wz,-Math.PI/2);
-  }
- }
- const roofUnitCount=2+variant%3;
- for(let i=0;i<roofUnitCount;i++){
-  const ux=x-w*.3+i*(w*.6/Math.max(1,roofUnitCount-1));
-  box(1.8,1.1,1.4,darkMat,ux,y+h+.8,z-d*.18,false,true);
-  box(1.86,.12,1.46,concreteMat,ux,y+h+1.38,z-d*.18,false,false);
- }
- return body;
-}
-function addHouse(x,z,s=1){
- const y=worldHeight(x,z),w=13*s,d=11*s,h=5.8*s;
- box(w,h,d,mat(0xc5b99f,.9),x,y+h/2,z);
- const roof=new THREE.Mesh(new THREE.ConeGeometry(9*s,4*s,4),mat(0x624b3e,.88));
- roof.position.set(x,y+h+1.7*s,z);roof.rotation.y=Math.PI/4;roof.castShadow=true;scene.add(roof);
- for(const side of [-1,1])for(let j=0;j<2;j++)box(1.8*s,1.7*s,.08,windowMat,x+(j-.5)*5*s,y+3*s,z+side*(d/2+.05),false,true);
- box(2.5*s,4*s,.12,mat(0x674f3e,.9),x,y+2*s,z-d/2-.08,false,true);
-}
-function addLamp(x,z){
- const y=worldHeight(x,z),pole=new THREE.Mesh(new THREE.CylinderGeometry(.07,.1,7,8),darkMat);
- pole.position.set(x,y+3.5,z);pole.castShadow=true;scene.add(pole);
- const head=box(.85,.16,.34,mat(0xffe6b7,.25),x,y+7,z,false,false);
- const glow=new THREE.PointLight(0xffdc9a,.15,18);glow.position.set(x,y+6.6,z);scene.add(glow);
-}
-for(let ix=-3;ix<=3;ix++)for(let iz=-3;iz<=3;iz++){
- const x=ix*68+(rnd()-.5)*10,z=iz*68+(rnd()-.5)*10;
- if(Math.abs(x)<54&&Math.abs(z)<54)continue;
- if(Math.hypot(x,z)>292)continue;
- const w=23+rnd()*23,d=21+rnd()*23,h=13+rnd()*44;
- addBuilding(x,z,w,d,h,(ix*3+iz+20)%6);
-}
-scene.add(windowFrameInstances,windowGlassInstances);
-windowFrameInstances.count=windowGlassInstances.count=windowInstanceCount;
-windowFrameInstances.castShadow=false;windowGlassInstances.castShadow=false;windowGlassInstances.receiveShadow=true;
-for(let i=0;i<52;i++){
- const x=230+rnd()*160,z=-360+rnd()*720;
- if(!nearRoad(x,z,16))addHouse(x,z,.8+rnd()*.65);
-}
-for(let i=0;i<44;i++){
- const x=-580+rnd()*1120,z=340+rnd()*330;
- if(!nearRoad(x,z,18))addHouse(x,z,.7+rnd()*.7);
-}
-for(let i=0;i<28;i++){
- const x=-230+rnd()*460,z=-240+rnd()*480;
- if(nearRoad(x,z,16))addLamp(x,z);
-}
-const trunkMat=mat(0x493a2e,.95),pineMat=mat(0x234d3e,.92),pineLight=mat(0x315e4a,.94);
-const trunkGeo=new THREE.CylinderGeometry(.16,.3,5.8,12);
-const pineTierGeo=new THREE.ConeGeometry(1,1,28,8);
-const trunkInstances=new THREE.InstancedMesh(trunkGeo,trunkMat,920);
-const pineTiers=[
- new THREE.InstancedMesh(pineTierGeo,pineMat,920),
- new THREE.InstancedMesh(pineTierGeo,pineLight,920),
- new THREE.InstancedMesh(pineTierGeo,pineMat,920),
- new THREE.InstancedMesh(pineTierGeo,pineLight,920)
-];
-const dummy=new THREE.Object3D();let treeCount=0;
-for(let attempt=0;attempt<5200&&treeCount<920;attempt++){
- const x=-760+rnd()*1080,z=-740+rnd()*1480;
- const forestZone=(x<-300)||(z>360&&x<420)||(x>160&&z>360);
- if(!forestZone||nearRoad(x,z,22)||Math.hypot(x,z)<250)continue;
- const y=worldHeight(x,z),s=.75+rnd()*.85,rot=rnd()*Math.PI*2;
- dummy.position.set(x,y+2.7*s,z);dummy.rotation.set(0,rot,0);dummy.scale.set(s,s,s);dummy.updateMatrix();
- trunkInstances.setMatrixAt(treeCount,dummy.matrix);
- const tierY=[y+3.3*s,y+4.7*s,y+6.0*s,y+7.0*s];
- const tierR=[3.05*s,2.48*s,1.83*s,1.24*s],tierH=[4.2*s,4.0*s,3.55*s,2.8*s];
- for(let ti=0;ti<4;ti++){
-  dummy.position.set(x,tierY[ti],z);dummy.rotation.set(0,rot,0);dummy.scale.set(tierR[ti],tierH[ti],tierR[ti]);dummy.updateMatrix();
-  pineTiers[ti].setMatrixAt(treeCount,dummy.matrix);
- }
- treeCount++;
-}
-trunkInstances.count=treeCount;pineTiers.forEach(m=>{m.count=treeCount;m.castShadow=true;m.receiveShadow=true;});
-trunkInstances.castShadow=true;trunkInstances.receiveShadow=true;
-scene.add(trunkInstances,...pineTiers);
-rockMat=new THREE.MeshStandardMaterial({color:0xaaa79e,map:rockTex,roughness:.96});
-rockTex.image && (rockMat.bumpMap=makeHeightMap(rockTex.image,1));rockMat.bumpScale=.22;
-for(let i=0;i<265;i++){
- const x=-690+rnd()*1080,z=-730+rnd()*1460;
- if(Math.hypot(x,z)<280||nearRoad(x,z,26))continue;
- const s=1.5+rnd()*6,rock=new THREE.Mesh(new THREE.DodecahedronGeometry(1,1),rockMat);
- rock.position.set(x,worldHeight(x,z)+s*.35,z);rock.scale.set(s*(.8+rnd()),s*.55,s*(.7+rnd()));rock.rotation.set(rnd(),rnd()*Math.PI,rnd());rock.castShadow=true;rock.receiveShadow=true;scene.add(rock);
-}
-for(let i=0;i<110;i++){
- const x=-600+rnd()*1120,z=-690+rnd()*1380;
- if(nearRoad(x,z,18))continue;
- const bush=new THREE.Mesh(new THREE.IcosahedronGeometry(1.2+rnd()*1.7,1),pineLight);
- bush.position.set(x,worldHeight(x,z)+1,z);bush.scale.y=.7;bush.castShadow=true;scene.add(bush);
-}
-// Meadows: thousands of lightweight crossed grass blades; the instanced batch keeps draw calls low.
-function grassClumpGeometry(){
- const p=[],uv=[],idx=[];
- for(let blade=0;blade<4;blade++){
-  const a=blade*Math.PI*.5,dx=Math.cos(a)*.12,dz=Math.sin(a)*.12;
-  const base=p.length/3;
-  p.push(-dx,0,-dz,dx,0,dz,dx*.14,.55,-dz*.14);
-  uv.push(0,0,1,0,.5,1);
-  idx.push(base,base+1,base+2,base+2,base+1,base);
- }
- const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setIndex(idx);g.computeVertexNormals();return g;
-}
-const grassClumps=new THREE.InstancedMesh(grassClumpGeometry(),new THREE.MeshStandardMaterial({color:0x87a76a,roughness:1,side:THREE.DoubleSide}),5200);
-const grassDummy=new THREE.Object3D();let grassCount=0;
-for(let i=0;i<18000&&grassCount<5200;i++){
- const x=-1120+rnd()*2200,z=-1120+rnd()*2200;
- if(Math.hypot(x,z)<300||nearRoad(x,z,12))continue;
- if(x>460&&x<760)continue;
- const y=worldHeight(x,z);if(y>78)continue;
- const scale=.65+rnd()*1.25;
- grassDummy.position.set(x,y+.01,z);grassDummy.rotation.set(0,rnd()*Math.PI,0);grassDummy.scale.set(scale,scale,scale);grassDummy.updateMatrix();
- grassClumps.setMatrixAt(grassCount,grassDummy.matrix);
- const shade=.78+rnd()*.38;grassClumps.setColorAt(grassCount,new THREE.Color(shade*.75,shade,shade*.62));grassCount++;
-}
-grassClumps.count=grassCount;grassClumps.receiveShadow=true;scene.add(grassClumps);
-// Broadleaf groves soften the repeated pine silhouettes around fields and the town outskirts.
-const oakTrunk=new THREE.InstancedMesh(new THREE.CylinderGeometry(.18,.34,5.5,10),trunkMat,260);
-const oakCanopyA=new THREE.InstancedMesh(new THREE.SphereGeometry(1,16,12),mat(0x3d6745,.94),260);
-const oakCanopyB=new THREE.InstancedMesh(new THREE.SphereGeometry(1,14,10),mat(0x557c4f,.94),260);
-const oakDummy=new THREE.Object3D();let oakCount=0;
-for(let i=0;i<4200&&oakCount<260;i++){
- const x=-720+rnd()*1420,z=-760+rnd()*1520;
- if(Math.hypot(x,z)<250||nearRoad(x,z,18)||x<-500)continue;
- const y=worldHeight(x,z),s=.8+rnd()*.9;
- oakDummy.position.set(x,y+2.7*s,z);oakDummy.rotation.set(0,rnd()*Math.PI,0);oakDummy.scale.set(s,s,s);oakDummy.updateMatrix();oakTrunk.setMatrixAt(oakCount,oakDummy.matrix);
- oakDummy.position.set(x,y+5.1*s,z);oakDummy.scale.set(2.5*s,2.1*s,2.3*s);oakDummy.updateMatrix();oakCanopyA.setMatrixAt(oakCount,oakDummy.matrix);
- oakDummy.position.set(x+1.05*s,y+4.9*s,z-.35*s);oakDummy.scale.set(1.7*s,1.55*s,1.8*s);oakDummy.updateMatrix();oakCanopyB.setMatrixAt(oakCount,oakDummy.matrix);
- oakCount++;
-}
-oakTrunk.count=oakCanopyA.count=oakCanopyB.count=oakCount;
-oakTrunk.castShadow=oakCanopyA.castShadow=oakCanopyB.castShadow=true;
-scene.add(oakTrunk,oakCanopyA,oakCanopyB);
-// Slow, layered cloud banks give the skyline a sense of scale.
-const cloudMat=new THREE.MeshBasicMaterial({color:0xe9f1f0,transparent:true,opacity:.31,depthWrite:false});
-const cloudGroups=[];
-for(let i=0;i<24;i++){
- const group=new THREE.Group(),x=-1000+rnd()*2000,z=-1000+rnd()*2000,y=120+rnd()*85;
- for(let j=0;j<4;j++){
-  const puff=new THREE.Mesh(new THREE.SphereGeometry(1,12,8),cloudMat);
-  puff.position.set((rnd()-.5)*18,(rnd()-.5)*3,(rnd()-.5)*12);
-  puff.scale.set(7+rnd()*11,2+rnd()*2.2,5+rnd()*8);group.add(puff);
- }
- group.position.set(x,y,z);group.userData.speed=.7+rnd()*.8;scene.add(group);cloudGroups.push(group);
-}
-const stationX=250,stationZ=-40,stationY=worldHeight(stationX,stationZ);
-box(32,5,21,mat(0xc6c0b4,.82),stationX,stationY+2.5,stationZ);
-box(34,.45,23,mat(0x4b4d4d,.7),stationX,stationY+5.1,stationZ);
-for(let i=-1;i<=1;i++)box(1.2,4.2,.18,windowMat,stationX+i*9,stationY+2.5,stationZ+10.7,false,true);
-for(let i=-1;i<=1;i++){
- box(1.2,3.2,1.2,mat(0xe2e1d8,.45),stationX+i*8,stationY+1.6,stationZ-15);
- box(1.4,.4,1.4,mat(0x2d8192,.35),stationX+i*8,stationY+3.3,stationZ-15);
-}
-for(let i=0;i<18;i++){
- const x=440+rnd()*95,z=-620+rnd()*1240;
- if(!nearRoad(x,z,16))addHouse(x,z,.55+rnd()*.35);
-}
+loader.load(swampAssetUrl,g=>{
+ const swamp=g.scene;
+ swamp.updateMatrixWorld(true);
+ let b=new THREE.Box3().setFromObject(swamp);
+ const s=b.getSize(new THREE.Vector3()),horizontal=Math.max(s.x,s.z);
+ if(horizontal>0)swamp.scale.setScalar(260/horizontal);
+ swamp.updateMatrixWorld(true);
+ b.setFromObject(swamp);
+ const center=b.getCenter(new THREE.Vector3());
+ swamp.position.x-=center.x;swamp.position.z-=center.z;swamp.position.y-=b.min.y;
+ swamp.updateMatrixWorld(true);
+ swamp.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;swampMeshes.push(o);}});
+ scene.add(swamp);
+ swampBounds=new THREE.Box3().setFromObject(swamp);
+ swampLoaded=true;
+ loadText.textContent=carLoaded?'مرداب آماده است؛ وارد شو!':'در حال بارگذاری خودرو و مرداب…';
+ if(carLoaded)finishLoading();
+},undefined,err=>{
+ console.error('Swamp GLB error',err);
+ loadText.textContent='بارگذاری محیط مرداب ناموفق بود؛ صفحه را تازه‌سازی کن.';
+});
 const car=new THREE.Group();scene.add(car);car.visible=false;
 let carModel=null,vehicleWheels=[],carLoaded=false;
 const playButton=document.querySelector('#play');playButton.disabled=true;playButton.style.opacity='.55';
@@ -429,39 +83,20 @@ new GLTFLoader().load('https://cdn.mint.gg/owned-artifacts/495f3c9bf3c505d59c74d
   if(o.isMesh){o.castShadow=true;o.receiveShadow=true;if(o.material&&'envMapIntensity'in o.material)o.material.envMapIntensity=1.65;}
   if(o.name&&/(wheel|tire|tyre)/i.test(o.name))vehicleWheels.push({node:o,front:/(front|fl|fr)/i.test(o.name),baseY:o.rotation.y,sign:/(left|_l|fl|rl)/i.test(o.name)?-1:1});
  });
- car.add(carModel);car.visible=true;carLoaded=true;car.position.set(0,worldHeight(0,15)+.15,15);car.rotation.y=0;
- camera.position.set(0,5.5,30);camera.lookAt(0,1,8);
- loadText.textContent='خودرو آماده است؛ تمام نقشه برای رانندگی آزاد باز است.';
- playButton.disabled=false;playButton.style.opacity='1';
+ car.add(carModel);carLoaded=true;
+ loadText.textContent=swampLoaded?'مرداب و خودرو آماده‌اند؛ وارد شو!':'در حال بارگذاری محیط مرداب…';
+ if(swampLoaded)finishLoading();
 },undefined,err=>{
  console.error('Vehicle GLB error',err);loadText.textContent='مدل ماشین بارگذاری نشد؛ اتصال اینترنت را بررسی و صفحه را تازه‌سازی کن.';
 });
 
-// Imported swamp environment: a separate natural zone on the western edge of the open world.
-const swampAssetUrl='https://cdn.creativeclaw.co/u/6291407b/3d-models/f78e1436-1b83-46e2-bfcd-576ceaa2ee0b.glb';
-new GLTFLoader().load(swampAssetUrl,g=>{
- const swamp=g.scene;
- swamp.updateMatrixWorld(true);
- const bounds=new THREE.Box3().setFromObject(swamp);
- const size=bounds.getSize(new THREE.Vector3());
- const center=bounds.getCenter(new THREE.Vector3());
- const horizontal=Math.max(size.x,size.z);
- if(horizontal>0){
-  const scale=260/horizontal;
-  swamp.scale.setScalar(scale);
-  swamp.updateMatrixWorld(true);
-  const fitted=new THREE.Box3().setFromObject(swamp);
-  swamp.position.x-=fitted.getCenter(new THREE.Vector3()).x;
-  swamp.position.z-=fitted.getCenter(new THREE.Vector3()).z;
-  swamp.position.x-=820;
-  swamp.position.z-=820;
-  swamp.position.y+=worldHeight(-820,-820)-fitted.min.y;
- }
- swamp.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});
- scene.add(swamp);
- console.info('Swamp environment loaded');
-},undefined,err=>console.warn('Swamp environment could not load:',err));
-
+function finishLoading(){
+ if(!carLoaded||!swampLoaded)return;
+ car.visible=true;car.position.set(0,groundY(0,15)+.18,15);car.rotation.y=0;
+ camera.position.set(0,5.5,30);camera.lookAt(0,1,8);
+ loadText.textContent='محیط مرداب آماده است؛ وارد شو!';
+ playButton.disabled=false;playButton.style.opacity='1';
+}
 let speed=0,steer=0,heading=0,started=false;
 const keys={up:false,down:false,left:false,right:false},clock=new THREE.Clock();
 const WHEELBASE=2.72;
@@ -498,12 +133,7 @@ addEventListener('blur',()=>Object.keys(keys).forEach(k=>keys[k]=false));
 document.addEventListener('visibilitychange',()=>{if(document.hidden)Object.keys(keys).forEach(k=>keys[k]=false);});
 document.querySelector('#play').onclick=()=>{if(carLoaded){started=true;document.querySelector('#start').style.display='none';}};
 function areaName(x,z){
- if(x>350)return 'ساحل و اقیانوس';
- if(x<-300&&z>100)return 'جنگل کاج';
- if(z<-300||z>420)return 'کوهستان';
- if(Math.abs(x)<250&&Math.abs(z)<250)return 'شهر';
- if(x>180)return 'روستا و دشت';
- return 'جاده‌های آزاد';
+ return 'مرداب';
 }
 function animate(){
  requestAnimationFrame(animate);
@@ -525,11 +155,10 @@ function animate(){
   heading+=calculateYawRate(speed,steer)*traction*dt;
   const forward=new THREE.Vector3(-Math.sin(heading),0,-Math.cos(heading));
   car.position.x+=forward.x*speed*dt;car.position.z+=forward.z*speed*dt;
-  if(Math.abs(car.position.x)>1150||Math.abs(car.position.z)>1150){speed*=.86;car.position.x=clamp(car.position.x,-1150,1150);car.position.z=clamp(car.position.z,-1150,1150);}
-  const ground=worldHeight(car.position.x,car.position.z);
-  car.position.y=ground+.13;
-  const slopeX=worldHeight(car.position.x+1,car.position.z)-worldHeight(car.position.x-1,car.position.z);
-  const slopeZ=worldHeight(car.position.x,car.position.z+2)-worldHeight(car.position.x,car.position.z-2);
+  const ground=groundY(car.position.x,car.position.z);
+  car.position.y=ground+.18;
+  const slopeX=groundY(car.position.x+1,car.position.z)-groundY(car.position.x-1,car.position.z);
+  const slopeZ=groundY(car.position.x,car.position.z+2)-groundY(car.position.x,car.position.z-2);
   car.rotation.order='YXZ';car.rotation.set(-slopeZ*.035,heading,slopeX*.035-steer*Math.min(Math.abs(speed)/200,.08));
   const roll=speed*dt/.34;
   vehicleWheels.forEach(w=>{w.node.rotation.x+=roll*w.sign;if(w.front)w.node.rotation.y=w.baseY+steer*.28;});
@@ -545,9 +174,7 @@ function animate(){
    document.querySelector('#weather').textContent=areaName(car.position.x,car.position.z);
   }
  }
- ocean.position.y=-4.42+Math.sin(elapsed*.45)*.045;
- waterNormalMap.offset.x=(waterNormalMap.offset.x+dt*.004)%1;waterNormalMap.offset.y=(waterNormalMap.offset.y+dt*.002)%1;
- cloudGroups.forEach(g=>{g.position.x+=g.userData.speed*dt;if(g.position.x>1250)g.position.x=-1250;});
+ 
  renderer.render(scene,camera);
 }
 animate();
