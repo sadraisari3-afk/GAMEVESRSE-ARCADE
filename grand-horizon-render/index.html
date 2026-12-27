@@ -162,9 +162,9 @@ function tickPlayer(dt){
   if(!blocked(nx,nz)){carRoot.position.x=nx;carRoot.position.z=nz;}else playerState.speed*= -.15;
   carRoot.position.y=groundAt(carRoot.position.x,carRoot.position.z);
  }else{
-  const v=(f?1:0)-(b?1:0),s=(r?1:0)-(l?1:0),a=camYaw,dx=-Math.sin(a)*v+Math.cos(a)*s,dz=-Math.cos(a)*v-Math.sin(a)*s,mag=Math.hypot(dx,dz)||1;
+  const v=(f?1:0)-(b?1:0),s=(r?1:0)-(l?1:0),a=playerRoot.rotation.y+camYaw,dx=-Math.sin(a)*v+Math.cos(a)*s,dz=-Math.cos(a)*v-Math.sin(a)*s,mag=Math.hypot(dx,dz)||1;
   const nx=playerRoot.position.x+dx/mag*5.6*dt,nz=playerRoot.position.z+dz/mag*5.6*dt;
-  if((v||s)&&!blocked(nx,nz)){playerRoot.position.x=nx;playerRoot.position.z=nz;playerRoot.rotation.y=Math.atan2(-dx,-dz);}
+  if((v||s)&&!blocked(nx,nz)){playerRoot.position.x=nx;playerRoot.position.z=nz;if(v)playerRoot.rotation.y=Math.atan2(-dx,-dz);}
   playerRoot.position.y=groundAt(playerRoot.position.x,playerRoot.position.z);
   const moving=!!(v||s);setAnim(playerActor,moving?(input.shift?'run':'walk'):'idle');
   if(playerMixer)playerMixer.update(dt);
