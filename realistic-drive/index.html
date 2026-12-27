@@ -137,7 +137,7 @@ function worldHeight(x,z){
  let height=-.75+blend*(broad+.75);
  const lakeDistance=Math.hypot((x-lakeCenterX)*.82,z-lakeCenterZ);
  const lakeBlend=1-smoothStep(92,172,lakeDistance);
- height=THREE.MathUtils.lerp(height,-5.6,lakeBlend);
+ height=THREE.MathUtils.lerp(height,-2.6,lakeBlend);
  return height;
 }
 function nearRoad(x,z,radius=2){
@@ -234,7 +234,7 @@ function createTerrainMesh(){
  geometry.setIndex(indices);geometry.computeVertexNormals();
  const material=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.97,metalness:0,side:THREE.DoubleSide});
  const mesh=new THREE.Mesh(geometry,material);mesh.receiveShadow=true;mesh.name='GH connected procedural terrain';
- scene.add(mesh);swampMeshes.push(mesh);terrainMesh=mesh;
+ scene.add(mesh);terrainMesh=mesh;
  const box=new THREE.Box3().setFromObject(mesh);
  if(!swampBounds)swampBounds=box.clone();else swampBounds.union(box);
 }
@@ -293,8 +293,8 @@ function buildRoadNetwork(){
  if(south)addRoad([[south.cx,south.cz+south.depth*.5+4],[south.cx-30,south.cz+south.depth*.5+55],[-80,rz*.86],[0,rz]]);
 }
 function addLake(){
- const water=new THREE.Mesh(new THREE.CircleGeometry(138,72),new THREE.MeshPhysicalMaterial({color:0x3998a9,roughness:.22,metalness:.08,clearcoat:.95,clearcoatRoughness:.12}));
- water.rotation.x=-Math.PI/2;water.position.set(lakeCenterX,-5.08,lakeCenterZ);water.scale.set(1.25,1,1);water.name='GH highland lake';scene.add(water);
+ const water=new THREE.Mesh(new THREE.CircleGeometry(92,72),new THREE.MeshPhysicalMaterial({color:0x3998a9,roughness:.22,metalness:.08,clearcoat:.95,clearcoatRoughness:.12}));
+ water.rotation.x=-Math.PI/2;water.position.set(lakeCenterX,-2.08,lakeCenterZ);water.scale.set(1.15,1,1);water.name='GH highland lake';scene.add(water);
 }
 function addWorldForest(){
  let seed=812731;
