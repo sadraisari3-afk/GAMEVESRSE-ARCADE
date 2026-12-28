@@ -498,7 +498,7 @@ async function boot(){
   const house=await loadAsset(ASSETS.house,'در حال بارگذاری خانه…',83);
   if(house&&worldReady){try{setupHouse(house.scene);toast('خانه به جهان اضافه شد');}catch(error){console.error('House placement failed',error);toast('مدل خانه دریافت شد اما در جهان قرار نگرفت');}}else toast('مدل خانه بارگذاری نشد؛ جهان اصلی حفظ شد');
   progress(88,'ساخت NPCهای متحرک');
-  playerState.x=0;playerState.z=0;playerRoot.position.set(0,groundAt(0,0),0);carRoot.position.set(3.2,groundAt(3.2,0),0);carRoot.rotation.y=-Math.PI/2;carRoot.visible=true;playerRoot.visible=true;$('#mode').textContent='ON FOOT';$('#switch').textContent='🚗';
+  playerState.x=0;playerState.z=0;playerRoot.position.set(0,groundAt(0,0),0);carRoot.position.set(3.2,groundAt(3.2,0),0);carRoot.rotation.y=-Math.PI/2;carRoot.visible=true;playerRoot.visible=true;$('#switch').textContent='🚗';
   for(let i=0;i<8;i++)spawnNPC(i);
   if(!worldReady){worldBox.setFromCenterAndSize(new THREE.Vector3(0,0,0),new THREE.Vector3(520,30,520));}
   
