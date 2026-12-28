@@ -189,7 +189,7 @@ function fitModel(root,target,axis='xz'){
  root.updateMatrixWorld(true);b.setFromObject(root);root.position.y-=b.min.y;root.updateMatrixWorld(true);
  root.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;const mats=Array.isArray(o.material)?o.material:[o.material];for(const m of mats){if(m){if(m.map)m.map.colorSpace=THREE.SRGBColorSpace;m.needsUpdate=true;}}}});
 }
-let charScene=null,charClips=[],carScene=null,policeCarScene=null,policeOfficerScene=null,policeCarRoot=null,policeOfficerRoot=null,playerMixer=null,playerActions={},playerMode='idle';
+let charScene=null,charClips=[],carScene=null,policeCarScene=null,policeOfficerScene=null,policeCarRoot=null,policeOfficerRoot=null,playerMixer=null,playerActions={},playerMode='idle',primaryCharacterActor=null,secondCharacterActor=null;
 function makeMixer(model,clips){
  const mixer=new THREE.AnimationMixer(model),acts={};
  const find=(names)=>clips.find(c=>names.some(n=>c.name.toLowerCase().includes(n)));
@@ -214,7 +214,8 @@ function cloneCharacter(){
 }
 function setupPlayer(){
  const model=cloneCharacter();fitModel(model,1.8,'y');model.rotation.y=Math.PI;playerRoot.add(model);primaryCharacterModel=model;
- const a=makeMixer(model,charClips);playerMixer=a.mixer;playerActions=a.acts;playerActor={acts:a.acts,current:a.acts.idle||null};
+ const a=makeMixer(model,charClips);primaryCharacterActor={mixer:a.mixer,acts:a.acts,current:a.acts.idle||null};
+ playerActor=primaryCharacterActor;playerMixer=playerActor.mixer;playerActions=playerActor.acts;
 }
 let playerActor=null;
 function setupCar(){
@@ -265,30 +266,52 @@ function tickFriendConvoy(dt){
  }
 }
 function switchCharacter(){
- if(characterSwitchBusy)return;
- if(playerState.driving){$('#phoneStatus').textContent='برای تعویض شخصیت اول پیاده شو.';return;}
- if(!secondCharacterReady||!secondCharacterRoot||!primaryCharacterModel||!secondCharacterModel){$('#phoneStatus').textContent='مدل شخصیت دوم هنوز بارگذاری نشده؛ چند لحظه صبر کن.';return;}
+ if(characterSwitchBusy)return false;
+ const status=$('#phoneStatus');
+ if(playerState.driving){setMode();}
+ if(!secondCharacterReady||!secondCharacterRoot||!primaryCharacterModel||!secondCharacterModel){
+  if(status)status.textContent='شخصیت دوم آماده نیست؛ بارگذاری مدل را بررسی کن.';
+  return false;
+ }
  characterSwitchBusy=true;
  const oldPos=playerRoot.position.clone(),oldYaw=playerRoot.rotation.y;
  const otherPos=secondCharacterRoot.position.clone(),otherYaw=secondCharacterRoot.rotation.y;
  const overlay=document.createElement('div');overlay.id='switchCinematic';
  overlay.innerHTML='<div class="switchCineText">GRAND HORIZON <small>CHARACTER SWITCH</small></div>';
  document.body.appendChild(overlay);
- const finish=()=>{overlay.remove();characterSwitchBusy=false;camYaw=0;camPitch=.13;$('#phoneStatus').textContent=activeCharacter?'شخصیت دوم فعال شد.':'شخصیت اصلی فعال شد.';};
- const fade=overlay.animate([{opacity:0},{opacity:1,offset:.42},{opacity:1,offset:.58},{opacity:0}],{duration:1400,easing:'ease-in-out'});
+ const finish=()=>{
+  if(overlay.isConnected)overlay.remove();
+  characterSwitchBusy=false;camYaw=0;camPitch=.13;
+  if(status)status.textContent=activeCharacter?'شخصیت دوم فعال شد.':'شخصیت اصلی فعال شد.';
+ };
+ try{
+  const fade=overlay.animate([{opacity:0},{opacity:1,offset:.42},{opacity:1,offset:.58},{opacity:0}],{duration:1400,easing:'ease-in-out'});
+  fade.finished.then(finish).catch(finish);
+ }catch(error){setTimeout(finish,1450);}
  setTimeout(()=>{
-  // Exchange the actual character models between the two persistent world positions.
-  if(primaryCharacterModel.parent)primaryCharacterModel.parent.remove(primaryCharacterModel);
-  if(secondCharacterModel.parent)secondCharacterModel.parent.remove(secondCharacterModel);
-  if(activeCharacter===0){playerRoot.add(secondCharacterModel);secondCharacterRoot.add(primaryCharacterModel);}
-  else{playerRoot.add(primaryCharacterModel);secondCharacterRoot.add(secondCharacterModel);}
-  playerRoot.position.copy(otherPos);playerRoot.rotation.y=otherYaw;
-  secondCharacterRoot.position.copy(oldPos);secondCharacterRoot.rotation.y=oldYaw;
-  secondCharacterRoot.visible=true;
-  activeCharacter=1-activeCharacter;
-  if(phoneRoot)attachPhoneToCurrentActor();
- },700);
- fade.finished.then(finish).catch(finish);
+  try{
+   if(primaryCharacterModel.parent)primaryCharacterModel.parent.remove(primaryCharacterModel);
+   if(secondCharacterModel.parent)secondCharacterModel.parent.remove(secondCharacterModel);
+   if(activeCharacter===0){playerRoot.add(secondCharacterModel);secondCharacterRoot.add(primaryCharacterModel);}
+   else{playerRoot.add(primaryCharacterModel);secondCharacterRoot.add(secondCharacterModel);}
+   playerRoot.position.copy(otherPos);playerRoot.rotation.y=otherYaw;
+   secondCharacterRoot.position.copy(oldPos);secondCharacterRoot.rotation.y=oldYaw;
+   secondCharacterRoot.visible=true;
+   activeCharacter=1-activeCharacter;
+   playerActor=activeCharacter===0?primaryCharacterActor:secondCharacterActor;
+   playerMixer=playerActor?.mixer||null;
+   playerActions=playerActor?.acts||{};
+   if(playerActor)setAnim(playerActor,'idle');
+   if(phoneRoot)attachPhoneToCurrentActor();
+   if(status)status.textContent='تماس وصل شد؛ '+(activeCharacter?'شخصیت دوم':'شخصیت اصلی')+' فعال است.';
+  }catch(error){
+   console.error('Character switch failed',error);
+   if(status)status.textContent='تعویض انجام نشد؛ خطای مدل ثبت شد.';
+   characterSwitchBusy=false;
+   if(overlay.isConnected)overlay.remove();
+  }
+ },620);
+ return true;
 }
 function togglePhone(force){phoneOpen=force===undefined?!phoneOpen:!!force;$('#phonePanel').classList.toggle('hidden',!phoneOpen);if(phoneRoot){attachPhoneToCurrentActor();phoneRoot.visible=phoneOpen;}}
 function setupPoliceAssets(){
@@ -403,7 +426,26 @@ function setMode(){
   toast('از خودرو پیاده شدی');
  }
 }
-$('#switch').onclick=setMode;$('#phoneToggle').onclick=()=>togglePhone();$('#phoneClose').onclick=()=>togglePhone(false);$('#callAllFriends').onclick=callAllFriends;$('#switchCharacter').onclick=switchCharacter;$('#callSecondCharacter').onclick=()=>{if(!secondCharacterReady){$('#phoneStatus').textContent='شخصیت دوم هنوز در حال دریافت است.';return;}$('#phoneStatus').textContent='تماس با ۰۹۱۲-۰۰۰-۰۰۰۲…';setTimeout(switchCharacter,450);};document.querySelectorAll('[data-friend]').forEach(el=>el.onclick=()=>callFriend(Number(el.dataset.friend)));addEventListener('keydown',e=>{const k=e.key.toLowerCase();input[k]=true;if(k==='e'&&!e.repeat)setMode();if(k==='p'&&!e.repeat)togglePhone();if(k==='f'&&!e.repeat)arcadeHit();if([' ','arrowup','arrowdown','arrowleft','arrowright'].includes(k))e.preventDefault();});
+function callSecondCharacter(){
+ const status=$('#phoneStatus'),button=$('#callSecondCharacter');
+ if(characterSwitchBusy)return;
+ if(!secondCharacterReady){if(status)status.textContent='شخصیت دوم هنوز آماده نیست؛ بازی را تا پایان بارگذاری نگه دار.';return;}
+ if(button)button.disabled=true;
+ if(status)status.textContent='در حال تماس با ۰۹۱۲-۰۰۰-۰۰۰۲…';
+ toast('تماس با شخصیت دوم…');
+ setTimeout(()=>{
+  const ok=switchCharacter();
+  if(!ok&&status)status.textContent='تماس برقرار نشد؛ شخصیت دوم در دسترس نیست.';
+  if(button)setTimeout(()=>button.disabled=false,1600);
+ },520);
+}
+$('#switch').addEventListener('click',setMode);
+$('#phoneToggle').addEventListener('click',()=>togglePhone());
+$('#phoneClose').addEventListener('click',()=>togglePhone(false));
+$('#callAllFriends').addEventListener('click',callAllFriends);
+$('#switchCharacter').addEventListener('click',switchCharacter);
+$('#callSecondCharacter').addEventListener('click',callSecondCharacter);
+document.querySelectorAll('[data-friend]').forEach(el=>el.addEventListener('click',()=>callFriend(Number(el.dataset.friend))));addEventListener('keydown',e=>{const k=e.key.toLowerCase();input[k]=true;if(k==='e'&&!e.repeat)setMode();if(k==='p'&&!e.repeat)togglePhone();if(k==='f'&&!e.repeat)arcadeHit();if([' ','arrowup','arrowdown','arrowleft','arrowright'].includes(k))e.preventDefault();});
 addEventListener('keyup',e=>input[e.key.toLowerCase()]=false);
 function bindGameTouchButton(el,state,key){
  const press=e=>{if(e.pointerType==='mouse'&&e.button!==0)return;e.preventDefault();state[key]=true;if(e.pointerId!==undefined&&el.setPointerCapture){try{el.setPointerCapture(e.pointerId);}catch(_){}}};
@@ -563,9 +605,35 @@ async function boot(){
   }else toast('فایل جهان بارگذاری نشد؛ محیط جایگزین فعال شد');
   progress(42,'بارگذاری کاراکتر اصلی');
   const chr=await loadAsset(ASSETS.player,'در حال دریافت کاراکتر…',46);
-  if(chr){charScene=chr.scene;charClips=chr.animations||[];setupPlayer();}else{makeFallbackPerson(playerRoot,0);toast('مدل اصلی در دسترس نبود؛ کاراکتر جایگزین فعال شد');}
+  if(chr){charScene=chr.scene;charClips=chr.animations||[];setupPlayer();}else{const fallback=new THREE.Group();makeFallbackPerson(fallback,0);playerRoot.add(fallback);primaryCharacterModel=fallback;primaryCharacterActor={mixer:null,acts:{},current:null};playerActor=primaryCharacterActor;playerMixer=null;playerActions={};toast('مدل اصلی در دسترس نبود؛ کاراکتر جایگزین فعال شد');}
   progress(66,'بارگذاری شخصیت دوم');
-  loader.load(ASSETS.secondCharacter,gltf=>{try{secondCharacterRoot=new THREE.Group();const model=gltf.scene;fitModel(model,1.8,'y');model.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});secondCharacterModel=model;secondCharacterRoot.add(secondCharacterModel);scene.add(secondCharacterRoot);secondCharacterRoot.position.set(34,groundAt(34,28),28);secondCharacterRoot.rotation.y=Math.PI*.75;secondCharacterRoot.visible=true;secondCharacterReady=true;console.info('Second character model loaded; embedded clips:',(gltf.animations||[]).map(a=>a.name));}catch(e){console.error('Second character setup failed',e);}},undefined,e=>console.error('Second character download failed',e));
+  const second=await loadAsset(ASSETS.secondCharacter,'در حال دریافت شخصیت دوم…',66);
+  secondCharacterRoot=new THREE.Group();scene.add(secondCharacterRoot);
+  if(second){
+   try{
+    secondCharacterModel=second.scene;fitModel(secondCharacterModel,1.8,'y');
+    secondCharacterModel.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});
+    const secondAnim=makeMixer(secondCharacterModel,second.animations||[]);
+    secondCharacterActor={mixer:secondAnim.mixer,acts:secondAnim.acts,current:secondAnim.acts.idle||null};
+    secondCharacterRoot.add(secondCharacterModel);
+    console.info('Second character model loaded; embedded clips:',(second.animations||[]).map(a=>a.name));
+   }catch(error){console.error('Second character setup failed',error);}
+  }
+  if(!secondCharacterModel&&primaryCharacterModel){
+   secondCharacterModel=SkeletonUtils.clone(primaryCharacterModel);
+   const backupAnim=makeMixer(secondCharacterModel,charClips);
+   secondCharacterActor={mixer:backupAnim.mixer,acts:backupAnim.acts,current:backupAnim.acts.idle||null};
+   secondCharacterRoot.add(secondCharacterModel);
+   toast('مدل دوم دریافت نشد؛ مدل پشتیبان برای تعویض فعال شد');
+  }
+  if(secondCharacterModel){
+   secondCharacterRoot.position.set(34,groundAt(34,28),28);
+   secondCharacterRoot.rotation.y=Math.PI*.75;
+   secondCharacterRoot.visible=true;secondCharacterReady=true;
+  }else{
+   secondCharacterRoot.visible=false;secondCharacterReady=false;
+   toast('شخصیت دوم بارگذاری نشد؛ لینک مدل را باید بررسی کنیم');
+  }
   progress(70,'بارگذاری خودرو');
   const car=await loadAsset(ASSETS.car,'در حال دریافت خودرو…',73);
   if(car){carScene=car.scene;setupCar();}else{const body=new THREE.Mesh(new THREE.BoxGeometry(2,1,4),new THREE.MeshStandardMaterial({color:0x218e80,metalness:.5,roughness:.3}));body.position.y=.6;carRoot.add(body);toast('خودرو اصلی بارگذاری نشد؛ خودرو جایگزین فعال شد');}
