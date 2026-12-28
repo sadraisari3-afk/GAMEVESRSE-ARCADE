@@ -56,7 +56,7 @@ button{-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-sel
 @media(pointer:coarse),(max-width:800px){#hud .actions{top:8px;right:8px}#hud .actions button{width:32px;height:32px;min-width:32px;min-height:32px}}
 @media(orientation:landscape) and (pointer:coarse){#touch .pad,#touch .steeringControls,#touch .pedalControls,#touch .touchActions{bottom:max(9px,env(safe-area-inset-bottom))}}
 
-#phonePanel{position:fixed;inset:0;z-index:24;display:grid;place-items:center;background:#020b12a8;backdrop-filter:blur(7px);padding:16px}#phonePanel.hidden{display:none}.phoneWindow{width:min(330px,88vw);border:1px solid #ffffff35;border-radius:26px;padding:17px;background:linear-gradient(155deg,#183d4bfa,#081c2afa);box-shadow:0 20px 70px #000b;color:#effcff}.phoneTop{display:flex;align-items:center;justify-content:space-between;font-size:18px;font-weight:900}#phoneClose{width:32px;height:32px;border:0;border-radius:50%;background:#ffffff20;color:white;font-size:23px}.phoneSub{font-size:12px;color:#b8d5dc;margin:8px 0 14px}#phoneFriends{display:grid;gap:8px}.friendCall{display:grid;grid-template-columns:40px 1fr auto;align-items:center;text-align:left;gap:8px;padding:10px;border:1px solid #ffffff20;border-radius:15px;background:#ffffff10;color:white}.friendCall span{font-size:25px}.friendCall b{font-size:14px}.friendCall small{color:#8de3c0;font-size:12px}#callAllFriends{width:100%;margin-top:12px;padding:12px;border:0;border-radius:14px;background:linear-gradient(120deg,#35ad83,#1b765e);color:white;font-weight:900;font-size:14px}.secondContact{display:grid;grid-template-columns:1fr auto;gap:7px;align-items:center;padding:11px;margin:10px 0;border-radius:15px;background:#ffffff12;border:1px solid #ffffff20}.secondContact span{font-size:11px;color:#b9dbe5}.secondContact button{grid-column:1/-1;width:100%;padding:10px;border:0;border-radius:11px;background:#247c70;color:#fff;font-weight:900}#switchCharacter{width:100%;margin-top:8px;padding:11px;border:1px solid #ffffff30;border-radius:14px;background:#ffffff12;color:white;font-weight:800;font-size:13px}#phoneStatus{min-height:20px;margin-top:10px;text-align:center;color:#c2dfe5;font-size:11px}#hud .actions #phoneToggle{width:34px;height:34px;min-width:34px;min-height:34px;padding:0;border-radius:11px;font-size:17px}@media(pointer:coarse),(max-width:800px){#hud .actions #phoneToggle{width:32px;height:32px;min-width:32px;min-height:32px}}
+#phonePanel{position:fixed;inset:0;z-index:24;display:grid;place-items:center;background:#020b12a8;backdrop-filter:blur(7px);padding:16px}#phonePanel.hidden{display:none}.phoneWindow{width:min(330px,88vw);border:1px solid #ffffff35;border-radius:26px;padding:17px;background:linear-gradient(155deg,#183d4bfa,#081c2afa);box-shadow:0 20px 70px #000b;color:#effcff}.phoneTop{display:flex;align-items:center;justify-content:space-between;font-size:18px;font-weight:900}#phoneClose{width:32px;height:32px;border:0;border-radius:50%;background:#ffffff20;color:white;font-size:23px}.phoneSub{font-size:12px;color:#b8d5dc;margin:8px 0 14px}#phoneFriends{display:grid;gap:8px}.friendCall{display:grid;grid-template-columns:40px 1fr auto;align-items:center;text-align:left;gap:8px;padding:10px;border:1px solid #ffffff20;border-radius:15px;background:#ffffff10;color:white}.friendCall span{font-size:25px}.friendCall b{font-size:14px}.friendCall small{color:#8de3c0;font-size:12px}#callAllFriends{width:100%;margin-top:12px;padding:12px;border:0;border-radius:14px;background:linear-gradient(120deg,#35ad83,#1b765e);color:white;font-weight:900;font-size:14px}.secondContact{display:grid;grid-template-columns:1fr auto;gap:7px;align-items:center;padding:11px;margin:10px 0;border-radius:15px;background:#ffffff12;border:1px solid #ffffff20}.secondContact span{font-size:11px;color:#b9dbe5}.secondContact button{grid-column:1/-1;width:100%;padding:10px;border:0;border-radius:11px;background:#247c70;color:#fff;font-weight:900}#switchCharacter{width:100%;margin-top:8px;padding:11px;border:1px solid #ffffff30;border-radius:14px;background:#ffffff12;color:white;font-weight:800;font-size:13px}#phoneStatus{min-height:20px;margin-top:10px;text-align:center;color:#c2dfe5;font-size:11px}#hud .actions #phoneToggle,#hud .actions #switchCharacterQuick{width:34px;height:34px;min-width:34px;min-height:34px;padding:0;border-radius:11px;font-size:17px}#hud .actions #switchCharacterQuick{background:linear-gradient(145deg,#2c7569,#17483f);border-color:#a8e8d4;color:#effff8}@media(pointer:coarse),(max-width:800px){#hud .actions #phoneToggle,#hud .actions #switchCharacterQuick{width:32px;height:32px;min-width:32px;min-height:32px}}
 #switchCinematic{position:fixed;inset:0;z-index:90;pointer-events:none;background:radial-gradient(ellipse at center,transparent 15%,#000 120%);display:grid;place-items:end center;padding-bottom:12vh}#switchCinematic .switchCineText{font-size:clamp(20px,4vw,36px);font-weight:1000;letter-spacing:.18em;color:#fff;text-shadow:0 3px 24px #000;animation:cinelabel 1.7s ease both}#switchCinematic small{display:block;text-align:center;font-size:9px;letter-spacing:.42em;color:#c3d6d7;margin-top:8px}@keyframes cinelabel{0%,100%{opacity:0;transform:translateY(12px)}25%,72%{opacity:1;transform:translateY(0)}}
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/"}}</script>
@@ -64,9 +64,9 @@ button{-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-sel
 <body>
 <div id="loading"><div class="card"><h1>GRAND HORIZON</h1><p>در حال بارگذاری جهان، کاراکتر و خودروها…</p><div id="loadbar"><div id="loadfill"></div></div><p id="loadstatus">آماده‌سازی موتور سه‌بعدی</p></div></div>
 <div id="start" class="hidden"><div class="card"><h1>GRAND HORIZON</h1><p>یک جهان سه‌بعدی برای گشت‌وگذار؛ رانندگی، پیاده‌روی، آب‌وهوا و NPCهای متحرک.</p><button id="play">ورود به جهان</button><p style="font-size:10px">نسخهٔ مرورگری · مناسب موبایل در حالت افقی</p></div></div>
-<div id="hud" class="hidden"><div class="actions"><button id="weather" aria-label="تغییر آب‌وهوا" title="آب‌وهوا">☁</button><button id="time" aria-label="تغییر زمان" title="روز و شب">◐</button><button id="switch" aria-label="سوار یا پیاده شدن" title="خودرو">🚗</button><button id="phoneToggle" aria-label="گوشی" title="گوشی">📱</button></div></div>
+<div id="hud" class="hidden"><div class="actions"><button id="weather" aria-label="تغییر آب‌وهوا" title="آب‌وهوا">☁</button><button id="time" aria-label="تغییر زمان" title="روز و شب">◐</button><button id="switch" aria-label="سوار یا پیاده شدن" title="خودرو">🚗</button><button id="phoneToggle" aria-label="گوشی" title="گوشی">📱</button><button id="switchCharacterQuick" aria-label="تعویض شخصیت" title="تعویض شخصیت">⇄</button></div></div>
 <div id="touch"><div id="footControls" class="pad"><button class="tbtn" data-k="forward" style="grid-area:up" aria-label="جلو">▲</button><button class="tbtn" data-k="left" style="grid-area:left" aria-label="چپ">◀</button><button class="tbtn" data-k="back" style="grid-area:down" aria-label="عقب">▼</button><button class="tbtn" data-k="right" style="grid-area:right" aria-label="راست">▶</button></div><div id="carControls" class="carControls hidden"><div class="steeringControls"><button class="carControlButton" data-drive="left" aria-label="فرمان چپ">◀</button><button class="carControlButton" data-drive="right" aria-label="فرمان راست">▶</button></div><div class="pedalControls"><button class="carControlButton brakePedal" data-drive="brake" aria-label="ترمز" title="ترمز">■</button><button class="carControlButton gasPedal" data-drive="gas" aria-label="گاز" title="گاز">▲</button></div></div><div class="touchActions"><button id="touchDrive" class="hidden" aria-label="سوار یا پیاده شدن" title="خودرو">🚗</button><button id="touchTalk" class="hidden" aria-label="تعامل" title="تعامل">💬</button><button id="touchHit" class="hidden" aria-label="تعامل نزدیک" title="تعامل نزدیک">✦</button></div></div>
-<div id="phonePanel" class="hidden"><div class="phoneWindow"><div class="phoneTop"><span>📱 مخاطبین</span><button id="phoneClose" aria-label="بستن">×</button></div><div class="phoneSub">مخاطبین و تماس‌های داخل بازی</div><div class="secondContact"><b>شخصیت دوم</b><span>۰۹۱۲-۰۰۰-۰۰۰۲</span><button id="callSecondCharacter">تماس و سوییچ ⇄</button></div><div id="phoneFriends"><button class="friendCall" data-friend="0"><span>👤</span><b>رفیق ۱</b><small>تماس</small></button><button class="friendCall" data-friend="1"><span>👤</span><b>رفیق ۲</b><small>تماس</small></button><button class="friendCall" data-friend="2"><span>👤</span><b>رفیق ۳</b><small>تماس</small></button></div><button id="callAllFriends">🚗 تماس گروهی</button><button id="switchCharacter">⇄ تعویض شخصیت</button><div id="phoneStatus">دوستانت منتظر تماس هستند.</div></div></div>
+<div id="phonePanel" class="hidden"><div class="phoneWindow"><div class="phoneTop"><span>📱 مخاطبین</span><button id="phoneClose" aria-label="بستن">×</button></div><div class="phoneSub">مخاطبین و تماس‌های داخل بازی</div><div class="secondContact"><b>شخصیت زن</b><span>۰۹۱۲-۰۰۰-۰۰۰۲</span><button id="callSecondCharacter">تماس با شخصیت زن</button></div><div id="phoneStatus">دوستانت منتظر تماس هستند.</div></div></div>
 <div id="rotateHint"><div class="card"><span class="rotateIcon">📱 ↻</span><h1>گوشی را افقی کن</h1><p>برای نمایش کامل دنیای GRAND HORIZON، گوشی را به حالت افقی بچرخان. بعد از چرخش، بازی خودش ادامه پیدا می‌کند.</p></div></div>
 <script>
 (()=>{try{const ok=!!(window.HTMLScriptElement&&HTMLScriptElement.supports&&HTMLScriptElement.supports('importmap'));if(!ok){const s=document.getElementById('loadstatus');if(s)s.textContent='مرورگر فعلی از Import Maps پشتیبانی نمی‌کند؛ بازی را با نسخهٔ جدید Chrome باز کن.';}}catch(e){}})();
@@ -377,8 +377,12 @@ function initGameAudio(){
  gameAudioUnlocked=true;
  gameAudio.ambience.volume=.34;
  playGameAudio(gameAudio.ambience);
- // Prime event and engine clips within the user's Start-button gesture for mobile browsers.
- [gameAudio.footsteps,gameAudio.braking,gameAudio.engine].forEach(audio=>{
+ // Keep the looping engine alive silently after the Start gesture. This avoids
+ // mobile autoplay policies blocking it when driving begins several minutes later.
+ gameAudio.engine.volume=0;
+ playGameAudio(gameAudio.engine);
+ // One-shot sounds can be primed and paused until they are needed.
+ [gameAudio.footsteps,gameAudio.braking].forEach(audio=>{
   audio.volume=0;
   const p=audio.play();
   if(p&&typeof p.then==='function')p.then(()=>{
@@ -386,10 +390,10 @@ function initGameAudio(){
   }).catch(()=>{audio.volume=0;});
  });
 }
-function setLoopAudio(audio,enabled,targetVolume,targetRate,dt){
- if(enabled){
+function setLoopAudio(audio,enabled,targetVolume,targetRate,dt,keepAlive=false){
+ if(enabled||keepAlive){
   audio.playbackRate=THREE.MathUtils.damp(audio.playbackRate,targetRate,4.5,dt);
-  audio.volume=THREE.MathUtils.damp(audio.volume,targetVolume,5.5,dt);
+  audio.volume=THREE.MathUtils.damp(audio.volume,enabled?targetVolume:0,5.5,dt);
   if(audio.paused)playGameAudio(audio);
  }else{
   audio.volume=THREE.MathUtils.damp(audio.volume,0,5.5,dt);
@@ -405,7 +409,7 @@ function updateGameAudio(dt){
  const brake=driveInput.brake||input.s||input.arrowdown;
  const engineVolume=driving?THREE.MathUtils.clamp(.34+Math.abs(playerState.speed)*.006+(gas?.13:0),.34,.62):0;
  const engineRate=driving?THREE.MathUtils.clamp(.86+Math.abs(playerState.speed)*.008+(gas?.12:0),.86,1.34):1;
- setLoopAudio(gameAudio.engine,driving,engineVolume,engineRate,dt);
+ setLoopAudio(gameAudio.engine,driving,engineVolume,engineRate,dt,true);
  brakeSoundCooldown=Math.max(0,brakeSoundCooldown-dt);
  if(driving&&brake&&Math.abs(playerState.speed)>1.8&&brakeSoundCooldown<=0){
   gameAudio.braking.currentTime=0;
@@ -441,11 +445,9 @@ function callSecondCharacter(){
 }
 $('#switch').addEventListener('click',setMode);
 $('#phoneToggle').addEventListener('click',()=>togglePhone());
+$('#switchCharacterQuick').addEventListener('click',switchCharacter);
 $('#phoneClose').addEventListener('click',()=>togglePhone(false));
-$('#callAllFriends').addEventListener('click',callAllFriends);
-$('#switchCharacter').addEventListener('click',switchCharacter);
-$('#callSecondCharacter').addEventListener('click',callSecondCharacter);
-document.querySelectorAll('[data-friend]').forEach(el=>el.addEventListener('click',()=>callFriend(Number(el.dataset.friend))));addEventListener('keydown',e=>{const k=e.key.toLowerCase();input[k]=true;if(k==='e'&&!e.repeat)setMode();if(k==='p'&&!e.repeat)togglePhone();if(k==='f'&&!e.repeat)arcadeHit();if([' ','arrowup','arrowdown','arrowleft','arrowright'].includes(k))e.preventDefault();});
+$('#callSecondCharacter').addEventListener('click',callSecondCharacter);addEventListener('keydown',e=>{const k=e.key.toLowerCase();input[k]=true;if(k==='e'&&!e.repeat)setMode();if(k==='p'&&!e.repeat)togglePhone();if(k==='f'&&!e.repeat)arcadeHit();if([' ','arrowup','arrowdown','arrowleft','arrowright'].includes(k))e.preventDefault();});
 addEventListener('keyup',e=>input[e.key.toLowerCase()]=false);
 function bindGameTouchButton(el,state,key){
  const press=e=>{if(e.pointerType==='mouse'&&e.button!==0)return;e.preventDefault();state[key]=true;if(e.pointerId!==undefined&&el.setPointerCapture){try{el.setPointerCapture(e.pointerId);}catch(_){}}};
@@ -464,7 +466,7 @@ document.querySelectorAll('[data-k]').forEach(el=>bindGameTouchButton(el,input,e
 document.querySelectorAll('[data-drive]').forEach(el=>bindGameTouchButton(el,driveInput,el.dataset.drive));
  addEventListener('blur',()=>{Object.keys(driveInput).forEach(k=>driveInput[k]=false);Object.keys(input).forEach(k=>input[k]=false);});
 renderer.domElement.addEventListener('pointerdown',e=>pointer={x:e.clientX,y:e.clientY,id:e.pointerId});
-renderer.domElement.addEventListener('pointermove',e=>{if(!pointer||pointer.id!==e.pointerId)return;camYaw-=(e.clientX-pointer.x)*.0032;camPitch=THREE.MathUtils.clamp(camPitch+(e.clientY-pointer.y)*.0015,-.06,.30);pointer.x=e.clientX;pointer.y=e.clientY;});
+renderer.domElement.addEventListener('pointermove',e=>{if(!pointer||pointer.id!==e.pointerId)return;if(playerState.driving){camYaw-=(e.clientX-pointer.x)*.0032;camPitch=THREE.MathUtils.clamp(camPitch+(e.clientY-pointer.y)*.0015,-.06,.30);}pointer.x=e.clientX;pointer.y=e.clientY;});
 renderer.domElement.addEventListener('pointerup',()=>pointer=null);renderer.domElement.addEventListener('pointercancel',()=>pointer=null);
 document.addEventListener('visibilitychange',()=>{
  if(document.hidden){Object.values(gameAudio).forEach(audio=>audio.pause());}
@@ -562,9 +564,21 @@ function tickPolice(dt){
 function arcadeHit(){if(playerState.driving){toast('برای تعامل از ماشین پیاده شو');return;}if(hitCooldown>0)return;const n=nearestNPC();if(!n){toast('به یک NPC نزدیک‌تر شو');return;}hitCooldown=.8;setWanted(Math.min(5,wantedLevel+1));const away=new THREE.Vector3(n.g.position.x-playerRoot.position.x,0,n.g.position.z-playerRoot.position.z);if(away.lengthSq()<.001)away.set(0,0,1);away.normalize();const start=n.g.position.clone(),end=start.clone().addScaledVector(away,1.15),t0=performance.now();const move=()=>{const t=Math.min(1,(performance.now()-t0)/260);n.g.position.lerpVectors(start,end,t);if(t<1)requestAnimationFrame(move);};move();n.wait=2.2;n.target.copy(end).add(new THREE.Vector3((Math.random()-.5)*8,0,(Math.random()-.5)*8));const clip=charClips.find(x=>/attack|punch|hit/i.test(x.name));if(clip&&playerMixer){const a=playerMixer.clipAction(clip);a.reset().setLoop(THREE.LoopOnce,1);a.clampWhenFinished=true;a.fadeIn(.08).play();setTimeout(()=>a.fadeOut(.15),500);}toast('واکنش کارتونی NPC!');}
 $('#touchDrive').onclick=setMode;$('#touchTalk').onclick=talk;$('#touchHit').onclick=arcadeHit;
 function cameraFollow(dt){
- const driving=playerState.driving,p=driving?carRoot.position:playerRoot.position,yaw=driving?playerState.yaw+camYaw:camYaw,d=driving?8.0:5.8;
- const target=new THREE.Vector3(p.x-Math.sin(yaw)*d,p.y+(driving?2.8:2.9)+camPitch*1.6,p.z-Math.cos(yaw)*d);
- camera.position.lerp(target,1-Math.pow(.001,dt));camera.lookAt(p.x,p.y+(driving?1.15:1.25),p.z);
+ const driving=playerState.driving,p=driving?carRoot.position:playerRoot.position;
+ if(driving){
+  const yaw=playerState.yaw+camYaw,d=8.0;
+  const target=new THREE.Vector3(p.x-Math.sin(yaw)*d,p.y+2.8+camPitch*1.2,p.z-Math.cos(yaw)*d);
+  camera.position.lerp(target,1-Math.pow(.001,dt));
+  camera.lookAt(p.x,p.y+1.15,p.z);
+ }else{
+  // GTA V-style centered third-person view: camera stays directly behind
+  // the character and follows its facing direction instead of orbiting ahead.
+  camYaw=playerRoot.rotation.y;camPitch=.04;
+  const yaw=playerRoot.rotation.y,d=4.65;
+  const target=new THREE.Vector3(p.x+Math.sin(yaw)*d,p.y+2.45,p.z+Math.cos(yaw)*d);
+  camera.position.lerp(target,1-Math.pow(.001,dt));
+  camera.lookAt(p.x,p.y+1.28,p.z);
+ }
 }
 function tickEnvironment(dt){
  if(particles.visible){const a=particleGeo.attributes.position.array,snow=weather==='snow';for(let i=0;i<a.length/3;i++){a[i*3+1]-=(snow?2.7:20)*dt;if(a[i*3+1]<0){a[i*3+1]=55;a[i*3]=camera.position.x+(Math.random()-.5)*160;a[i*3+2]=camera.position.z+(Math.random()-.5)*160;}}particleGeo.attributes.position.needsUpdate=true;particles.material.color.set(snow?0xffffff:0xb8ddec);particles.material.size=snow?.32:.12;}
