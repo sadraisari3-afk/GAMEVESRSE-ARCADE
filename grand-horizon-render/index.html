@@ -40,14 +40,30 @@ button{-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-sel
 @media(orientation:landscape) and (pointer:coarse){#hint{left:176px;bottom:145px;max-width:175px}}
 @media(max-height:390px) and (pointer:coarse){#miniMapFrame{transform:scale(.88);transform-origin:top left}}
 
+
+/* Minimal HUD and compact mobile controls */
+#hud .actions{top:10px;right:10px;gap:5px}
+#hud .actions button{width:34px;height:34px;min-width:34px;min-height:34px;padding:0;border-radius:11px;font-size:16px;line-height:1;letter-spacing:0}
+#touch .pad{left:10px;bottom:max(10px,env(safe-area-inset-bottom));grid-template-columns:repeat(3,clamp(38px,5vw,46px));grid-template-rows:repeat(2,clamp(38px,5vw,46px));gap:4px;padding:6px;border-radius:16px}
+#touch .tbtn,#touch .carControlButton{width:clamp(38px,5vw,46px);height:clamp(38px,5vw,46px);border-radius:13px;font-size:clamp(15px,2vw,19px)}
+#touch .steeringControls{left:10px;bottom:max(10px,env(safe-area-inset-bottom));gap:5px;padding:6px;border-radius:16px}
+#touch .pedalControls{right:10px;bottom:max(10px,env(safe-area-inset-bottom));gap:6px}
+#touch .gasPedal{width:48px;height:55px;font-size:13px;border-radius:14px}
+#touch .brakePedal{width:43px;height:48px;font-size:11px;border-radius:13px}
+#touch .touchActions{right:10px;bottom:max(10px,env(safe-area-inset-bottom));gap:6px}
+#touch .touchActions button{width:42px;min-width:42px;height:42px;min-height:42px;padding:0;border-radius:13px;font-size:17px}
+#touch #touchDrive{width:44px;min-width:44px;height:44px;min-height:44px}
+@media(pointer:coarse),(max-width:800px){#hud .actions{top:8px;right:8px}#hud .actions button{width:32px;height:32px;min-width:32px;min-height:32px}#hud #switch{display:none}}
+@media(orientation:landscape) and (pointer:coarse){#touch .pad,#touch .steeringControls,#touch .pedalControls,#touch .touchActions{bottom:max(9px,env(safe-area-inset-bottom))}}
+
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/"}}</script>
 </head>
 <body>
 <div id="loading"><div class="card"><h1>GRAND HORIZON</h1><p>در حال بارگذاری جهان، کاراکتر و خودروها…</p><div id="loadbar"><div id="loadfill"></div></div><p id="loadstatus">آماده‌سازی موتور سه‌بعدی</p></div></div>
 <div id="start" class="hidden"><div class="card"><h1>GRAND HORIZON</h1><p>یک جهان سه‌بعدی برای گشت‌وگذار؛ رانندگی، پیاده‌روی، آب‌وهوا و NPCهای متحرک.</p><button id="play">ورود به جهان</button><p style="font-size:10px">نسخهٔ مرورگری · مناسب موبایل در حالت افقی</p></div></div>
-<div id="hud" class="hidden"><div class="brand panel"><b>GRAND HORIZON</b><small>LIVING WORLD · ANDROID WEB</small></div><div id="miniMapFrame"><div id="miniMapHeader"><span>WORLD MAP</span><span>N ↑</span></div><div id="miniMapView"><div id="mapHouseMarker" class="hidden">⌂</div><div id="mapPlayerMarker"></div></div><div id="miniMapFooter"><span>● YOU</span><span>⌂ HOME</span></div></div><div class="stats panel"><b id="speed">000</b> <span style="font-size:9px;color:#abc">KM/H</span><small id="mode">ON FOOT</small></div><div id="wantedPanel" class="panel">WANTED <b id="wantedStars">☆☆☆☆☆</b></div><div class="actions"><button id="weather">آب‌وهوا: صاف</button><button id="time">زمان: روز</button><button id="switch">سوار خودرو</button></div><div id="toast" class="panel"></div><div id="hint" class="panel">WASD / فلش‌ها: حرکت · E: سوار/پیاده · Shift: سرعت بیشتر<br>کشیدن صفحه: چرخاندن دوربین</div></div>
-<div id="touch"><div id="footControls" class="pad"><button class="tbtn" data-k="forward" style="grid-area:up" aria-label="جلو">▲</button><button class="tbtn" data-k="left" style="grid-area:left" aria-label="چپ">◀</button><button class="tbtn" data-k="back" style="grid-area:down" aria-label="عقب">▼</button><button class="tbtn" data-k="right" style="grid-area:right" aria-label="راست">▶</button></div><div id="carControls" class="carControls hidden"><div class="steeringControls"><button class="carControlButton" data-drive="left" aria-label="فرمان چپ">◀</button><button class="carControlButton" data-drive="right" aria-label="فرمان راست">▶</button></div><div class="pedalControls"><button class="carControlButton brakePedal" data-drive="brake">ترمز</button><button class="carControlButton gasPedal" data-drive="gas">گاز</button></div></div><div class="touchActions"><button id="touchDrive" class="hidden">🚗 سوار خودرو</button><button id="touchTalk" class="hidden">تعامل</button><button id="touchHit" class="hidden">ضربه</button></div></div>
+<div id="hud" class="hidden"><div class="actions"><button id="weather" aria-label="تغییر آب‌وهوا" title="آب‌وهوا">☁</button><button id="time" aria-label="تغییر زمان" title="روز و شب">◐</button><button id="switch" aria-label="سوار یا پیاده شدن" title="خودرو">🚗</button></div></div>
+<div id="touch"><div id="footControls" class="pad"><button class="tbtn" data-k="forward" style="grid-area:up" aria-label="جلو">▲</button><button class="tbtn" data-k="left" style="grid-area:left" aria-label="چپ">◀</button><button class="tbtn" data-k="back" style="grid-area:down" aria-label="عقب">▼</button><button class="tbtn" data-k="right" style="grid-area:right" aria-label="راست">▶</button></div><div id="carControls" class="carControls hidden"><div class="steeringControls"><button class="carControlButton" data-drive="left" aria-label="فرمان چپ">◀</button><button class="carControlButton" data-drive="right" aria-label="فرمان راست">▶</button></div><div class="pedalControls"><button class="carControlButton brakePedal" data-drive="brake">ترمز</button><button class="carControlButton gasPedal" data-drive="gas">گاز</button></div></div><div class="touchActions"><button id="touchDrive" class="hidden" aria-label="سوار یا پیاده شدن" title="خودرو">🚗</button><button id="touchTalk" class="hidden" aria-label="تعامل" title="تعامل">💬</button><button id="touchHit" class="hidden" aria-label="تعامل نزدیک" title="تعامل نزدیک">✦</button></div></div>
 <div id="rotateHint"><div class="card"><span class="rotateIcon">📱 ↻</span><h1>گوشی را افقی کن</h1><p>برای نمایش کامل دنیای GRAND HORIZON، گوشی را به حالت افقی بچرخان. بعد از چرخش، بازی خودش ادامه پیدا می‌کند.</p></div></div>
 <script>
 (()=>{try{const ok=!!(window.HTMLScriptElement&&HTMLScriptElement.supports&&HTMLScriptElement.supports('importmap'));if(!ok){const s=document.getElementById('loadstatus');if(s)s.textContent='مرورگر فعلی از Import Maps پشتیبانی نمی‌کند؛ بازی را با نسخهٔ جدید Chrome باز کن.';}}catch(e){}})();
@@ -71,10 +87,6 @@ function progress(n,s){fill.style.width=n+'%';status.textContent=s}
 const loader=new GLTFLoader();
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x9fc9d3);scene.fog=new THREE.Fog(0x9fc9d3,220,980);
 const camera=new THREE.PerspectiveCamera(62,innerWidth/innerHeight,.1,1800);
-const miniMapCamera=new THREE.OrthographicCamera(-260,260,260,-260,.1,3000);
-miniMapCamera.up.set(0,0,-1);
-const MINI_MAP={left:12,top:76,viewOffsetX:8,viewOffsetY:26,size:140};
-let miniMapBounds=null;
 function showDeviceCompatibilityMessage(message){
  const label=$('#loadstatus');
  if(label)label.textContent=message;
@@ -116,36 +128,6 @@ const sun=new THREE.DirectionalLight(0xffedcf,2.1);sun.position.set(-90,140,75);
 const fallbackGround=new THREE.Mesh(new THREE.PlaneGeometry(600,600),new THREE.MeshStandardMaterial({color:0x526d50,roughness:1}));fallbackGround.rotation.x=-Math.PI/2;fallbackGround.position.y=-.12;fallbackGround.receiveShadow=true;scene.add(fallbackGround);
 const worldRoot=new THREE.Group();scene.add(worldRoot);
 let worldBox=new THREE.Box3(),worldMaxY=80,worldMinY=0,worldRadius=250,worldReady=false;
-function mapWorldPoint(x,z,bounds,size){
- const span=bounds.span||Math.max(bounds.maxX-bounds.minX,bounds.maxZ-bounds.minZ,1);
- return {x:THREE.MathUtils.clamp((x-bounds.minX)/span*size,0,size),y:THREE.MathUtils.clamp((z-bounds.minZ)/span*size,0,size)};
-}
-function refreshMiniMapCamera(){
- if(worldBox.isEmpty())return;
- const size=worldBox.getSize(new THREE.Vector3()),center=worldBox.getCenter(new THREE.Vector3());
- const span=Math.max(size.x,size.z,120)*1.12;
- miniMapBounds={minX:center.x-span*.5,maxX:center.x+span*.5,minZ:center.z-span*.5,maxZ:center.z+span*.5,span};
- miniMapCamera.left=-span*.5;miniMapCamera.right=span*.5;miniMapCamera.top=span*.5;miniMapCamera.bottom=-span*.5;
- miniMapCamera.near=.1;miniMapCamera.far=Math.max(3000,span*4+worldMaxY+500);
- miniMapCamera.position.set(center.x,worldMaxY+span*1.65+50,center.z);
- miniMapCamera.up.set(0,0,-1);miniMapCamera.lookAt(center.x,center.y,center.z);
- miniMapCamera.updateProjectionMatrix();miniMapCamera.updateMatrixWorld(true);
-}
-function updateMiniMapMarkers(){
- if(!miniMapBounds)return;
- const pos=playerState.driving?carRoot.position:playerRoot.position,p=mapWorldPoint(pos.x,pos.z,miniMapBounds,MINI_MAP.size);
- const marker=$('#mapPlayerMarker');
- if(marker){marker.style.left=p.x+'px';marker.style.top=p.y+'px';const heading=playerState.driving?carRoot.rotation.y:playerRoot.rotation.y;marker.style.transform='translate(-50%,-50%) rotate('+(-heading*180/Math.PI)+'deg)';}
- const home=$('#mapHouseMarker');
- if(home&&houseRoot){const h=mapWorldPoint(houseRoot.position.x,houseRoot.position.z,miniMapBounds,MINI_MAP.size);home.style.left=h.x+'px';home.style.top=h.y+'px';home.classList.remove('hidden');}
-}
-function renderMiniMap(){
- if(!started||!miniMapBounds)return;
- const w=renderer.domElement.clientWidth||innerWidth,h=renderer.domElement.clientHeight||innerHeight;
- const x=MINI_MAP.left+MINI_MAP.viewOffsetX,top=MINI_MAP.top+MINI_MAP.viewOffsetY,y=h-top-MINI_MAP.size;
- renderer.setScissorTest(true);renderer.setViewport(x,y,MINI_MAP.size,MINI_MAP.size);renderer.setScissor(x,y,MINI_MAP.size,MINI_MAP.size);
- renderer.render(scene,miniMapCamera);renderer.setScissorTest(false);renderer.setViewport(0,0,w,h);updateMiniMapMarkers();
-}
 const raycaster=new THREE.Raycaster();raycaster.far=1600;
 function groundAt(x,z){
  if(worldReady){raycaster.set(new THREE.Vector3(x,worldMaxY+180,z),new THREE.Vector3(0,-1,0));const hits=raycaster.intersectObject(worldRoot,true);if(hits.length&&Number.isFinite(hits[0].point.y))return hits[0].point.y;}
@@ -158,7 +140,7 @@ function prepareWorld(root){
  root.updateMatrixWorld(true);
  const b2=new THREE.Box3().setFromObject(root);root.position.y-=b2.min.y;root.updateMatrixWorld(true);
  worldBox.setFromObject(root);worldMaxY=worldBox.max.y;worldMinY=worldBox.min.y;worldRadius=Math.max(worldBox.getSize(new THREE.Vector3()).x,worldBox.getSize(new THREE.Vector3()).z)*.48;
- worldReady=true;fallbackGround.visible=false;refreshMiniMapCamera();
+ worldReady=true;fallbackGround.visible=false;
  root.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;const mats=Array.isArray(o.material)?o.material:[o.material];for(const m of mats){if(m){if(m.map)m.map.colorSpace=THREE.SRGBColorSpace;if(m.emissiveMap)m.emissiveMap.colorSpace=THREE.SRGBColorSpace;m.needsUpdate=true;}}}});
 }
 function attachWorldExtension(root){
@@ -193,7 +175,7 @@ function attachWorldExtension(root){
  worldRoot.updateMatrixWorld(true);
  worldBox.setFromObject(worldRoot);
  worldMinY=worldBox.min.y;worldMaxY=worldBox.max.y;
- worldRadius=Math.max(worldBox.getSize(new THREE.Vector3()).x,worldBox.getSize(new THREE.Vector3()).z)*.48;refreshMiniMapCamera();
+ worldRadius=Math.max(worldBox.getSize(new THREE.Vector3()).x,worldBox.getSize(new THREE.Vector3()).z)*.48;
 }
 function fitModel(root,target,axis='xz'){
  root.updateMatrixWorld(true);let b=new THREE.Box3().setFromObject(root),s=b.getSize(new THREE.Vector3()),c=b.getCenter(new THREE.Vector3());
@@ -217,7 +199,7 @@ function setAnim(actor,name){
 let playerRoot=new THREE.Group();scene.add(playerRoot);playerRoot.visible=true;
 const carRoot=new THREE.Group();scene.add(carRoot);carRoot.visible=true;
 let npcList=[];
-let houseRoot=null,houseFootprint=null;
+let houseFootprint=null;
 function cloneCharacter(){
  const model=SkeletonUtils.clone(charScene);
  model.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;if(o.material){if(Array.isArray(o.material))o.material=o.material.map(m=>m.clone());else o.material=o.material.clone();}}});
@@ -233,7 +215,7 @@ function setupCar(){
 }
 function setupPoliceAssets(){
  if(policeCarScene){policeCarRoot=new THREE.Group();const model=policeCarScene.clone(true);fitModel(model,4.65,'xz');policeCarRoot.add(model);scene.add(policeCarRoot);policeCarRoot.position.set(-25,groundAt(-25,-22),-22);policeCarRoot.rotation.y=Math.PI;}
- if(policeOfficerScene){policeOfficerRoot=new THREE.Group();const model=SkeletonUtils.clone(policeOfficerScene);fitModel(model,1.78,'y');policeOfficerRoot.add(model);scene.add(policeOfficerRoot);policeOfficerRoot.position.set(-28,groundAt(-28,-22),-22);}
+ if(policeOfficerScene){policeOfficerRoot=new THREE.Group();const model=SkeletonUtils.clone(policeOfficerScene);fitModel(model,1.78,'y');policeOfficerRoot.add(model);scene.add(policeOfficerRoot);policeOfficerRoot.position.set(-28,groundAt(-28,-22),-22);policeOfficerRoot.visible=false;}
 }
 function setupHouse(model){
  fitModel(model,18,'xz');
@@ -243,7 +225,7 @@ function setupHouse(model){
  const ground=groundAt(x,z),offset=model.position.clone();model.position.set(x+offset.x,ground+offset.y,z+offset.z);
  scene.add(model);model.updateMatrixWorld(true);
  const b=new THREE.Box3().setFromObject(model);houseFootprint={minX:b.min.x-1.6,maxX:b.max.x+1.6,minZ:b.min.z-1.6,maxZ:b.max.z+1.6};
- houseRoot=model;updateMiniMapMarkers();
+ 
 }
 function makeFallbackPerson(group,index){
  const mat=(c)=>new THREE.MeshStandardMaterial({color:c,roughness:.8});
@@ -263,7 +245,7 @@ function spawnNPC(i){
  g.position.set(x,groundAt(x,z),z);
  npcList.push({g,mixer:a.mixer,acts:a.acts,current:a.acts.idle||null,target:new THREE.Vector3(x+(Math.random()-.5)*15,0,z+(Math.random()-.5)*15),wait:Math.random()*3,phase:i});
 }
-function toast(t){const el=$('#toast');el.textContent=t;el.style.opacity='1';clearTimeout(toast.timer);toast.timer=setTimeout(()=>el.style.opacity='0',2600);}
+function toast(t){}
 const playerState={x:0,z:0,yaw:0,speed:0,steer:0,driving:false};
 const input={},driveInput={gas:false,brake:false,left:false,right:false};let night=false,weather='clear',camYaw=0,camPitch=.15,pointer=null,started=false,wantedLevel=0;
 const SOUND_URLS={
@@ -336,11 +318,11 @@ function setMode(){
  if(!playerState.driving){
   if(Math.hypot(playerRoot.position.x-carRoot.position.x,playerRoot.position.z-carRoot.position.z)>8){toast('برای سوارشدن به ماشین نزدیک شو');return;}
   playerState.driving=true;playerState.yaw=carRoot.rotation.y;carRoot.visible=true;playerRoot.visible=false;
-  $('#mode').textContent='DRIVING';$('#switch').textContent='پیاده‌شدن';toast('سوار خودرو شدی');
+  toast('سوار خودرو شدی');
  }else{
   playerState.driving=false;const ex=carRoot.position.x+Math.cos(carRoot.rotation.y)*3.2,ez=carRoot.position.z-Math.sin(carRoot.rotation.y)*3.2;
   playerRoot.position.set(ex,groundAt(ex,ez),ez);playerRoot.rotation.y=carRoot.rotation.y;playerRoot.visible=true;carRoot.visible=true;
-  $('#mode').textContent='ON FOOT';$('#switch').textContent='سوار خودرو';toast('از خودرو پیاده شدی');
+  toast('از خودرو پیاده شدی');
  }
 }
 $('#switch').onclick=setMode;addEventListener('keydown',e=>{const k=e.key.toLowerCase();input[k]=true;if(k==='e'&&!e.repeat)setMode();if(k==='f'&&!e.repeat)arcadeHit();if([' ','arrowup','arrowdown','arrowleft','arrowright'].includes(k))e.preventDefault();});
@@ -368,8 +350,8 @@ document.addEventListener('visibilitychange',()=>{
  if(document.hidden){Object.values(gameAudio).forEach(audio=>audio.pause());}
  else if(started&&gameAudioUnlocked){playGameAudio(gameAudio.ambience);}
 });
-$('#weather').onclick=()=>{weather=weather==='clear'?'rain':weather==='rain'?'snow':'clear';$('#weather').textContent='آب‌وهوا: '+({clear:'صاف',rain:'باران',snow:'برف'}[weather]);if(particles)particles.visible=weather!=='clear';toast('آب‌وهوا تغییر کرد');};
-$('#time').onclick=()=>{night=!night;$('#time').textContent='زمان: '+(night?'شب':'روز');toast(night?'شب شد':'روز شد');};
+$('#weather').onclick=()=>{weather=weather==='clear'?'rain':weather==='rain'?'snow':'clear';$('#weather').title='آب‌وهوا: '+({clear:'صاف',rain:'باران',snow:'برف'}[weather]);if(particles)particles.visible=weather!=='clear';};
+$('#time').onclick=()=>{night=!night;$('#time').title=night?'شب':'روز';};
 let particles=null,particleGeo=null;{
  const n=700,p=new Float32Array(n*3);for(let i=0;i<n;i++){p[i*3]=(Math.random()-.5)*170;p[i*3+1]=Math.random()*55;p[i*3+2]=(Math.random()-.5)*170;}
  particleGeo=new THREE.BufferGeometry();particleGeo.setAttribute('position',new THREE.BufferAttribute(p,3));
@@ -401,7 +383,7 @@ function tickPlayer(dt){
   const moving=!!(v||s);setAnim(playerActor,moving?(input.shift?'run':'walk'):'idle');
   if(playerMixer)playerMixer.update(dt);
  }
- $('#speed').textContent=String(Math.round(Math.abs(playerState.speed)*3.6)).padStart(3,'0');
+ 
 }
 function tickNPC(dt){
  for(const n of npcList){
@@ -418,9 +400,45 @@ function nearestNPC(){
  return best;
 }
 function talk(){const n=nearestNPC();if(!n){toast('برای صحبت به یک NPC نزدیک شو');return;}const lines=['سلام! روز خوبی برای گشت‌وگذاره.','به این منطقه خوش اومدی!','من هر روز این مسیر رو پیاده‌روی می‌کنم.','اگه دنبال منظرهٔ قشنگی هستی، اطراف پارک رو بگرد.','امروز هوا خیلی خوبه!'];toast(lines[Math.floor(Math.random()*lines.length)]);}
-let hitCooldown=0;
-function setWanted(level){wantedLevel=THREE.MathUtils.clamp(level,0,5);const panel=$('#wantedPanel'),stars=$('#wantedStars');if(panel)panel.style.display=wantedLevel?'block':'none';if(stars)stars.textContent='★'.repeat(wantedLevel)+'☆'.repeat(5-wantedLevel);if(wantedLevel)toast('سطح تحت تعقیب: '+wantedLevel+' ستاره');}
-function tickPolice(dt){if(!policeCarRoot)return;const target=playerState.driving?carRoot.position:playerRoot.position;const dx=target.x-policeCarRoot.position.x,dz=target.z-policeCarRoot.position.z,dist=Math.hypot(dx,dz);if(wantedLevel>0&&dist>5){const speed=10.5+wantedLevel*2,step=Math.min(dist-4,speed*dt);policeCarRoot.rotation.y=Math.atan2(dx,dz);const nx=policeCarRoot.position.x+dx/dist*step,nz=policeCarRoot.position.z+dz/dist*step;if(!blocked(nx,nz,2.5)){policeCarRoot.position.x=nx;policeCarRoot.position.z=nz;}policeCarRoot.position.y=groundAt(policeCarRoot.position.x,policeCarRoot.position.z);}if(policeOfficerRoot){policeOfficerRoot.visible=wantedLevel>=2;if(policeOfficerRoot.visible){const ox=target.x-policeOfficerRoot.position.x,oz=target.z-policeOfficerRoot.position.z,od=Math.hypot(ox,oz);if(od>2.2){const step=Math.min(od-1.8,3.8*dt);policeOfficerRoot.position.x+=ox/od*step;policeOfficerRoot.position.z+=oz/od*step;policeOfficerRoot.rotation.y=Math.atan2(-ox,-oz);policeOfficerRoot.position.y=groundAt(policeOfficerRoot.position.x,policeOfficerRoot.position.z);}}}}
+let hitCooldown=0,policePhase='pursuit';
+function setWanted(level){const previous=wantedLevel;wantedLevel=THREE.MathUtils.clamp(level,0,5);if(previous===0&&wantedLevel>0){policePhase='pursuit';if(policeOfficerRoot)policeOfficerRoot.visible=false;}if(wantedLevel===0&&policeOfficerRoot)policeOfficerRoot.visible=false;}
+function tickPolice(dt){
+ if(!policeCarRoot||wantedLevel<=0){if(policeOfficerRoot)policeOfficerRoot.visible=false;return;}
+ const target=playerState.driving?carRoot.position:playerRoot.position;
+ let dx=target.x-policeCarRoot.position.x,dz=target.z-policeCarRoot.position.z,dist=Math.hypot(dx,dz);
+ if(policePhase==='pursuit'){
+  if(dist>7.2){
+   policeCarRoot.rotation.y=Math.atan2(dx,dz);
+   const speed=playerState.driving?42+wantedLevel*2:18+wantedLevel*2.2;
+   const step=Math.min(dist-6.1,speed*dt);
+   const nx=policeCarRoot.position.x+dx/dist*step,nz=policeCarRoot.position.z+dz/dist*step;
+   if(!blocked(nx,nz,2.5)){policeCarRoot.position.x=nx;policeCarRoot.position.z=nz;}
+   policeCarRoot.position.y=groundAt(policeCarRoot.position.x,policeCarRoot.position.z);
+  }
+  dx=target.x-policeCarRoot.position.x;dz=target.z-policeCarRoot.position.z;dist=Math.hypot(dx,dz);
+  if(dist<=7.2){
+   policePhase='onFoot';
+   if(policeOfficerRoot){
+    const sideX=Math.cos(policeCarRoot.rotation.y)*2.35,sideZ=-Math.sin(policeCarRoot.rotation.y)*2.35;
+    policeOfficerRoot.position.set(policeCarRoot.position.x+sideX,0,policeCarRoot.position.z+sideZ);
+    policeOfficerRoot.position.y=groundAt(policeOfficerRoot.position.x,policeOfficerRoot.position.z);
+    policeOfficerRoot.rotation.y=Math.atan2(-dx,-dz);
+    policeOfficerRoot.visible=true;
+   }
+  }
+ }
+ if(policePhase==='onFoot'&&policeOfficerRoot){
+  const ox=target.x-policeOfficerRoot.position.x,oz=target.z-policeOfficerRoot.position.z,od=Math.hypot(ox,oz);
+  if(od>30){policePhase='pursuit';policeOfficerRoot.visible=false;return;}
+  if(od>1.7){
+   const speed=playerState.driving?9.5:6.2,step=Math.min(od-1.5,speed*dt);
+   const nx=policeOfficerRoot.position.x+ox/od*step,nz=policeOfficerRoot.position.z+oz/od*step;
+   if(!blocked(nx,nz,.55)){policeOfficerRoot.position.x=nx;policeOfficerRoot.position.z=nz;}
+   policeOfficerRoot.rotation.y=Math.atan2(-ox,-oz);
+   policeOfficerRoot.position.y=groundAt(policeOfficerRoot.position.x,policeOfficerRoot.position.z);
+  }
+ }
+}
 function arcadeHit(){if(playerState.driving){toast('برای تعامل از ماشین پیاده شو');return;}if(hitCooldown>0)return;const n=nearestNPC();if(!n){toast('به یک NPC نزدیک‌تر شو');return;}hitCooldown=.8;setWanted(Math.min(5,wantedLevel+1));const away=new THREE.Vector3(n.g.position.x-playerRoot.position.x,0,n.g.position.z-playerRoot.position.z);if(away.lengthSq()<.001)away.set(0,0,1);away.normalize();const start=n.g.position.clone(),end=start.clone().addScaledVector(away,1.15),t0=performance.now();const move=()=>{const t=Math.min(1,(performance.now()-t0)/260);n.g.position.lerpVectors(start,end,t);if(t<1)requestAnimationFrame(move);};move();n.wait=2.2;n.target.copy(end).add(new THREE.Vector3((Math.random()-.5)*8,0,(Math.random()-.5)*8));const clip=charClips.find(x=>/attack|punch|hit/i.test(x.name));if(clip&&playerMixer){const a=playerMixer.clipAction(clip);a.reset().setLoop(THREE.LoopOnce,1);a.clampWhenFinished=true;a.fadeIn(.08).play();setTimeout(()=>a.fadeOut(.15),500);}toast('واکنش کارتونی NPC!');}
 $('#touchDrive').onclick=setMode;$('#touchTalk').onclick=talk;$('#touchHit').onclick=arcadeHit;
 function cameraFollow(dt){
@@ -451,7 +469,7 @@ addEventListener('orientationchange',()=>setTimeout(resize,120));
 if(window.visualViewport)window.visualViewport.addEventListener('resize',resize);
 if(screen.orientation&&screen.orientation.addEventListener)screen.orientation.addEventListener('change',resize);
 
-let last=performance.now();function loop(now){requestAnimationFrame(loop);const dt=Math.min(.04,(now-last)/1000);last=now;if(started){tickPlayer(dt);tickNPC(dt);tickPolice(dt);tickEnvironment(dt);cameraFollow(dt);updateGameAudio(dt);hitCooldown=Math.max(0,hitCooldown-dt);const n=nearestNPC();$('#footControls').classList.toggle('hidden',playerState.driving);$('#carControls').classList.toggle('hidden',!playerState.driving);$('#touchDrive').classList.toggle('hidden',playerState.driving);$('#touchTalk').classList.toggle('hidden',!n||playerState.driving);$('#touchHit').classList.toggle('hidden',!n||playerState.driving);}renderer.render(scene,camera);renderMiniMap();}
+let last=performance.now();function loop(now){requestAnimationFrame(loop);const dt=Math.min(.04,(now-last)/1000);last=now;if(started){tickPlayer(dt);tickNPC(dt);tickPolice(dt);tickEnvironment(dt);cameraFollow(dt);updateGameAudio(dt);hitCooldown=Math.max(0,hitCooldown-dt);const n=nearestNPC();$('#footControls').classList.toggle('hidden',playerState.driving);$('#carControls').classList.toggle('hidden',!playerState.driving);$('#touchDrive').classList.toggle('hidden',playerState.driving);$('#touchTalk').classList.toggle('hidden',!n||playerState.driving);$('#touchHit').classList.toggle('hidden',!n||playerState.driving);}renderer.render(scene,camera);}
 async function loadAsset(url,label,pct){try{progress(pct,label);const gltf=await loader.loadAsync(url);return gltf;}catch(e){console.error(label,e);return null;}}
 async function boot(){
  try{
@@ -480,10 +498,10 @@ async function boot(){
   const house=await loadAsset(ASSETS.house,'در حال بارگذاری خانه…',83);
   if(house&&worldReady){try{setupHouse(house.scene);toast('خانه به جهان اضافه شد');}catch(error){console.error('House placement failed',error);toast('مدل خانه دریافت شد اما در جهان قرار نگرفت');}}else toast('مدل خانه بارگذاری نشد؛ جهان اصلی حفظ شد');
   progress(88,'ساخت NPCهای متحرک');
-  playerState.x=0;playerState.z=0;playerRoot.position.set(0,groundAt(0,0),0);carRoot.position.set(3.2,groundAt(3.2,0),0);carRoot.rotation.y=-Math.PI/2;carRoot.visible=true;playerRoot.visible=true;$('#mode').textContent='ON FOOT';$('#switch').textContent='سوار خودرو';
+  playerState.x=0;playerState.z=0;playerRoot.position.set(0,groundAt(0,0),0);carRoot.position.set(3.2,groundAt(3.2,0),0);carRoot.rotation.y=-Math.PI/2;carRoot.visible=true;playerRoot.visible=true;$('#mode').textContent='ON FOOT';$('#switch').textContent='🚗';
   for(let i=0;i<8;i++)spawnNPC(i);
-  if(!worldReady){worldBox.setFromCenterAndSize(new THREE.Vector3(0,0,0),new THREE.Vector3(520,30,520));refreshMiniMapCamera();}
-  updateMiniMapMarkers();
+  if(!worldReady){worldBox.setFromCenterAndSize(new THREE.Vector3(0,0,0),new THREE.Vector3(520,30,520));}
+  
   progress(100,'جهان آماده است');
  }catch(e){console.error(e);progress(100,'بازی با محیط جایگزین آماده شد');}
  $('#loading').classList.add('hidden');$('#start').classList.remove('hidden');$('#hud').classList.remove('hidden');
