@@ -281,7 +281,7 @@ function switchCharacter(){
  document.body.appendChild(overlay);
  const finish=()=>{
   if(overlay.isConnected)overlay.remove();
-  characterSwitchBusy=false;camYaw=0;camPitch=.13;
+  characterSwitchBusy=false;camYaw=playerRoot.rotation.y;camPitch=.04;
   if(status)status.textContent=activeCharacter?'شخصیت دوم فعال شد.':'شخصیت اصلی فعال شد.';
  };
  try{
@@ -419,14 +419,15 @@ function updateGameAudio(dt){
  }
 }
 function setMode(){
- playerState.speed=0;camYaw=0;camPitch=.10;
+ playerState.speed=0;
  if(!playerState.driving){
   if(Math.hypot(playerRoot.position.x-carRoot.position.x,playerRoot.position.z-carRoot.position.z)>8){toast('برای سوارشدن به ماشین نزدیک شو');return;}
+  camYaw=0;camPitch=.10;
   playerState.driving=true;playerState.yaw=carRoot.rotation.y;carRoot.visible=true;playerRoot.visible=false;
   toast('سوار خودرو شدی');
  }else{
   playerState.driving=false;const ex=carRoot.position.x+Math.cos(carRoot.rotation.y)*3.2,ez=carRoot.position.z-Math.sin(carRoot.rotation.y)*3.2;
-  playerRoot.position.set(ex,groundAt(ex,ez),ez);playerRoot.rotation.y=carRoot.rotation.y;playerRoot.visible=true;carRoot.visible=true;
+  playerRoot.position.set(ex,groundAt(ex,ez),ez);playerRoot.rotation.y=carRoot.rotation.y;playerRoot.visible=true;carRoot.visible=true;camYaw=playerRoot.rotation.y;camPitch=.04;
   toast('از خودرو پیاده شدی');
  }
 }
@@ -465,9 +466,10 @@ function bindGameTouchButton(el,state,key){
 document.querySelectorAll('[data-k]').forEach(el=>bindGameTouchButton(el,input,el.dataset.k));
 document.querySelectorAll('[data-drive]').forEach(el=>bindGameTouchButton(el,driveInput,el.dataset.drive));
  addEventListener('blur',()=>{Object.keys(driveInput).forEach(k=>driveInput[k]=false);Object.keys(input).forEach(k=>input[k]=false);});
-renderer.domElement.addEventListener('pointerdown',e=>pointer={x:e.clientX,y:e.clientY,id:e.pointerId});
-renderer.domElement.addEventListener('pointermove',e=>{if(!pointer||pointer.id!==e.pointerId)return;if(playerState.driving){camYaw-=(e.clientX-pointer.x)*.0032;camPitch=THREE.MathUtils.clamp(camPitch+(e.clientY-pointer.y)*.0015,-.06,.30);}pointer.x=e.clientX;pointer.y=e.clientY;});
-renderer.domElement.addEventListener('pointerup',()=>pointer=null);renderer.domElement.addEventListener('pointercancel',()=>pointer=null);
+renderer.domElement.style.touchAction='none';
+renderer.domElement.addEventListener('pointerdown',e=>{if(e.pointerType==='touch')e.preventDefault();pointer={x:e.clientX,y:e.clientY,id:e.pointerId};try{renderer.domElement.setPointerCapture(e.pointerId);}catch(_){}} ,{passive:false});
+renderer.domElement.addEventListener('pointermove',e=>{if(!pointer||pointer.id!==e.pointerId)return;camYaw-=(e.clientX-pointer.x)*.0032;camPitch=THREE.MathUtils.clamp(camPitch+(e.clientY-pointer.y)*.0015,playerState.driving?-.06:-.22,playerState.driving?.30:.42);pointer.x=e.clientX;pointer.y=e.clientY;});
+renderer.domElement.addEventListener('pointerup',e=>{if(pointer&&pointer.id===e.pointerId)pointer=null;});renderer.domElement.addEventListener('pointercancel',e=>{if(pointer&&pointer.id===e.pointerId)pointer=null;});renderer.domElement.addEventListener('lostpointercapture',e=>{if(pointer&&pointer.id===e.pointerId)pointer=null;});
 document.addEventListener('visibilitychange',()=>{
  if(document.hidden){Object.values(gameAudio).forEach(audio=>audio.pause());}
  else if(started&&gameAudioUnlocked){playGameAudio(gameAudio.ambience);}
@@ -571,11 +573,10 @@ function cameraFollow(dt){
   camera.position.lerp(target,1-Math.pow(.001,dt));
   camera.lookAt(p.x,p.y+1.15,p.z);
  }else{
-  // GTA V-style centered third-person view: camera stays directly behind
-  // the character and follows its facing direction instead of orbiting ahead.
-  camYaw=playerRoot.rotation.y;camPitch=.04;
-  const yaw=playerRoot.rotation.y,d=4.65;
-  const target=new THREE.Vector3(p.x+Math.sin(yaw)*d,p.y+2.45,p.z+Math.cos(yaw)*d);
+  // Free third-person orbit: camYaw is independent from character facing,
+  // so dragging can rotate through full 360 degrees while walking.
+  const yaw=camYaw,d=4.65;
+  const target=new THREE.Vector3(p.x+Math.sin(yaw)*d,p.y+2.45+camPitch*1.2,p.z+Math.cos(yaw)*d);
   camera.position.lerp(target,1-Math.pow(.001,dt));
   camera.lookAt(p.x,p.y+1.28,p.z);
  }
