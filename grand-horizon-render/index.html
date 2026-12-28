@@ -56,7 +56,8 @@ button{-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-sel
 @media(pointer:coarse),(max-width:800px){#hud .actions{top:8px;right:8px}#hud .actions button{width:32px;height:32px;min-width:32px;min-height:32px}}
 @media(orientation:landscape) and (pointer:coarse){#touch .pad,#touch .steeringControls,#touch .pedalControls,#touch .touchActions{bottom:max(9px,env(safe-area-inset-bottom))}}
 
-#phonePanel{position:fixed;inset:0;z-index:24;display:grid;place-items:center;background:#020b12a8;backdrop-filter:blur(7px);padding:16px}#phonePanel.hidden{display:none}.phoneWindow{width:min(330px,88vw);border:1px solid #ffffff35;border-radius:26px;padding:17px;background:linear-gradient(155deg,#183d4bfa,#081c2afa);box-shadow:0 20px 70px #000b;color:#effcff}.phoneTop{display:flex;align-items:center;justify-content:space-between;font-size:18px;font-weight:900}#phoneClose{width:32px;height:32px;border:0;border-radius:50%;background:#ffffff20;color:white;font-size:23px}.phoneSub{font-size:12px;color:#b8d5dc;margin:8px 0 14px}#phoneFriends{display:grid;gap:8px}.friendCall{display:grid;grid-template-columns:40px 1fr auto;align-items:center;text-align:left;gap:8px;padding:10px;border:1px solid #ffffff20;border-radius:15px;background:#ffffff10;color:white}.friendCall span{font-size:25px}.friendCall b{font-size:14px}.friendCall small{color:#8de3c0;font-size:12px}#callAllFriends{width:100%;margin-top:12px;padding:12px;border:0;border-radius:14px;background:linear-gradient(120deg,#35ad83,#1b765e);color:white;font-weight:900;font-size:14px}#switchCharacter{width:100%;margin-top:8px;padding:11px;border:1px solid #ffffff30;border-radius:14px;background:#ffffff12;color:white;font-weight:800;font-size:13px}#phoneStatus{min-height:20px;margin-top:10px;text-align:center;color:#c2dfe5;font-size:11px}#hud .actions #phoneToggle{width:34px;height:34px;min-width:34px;min-height:34px;padding:0;border-radius:11px;font-size:17px}@media(pointer:coarse),(max-width:800px){#hud .actions #phoneToggle{width:32px;height:32px;min-width:32px;min-height:32px}}
+#phonePanel{position:fixed;inset:0;z-index:24;display:grid;place-items:center;background:#020b12a8;backdrop-filter:blur(7px);padding:16px}#phonePanel.hidden{display:none}.phoneWindow{width:min(330px,88vw);border:1px solid #ffffff35;border-radius:26px;padding:17px;background:linear-gradient(155deg,#183d4bfa,#081c2afa);box-shadow:0 20px 70px #000b;color:#effcff}.phoneTop{display:flex;align-items:center;justify-content:space-between;font-size:18px;font-weight:900}#phoneClose{width:32px;height:32px;border:0;border-radius:50%;background:#ffffff20;color:white;font-size:23px}.phoneSub{font-size:12px;color:#b8d5dc;margin:8px 0 14px}#phoneFriends{display:grid;gap:8px}.friendCall{display:grid;grid-template-columns:40px 1fr auto;align-items:center;text-align:left;gap:8px;padding:10px;border:1px solid #ffffff20;border-radius:15px;background:#ffffff10;color:white}.friendCall span{font-size:25px}.friendCall b{font-size:14px}.friendCall small{color:#8de3c0;font-size:12px}#callAllFriends{width:100%;margin-top:12px;padding:12px;border:0;border-radius:14px;background:linear-gradient(120deg,#35ad83,#1b765e);color:white;font-weight:900;font-size:14px}.secondContact{display:grid;grid-template-columns:1fr auto;gap:7px;align-items:center;padding:11px;margin:10px 0;border-radius:15px;background:#ffffff12;border:1px solid #ffffff20}.secondContact span{font-size:11px;color:#b9dbe5}.secondContact button{grid-column:1/-1;width:100%;padding:10px;border:0;border-radius:11px;background:#247c70;color:#fff;font-weight:900}#switchCharacter{width:100%;margin-top:8px;padding:11px;border:1px solid #ffffff30;border-radius:14px;background:#ffffff12;color:white;font-weight:800;font-size:13px}#phoneStatus{min-height:20px;margin-top:10px;text-align:center;color:#c2dfe5;font-size:11px}#hud .actions #phoneToggle{width:34px;height:34px;min-width:34px;min-height:34px;padding:0;border-radius:11px;font-size:17px}@media(pointer:coarse),(max-width:800px){#hud .actions #phoneToggle{width:32px;height:32px;min-width:32px;min-height:32px}}
+#switchCinematic{position:fixed;inset:0;z-index:90;pointer-events:none;background:radial-gradient(ellipse at center,transparent 15%,#000 120%);display:grid;place-items:end center;padding-bottom:12vh}#switchCinematic .switchCineText{font-size:clamp(20px,4vw,36px);font-weight:1000;letter-spacing:.18em;color:#fff;text-shadow:0 3px 24px #000;animation:cinelabel 1.7s ease both}#switchCinematic small{display:block;text-align:center;font-size:9px;letter-spacing:.42em;color:#c3d6d7;margin-top:8px}@keyframes cinelabel{0%,100%{opacity:0;transform:translateY(12px)}25%,72%{opacity:1;transform:translateY(0)}}
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/"}}</script>
 </head>
@@ -65,7 +66,7 @@ button{-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-sel
 <div id="start" class="hidden"><div class="card"><h1>GRAND HORIZON</h1><p>یک جهان سه‌بعدی برای گشت‌وگذار؛ رانندگی، پیاده‌روی، آب‌وهوا و NPCهای متحرک.</p><button id="play">ورود به جهان</button><p style="font-size:10px">نسخهٔ مرورگری · مناسب موبایل در حالت افقی</p></div></div>
 <div id="hud" class="hidden"><div class="actions"><button id="weather" aria-label="تغییر آب‌وهوا" title="آب‌وهوا">☁</button><button id="time" aria-label="تغییر زمان" title="روز و شب">◐</button><button id="switch" aria-label="سوار یا پیاده شدن" title="خودرو">🚗</button><button id="phoneToggle" aria-label="گوشی" title="گوشی">📱</button></div></div>
 <div id="touch"><div id="footControls" class="pad"><button class="tbtn" data-k="forward" style="grid-area:up" aria-label="جلو">▲</button><button class="tbtn" data-k="left" style="grid-area:left" aria-label="چپ">◀</button><button class="tbtn" data-k="back" style="grid-area:down" aria-label="عقب">▼</button><button class="tbtn" data-k="right" style="grid-area:right" aria-label="راست">▶</button></div><div id="carControls" class="carControls hidden"><div class="steeringControls"><button class="carControlButton" data-drive="left" aria-label="فرمان چپ">◀</button><button class="carControlButton" data-drive="right" aria-label="فرمان راست">▶</button></div><div class="pedalControls"><button class="carControlButton brakePedal" data-drive="brake" aria-label="ترمز" title="ترمز">■</button><button class="carControlButton gasPedal" data-drive="gas" aria-label="گاز" title="گاز">▲</button></div></div><div class="touchActions"><button id="touchDrive" class="hidden" aria-label="سوار یا پیاده شدن" title="خودرو">🚗</button><button id="touchTalk" class="hidden" aria-label="تعامل" title="تعامل">💬</button><button id="touchHit" class="hidden" aria-label="تعامل نزدیک" title="تعامل نزدیک">✦</button></div></div>
-<div id="phonePanel" class="hidden"><div class="phoneWindow"><div class="phoneTop"><span>📱 مخاطبین</span><button id="phoneClose" aria-label="بستن">×</button></div><div class="phoneSub">برای دوردور به دوستانت زنگ بزن</div><div id="phoneFriends"><button class="friendCall" data-friend="0"><span>👤</span><b>رفیق ۱</b><small>تماس</small></button><button class="friendCall" data-friend="1"><span>👤</span><b>رفیق ۲</b><small>تماس</small></button><button class="friendCall" data-friend="2"><span>👤</span><b>رفیق ۳</b><small>تماس</small></button></div><button id="callAllFriends">🚗 تماس گروهی</button><button id="switchCharacter">⇄ تعویض شخصیت</button><div id="phoneStatus">دوستانت منتظر تماس هستند.</div></div></div>
+<div id="phonePanel" class="hidden"><div class="phoneWindow"><div class="phoneTop"><span>📱 مخاطبین</span><button id="phoneClose" aria-label="بستن">×</button></div><div class="phoneSub">مخاطبین و تماس‌های داخل بازی</div><div class="secondContact"><b>شخصیت دوم</b><span>۰۹۱۲-۰۰۰-۰۰۰۲</span><button id="callSecondCharacter">تماس و سوییچ ⇄</button></div><div id="phoneFriends"><button class="friendCall" data-friend="0"><span>👤</span><b>رفیق ۱</b><small>تماس</small></button><button class="friendCall" data-friend="1"><span>👤</span><b>رفیق ۲</b><small>تماس</small></button><button class="friendCall" data-friend="2"><span>👤</span><b>رفیق ۳</b><small>تماس</small></button></div><button id="callAllFriends">🚗 تماس گروهی</button><button id="switchCharacter">⇄ تعویض شخصیت</button><div id="phoneStatus">دوستانت منتظر تماس هستند.</div></div></div>
 <div id="rotateHint"><div class="card"><span class="rotateIcon">📱 ↻</span><h1>گوشی را افقی کن</h1><p>برای نمایش کامل دنیای GRAND HORIZON، گوشی را به حالت افقی بچرخان. بعد از چرخش، بازی خودش ادامه پیدا می‌کند.</p></div></div>
 <script>
 (()=>{try{const ok=!!(window.HTMLScriptElement&&HTMLScriptElement.supports&&HTMLScriptElement.supports('importmap'));if(!ok){const s=document.getElementById('loadstatus');if(s)s.textContent='مرورگر فعلی از Import Maps پشتیبانی نمی‌کند؛ بازی را با نسخهٔ جدید Chrome باز کن.';}}catch(e){}})();
@@ -83,7 +84,8 @@ const ASSETS={
  policeCar:'https://cdn.creativeclaw.co/u/6291407b/3d-models/7e915f2a-066f-4c99-8240-189fca92e40f.glb',
  policeOfficer:'https://cdn.creativeclaw.co/u/6291407b/3d-models/71831ce1-9284-4de9-8e31-5e93c48ef92e.glb',
  house:'https://cdn.creativeclaw.co/u/6291407b/3d-models/db13b63b-da86-4cd5-ba59-278ecf47b6c3.glb',
- phone:'https://cdn.creativeclaw.co/u/6291407b/3d-models/161c4c73-89b3-4b4c-adfe-fe869e2edbd1.glb'
+ phone:'https://cdn.creativeclaw.co/u/6291407b/3d-models/161c4c73-89b3-4b4c-adfe-fe869e2edbd1.glb',
+ secondCharacter:'https://cdn.creativeclaw.co/u/6291407b/3d-models/a9f2f421-59b7-4e17-84ce-574703e2182f.glb'
 };
 const $=s=>document.querySelector(s), status=$('#loadstatus'), fill=$('#loadfill');
 function progress(n,s){fill.style.width=n+'%';status.textContent=s}
@@ -201,7 +203,7 @@ function setAnim(actor,name){
 }
 let playerRoot=new THREE.Group();scene.add(playerRoot);playerRoot.visible=true;
 const carRoot=new THREE.Group();scene.add(carRoot);carRoot.visible=true;
-let phoneScene=null,phoneRoot=null,friendConvoy=[],phoneOpen=false,activeCharacter=0,secondCharacterRoot=null,secondCharacterReady=false,characterSwitchBusy=false;
+let phoneScene=null,phoneRoot=null,friendConvoy=[],phoneOpen=false,activeCharacter=0,secondCharacterRoot=null,secondCharacterReady=false,characterSwitchBusy=false,primaryCharacterModel=null;
 const friendNames=['رفیق ۱','رفیق ۲','رفیق ۳'];
 let npcList=[];
 let houseFootprint=null;
@@ -211,7 +213,7 @@ function cloneCharacter(){
  return model;
 }
 function setupPlayer(){
- const model=cloneCharacter();fitModel(model,1.8,'y');model.rotation.y=Math.PI;playerRoot.add(model);
+ const model=cloneCharacter();fitModel(model,1.8,'y');model.rotation.y=Math.PI;playerRoot.add(model);primaryCharacterModel=model;
  const a=makeMixer(model,charClips);playerMixer=a.mixer;playerActions=a.acts;playerActor={acts:a.acts,current:a.acts.idle||null};
 }
 let playerActor=null;
@@ -262,7 +264,31 @@ function tickFriendConvoy(dt){
   }
  }
 }
-function switchCharacter(){if(characterSwitchBusy)return;characterSwitchBusy=true;const oldDriving=playerState.driving;const old=oldDriving?carRoot:playerRoot;const newRoot=secondCharacterRoot;if(!newRoot){$('#phoneStatus').textContent='شخصیت دوم هنوز آماده نشده؛ فایل مدل باید به بازی وارد شود.';characterSwitchBusy=false;return;}const pos=old.position.clone(),yaw=old.rotation.y;$('#phoneStatus').textContent='در حال تعویض شخصیت…';camera.position.add(new THREE.Vector3(0,2,0));setTimeout(()=>{if(oldDriving){playerState.driving=false;playerRoot.visible=false;carRoot.visible=true;}else{playerRoot.visible=false;carRoot.visible=true;}newRoot.position.copy(pos);newRoot.rotation.y=yaw;newRoot.visible=true;playerRoot.visible=false;activeCharacter=1-activeCharacter;characterSwitchBusy=false;$('#phoneStatus').textContent=activeCharacter?'شخصیت دوم فعال شد':'شخصیت اصلی فعال شد';},650);}
+function switchCharacter(){
+ if(characterSwitchBusy)return;
+ if(playerState.driving){$('#phoneStatus').textContent='برای تعویض شخصیت اول پیاده شو.';return;}
+ if(!secondCharacterReady||!secondCharacterRoot||!primaryCharacterModel){$('#phoneStatus').textContent='شخصیت دوم هنوز آماده نشده است.';return;}
+ characterSwitchBusy=true;
+ const oldPos=playerRoot.position.clone(),oldYaw=playerRoot.rotation.y,otherPos=secondCharacterRoot.position.clone(),otherYaw=secondCharacterRoot.rotation.y;
+ const overlay=document.createElement('div');overlay.id='switchCinematic';overlay.innerHTML='<div class="switchCineText">GRAND HORIZON <small>CHARACTER SWITCH</small></div>';document.body.appendChild(overlay);
+ overlay.animate([{opacity:0},{opacity:1,offset:.35},{opacity:1,offset:.68},{opacity:0}],{duration:1700,easing:'ease-in-out'});
+ const start=performance.now(),from=camera.position.clone();
+ const cinematic=now=>{
+  const t=Math.min(1,(now-start)/1700),ease=t*t*(3-2*t);
+  camera.position.lerpVectors(from,from.clone().add(new THREE.Vector3(0,6,8)),ease);camera.lookAt(playerRoot.position.x,playerRoot.position.y+2,playerRoot.position.z);
+  if(t>=.5&&!switchCharacter.didSwap){
+   switchCharacter.didSwap=true;
+   const secondModel=secondCharacterRoot.children[0];if(secondModel){secondCharacterRoot.remove(secondModel);playerRoot.add(secondModel);}
+   playerRoot.remove(primaryCharacterModel);secondCharacterRoot.add(primaryCharacterModel);
+   playerRoot.position.copy(otherPos);playerRoot.rotation.y=otherYaw;
+   secondCharacterRoot.position.copy(oldPos);secondCharacterRoot.rotation.y=oldYaw;
+   activeCharacter=1-activeCharacter;if(phoneRoot)attachPhoneToCurrentActor();
+  }
+  if(t<1)requestAnimationFrame(cinematic);
+  else{switchCharacter.didSwap=false;overlay.remove();characterSwitchBusy=false;camYaw=0;camPitch=.13;$('#phoneStatus').textContent=activeCharacter?'شخصیت دوم فعال شد؛ در نقطهٔ دیگری از شهر.':'شخصیت اصلی فعال شد؛ موقعیت‌ها جابه‌جا شدند.';}
+ };
+ requestAnimationFrame(cinematic);
+}
 function togglePhone(force){phoneOpen=force===undefined?!phoneOpen:!!force;$('#phonePanel').classList.toggle('hidden',!phoneOpen);if(phoneRoot){attachPhoneToCurrentActor();phoneRoot.visible=phoneOpen;}}
 function setupPoliceAssets(){
  if(policeCarScene){policeCarRoot=new THREE.Group();const model=policeCarScene.clone(true);fitModel(model,4.65,'xz');policeCarRoot.add(model);scene.add(policeCarRoot);policeCarRoot.position.set(-25,groundAt(-25,-22),-22);policeCarRoot.rotation.y=Math.PI;}
@@ -376,7 +402,7 @@ function setMode(){
   toast('از خودرو پیاده شدی');
  }
 }
-$('#switch').onclick=setMode;$('#phoneToggle').onclick=()=>togglePhone();$('#phoneClose').onclick=()=>togglePhone(false);$('#callAllFriends').onclick=callAllFriends;$('#switchCharacter').onclick=switchCharacter;document.querySelectorAll('[data-friend]').forEach(el=>el.onclick=()=>callFriend(Number(el.dataset.friend)));addEventListener('keydown',e=>{const k=e.key.toLowerCase();input[k]=true;if(k==='e'&&!e.repeat)setMode();if(k==='p'&&!e.repeat)togglePhone();if(k==='f'&&!e.repeat)arcadeHit();if([' ','arrowup','arrowdown','arrowleft','arrowright'].includes(k))e.preventDefault();});
+$('#switch').onclick=setMode;$('#phoneToggle').onclick=()=>togglePhone();$('#phoneClose').onclick=()=>togglePhone(false);$('#callAllFriends').onclick=callAllFriends;$('#switchCharacter').onclick=switchCharacter;$('#callSecondCharacter').onclick=()=>{if(!secondCharacterReady){$('#phoneStatus').textContent='شخصیت دوم هنوز در حال دریافت است.';return;}$('#phoneStatus').textContent='تماس با ۰۹۱۲-۰۰۰-۰۰۰۲…';setTimeout(switchCharacter,450);};document.querySelectorAll('[data-friend]').forEach(el=>el.onclick=()=>callFriend(Number(el.dataset.friend)));addEventListener('keydown',e=>{const k=e.key.toLowerCase();input[k]=true;if(k==='e'&&!e.repeat)setMode();if(k==='p'&&!e.repeat)togglePhone();if(k==='f'&&!e.repeat)arcadeHit();if([' ','arrowup','arrowdown','arrowleft','arrowright'].includes(k))e.preventDefault();});
 addEventListener('keyup',e=>input[e.key.toLowerCase()]=false);
 function bindGameTouchButton(el,state,key){
  const press=e=>{if(e.pointerType==='mouse'&&e.button!==0)return;e.preventDefault();state[key]=true;if(e.pointerId!==undefined&&el.setPointerCapture){try{el.setPointerCapture(e.pointerId);}catch(_){}}};
@@ -537,6 +563,8 @@ async function boot(){
   progress(42,'بارگذاری کاراکتر اصلی');
   const chr=await loadAsset(ASSETS.player,'در حال دریافت کاراکتر…',46);
   if(chr){charScene=chr.scene;charClips=chr.animations||[];setupPlayer();}else{makeFallbackPerson(playerRoot,0);toast('مدل اصلی در دسترس نبود؛ کاراکتر جایگزین فعال شد');}
+  progress(66,'بارگذاری شخصیت دوم');
+  loader.load(ASSETS.secondCharacter,gltf=>{try{secondCharacterRoot=new THREE.Group();const model=gltf.scene;fitModel(model,1.8,'y');model.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});secondCharacterRoot.add(model);scene.add(secondCharacterRoot);secondCharacterRoot.position.set(34,groundAt(34,28),28);secondCharacterRoot.rotation.y=Math.PI*.75;secondCharacterReady=true;console.info('Second character model loaded; embedded clips:',(gltf.animations||[]).map(a=>a.name));}catch(e){console.error('Second character setup failed',e);}},undefined,e=>console.error('Second character download failed',e));
   progress(70,'بارگذاری خودرو');
   const car=await loadAsset(ASSETS.car,'در حال دریافت خودرو…',73);
   if(car){carScene=car.scene;setupCar();}else{const body=new THREE.Mesh(new THREE.BoxGeometry(2,1,4),new THREE.MeshStandardMaterial({color:0x218e80,metalness:.5,roughness:.3}));body.position.y=.6;carRoot.add(body);toast('خودرو اصلی بارگذاری نشد؛ خودرو جایگزین فعال شد');}
