@@ -221,10 +221,47 @@ function setupCar(){
 function setupPhone(){if(!phoneScene)return;if(phoneRoot&&phoneRoot.parent)phoneRoot.parent.remove(phoneRoot);phoneRoot=new THREE.Group();const model=phoneScene.clone(true);const box=new THREE.Box3().setFromObject(model);const size=box.getSize(new THREE.Vector3());const max=Math.max(size.x,size.y,size.z)||1;const scale=.25/max;model.scale.setScalar(scale);model.position.sub(box.getCenter(new THREE.Vector3()).multiplyScalar(scale));phoneRoot.add(model);phoneRoot.visible=false;playerRoot.add(phoneRoot);phoneRoot.position.set(.42,1.05,.22);phoneRoot.rotation.set(.08,0,-.12);}
 function setupFallbackPhone(){if(phoneRoot||!playerRoot)return;phoneRoot=new THREE.Group();const body=new THREE.Mesh(new THREE.BoxGeometry(.145,.255,.018),new THREE.MeshStandardMaterial({color:0x10151c,metalness:.65,roughness:.28}));const screen=new THREE.Mesh(new THREE.BoxGeometry(.128,.225,.002),new THREE.MeshStandardMaterial({color:0x122b3b,metalness:.25,roughness:.18,emissive:0x0b2637,emissiveIntensity:.35}));screen.position.z=.010;const speaker=new THREE.Mesh(new THREE.BoxGeometry(.035,.003,.001),new THREE.MeshStandardMaterial({color:0x77848d,metalness:.5}));speaker.position.set(0,.116,.012);phoneRoot.add(body,screen,speaker);phoneRoot.visible=false;playerRoot.add(phoneRoot);phoneRoot.position.set(.42,1.05,.22);phoneRoot.rotation.set(.08,0,-.12);}
 function attachPhoneToCurrentActor(){if(!phoneRoot)return;const parent=playerState.driving?carRoot:playerRoot;if(phoneRoot.parent!==parent)parent.add(phoneRoot);phoneRoot.position.set(playerState.driving?.58:.42,playerState.driving?1.12:1.05,.22);}
-function callFriend(index){if(!carScene){$('#phoneStatus').textContent='خودروها هنوز آماده نیستند.';return;}if(friendConvoy.some(f=>f.index===index)){$('#phoneStatus').textContent=friendNames[index]+' همراهته.';return;}const root=new THREE.Group(),model=carScene.clone(true);fitModel(model,4.2,'xz');root.add(model);scene.add(root);const actor=playerState.driving?carRoot:playerRoot,yaw=actor.rotation.y,origin=actor.position,forward=new THREE.Vector3(Math.sin(yaw),0,Math.cos(yaw)),side=new THREE.Vector3(forward.z,0,-forward.x),lane=index-1,lead=13+index*4,x=origin.x+forward.x*lead+side.x*lane*4,z=origin.z+forward.z*lead+side.z*lane*4;root.position.set(x,groundAt(x,z),z);root.rotation.y=yaw;const walker=new THREE.Group();if(charScene){const m=cloneCharacter();fitModel(m,1.68,'y');walker.add(m);}else makeFallbackPerson(walker,index+1);scene.add(walker);walker.visible=false;friendConvoy.push({index,root,walker,lane,mode:'car'});$('#phoneStatus').textContent=friendNames[index]+' تماس را جواب داد؛ ماشینش پشت سرت می‌آید!';}
+function callFriend(index){if(!carScene){$('#phoneStatus').textContent='خودروها هنوز آماده نیستند.';return;}if(friendConvoy.some(f=>f.index===index)){$('#phoneStatus').textContent=friendNames[index]+' همراهته.';return;}const root=new THREE.Group(),model=carScene.clone(true);fitModel(model,4.2,'xz');root.add(model);scene.add(root);const actor=playerState.driving?carRoot:playerRoot,yaw=actor.rotation.y,origin=actor.position,forward=new THREE.Vector3(Math.sin(yaw),0,Math.cos(yaw)),side=new THREE.Vector3(forward.z,0,-forward.x),lane=index-1,lead=7+index*3,x=origin.x-forward.x*lead+side.x*lane*3.2,z=origin.z-forward.z*lead+side.z*lane*3.2;root.position.set(x,groundAt(x,z),z);root.rotation.y=yaw;const walker=new THREE.Group();let walkerAnim=null;if(charScene){const m=cloneCharacter();fitModel(m,1.68,'y');m.rotation.y=Math.PI;walker.add(m);walkerAnim=makeMixer(m,charClips);}else makeFallbackPerson(walker,index+1);scene.add(walker);walker.visible=false;friendConvoy.push({index,root,walker,walkerAnim,lane,mode:'car'});$('#phoneStatus').textContent=friendNames[index]+' تماس را جواب داد؛ پشت سرت می‌آید!';}
 function callAllFriends(){[0,1,2].forEach(callFriend);$('#phoneStatus').textContent='دوستات پشت سرت جمع می‌شن؛ با هم حرکت کنین!';}
-function tickFriendConvoy(dt){if(!friendConvoy.length)return;const target=playerState.driving?carRoot:playerRoot,walking=!playerState.driving;for(const f of friendConvoy){if(walking&&f.mode==='car'){f.mode='walk';f.root.visible=false;f.walker.visible=true;f.walker.position.set(f.root.position.x,groundAt(f.root.position.x,f.root.position.z),f.root.position.z);f.walker.rotation.y=f.root.rotation.y;}else if(!walking&&f.mode==='walk'){f.mode='car';f.walker.visible=false;f.root.visible=true;const back=new THREE.Vector3(-Math.sin(target.rotation.y),0,-Math.cos(target.rotation.y));f.root.position.set(target.position.x+back.x*7,groundAt(target.position.x+back.x*7,target.position.z+back.z*7),target.position.z+back.z*7);}
- const yaw=target.rotation.y,fx=Math.sin(yaw),fz=Math.cos(yaw),sx=fz,sz=-fx;if(f.mode==='car'){const lead=playerState.driving?10+f.index*2:8,tx=target.position.x-fx*lead+sx*f.lane*3.4,tz=target.position.z-fz*lead+sz*f.lane*3.4,dx=tx-f.root.position.x,dz=tz-f.root.position.z,d=Math.hypot(dx,dz);if(d>2){const step=Math.min(d,dt*(d>15?17:10));f.root.position.x+=dx/d*step;f.root.position.z+=dz/d*step;f.root.rotation.y=Math.atan2(dx,dz);}f.root.position.y=groundAt(f.root.position.x,f.root.position.z);}else{const lead=2.2+f.index*.8,tx=target.position.x-fx*lead+sx*f.lane*1.1,tz=target.position.z-fz*lead+sz*f.lane*1.1,dx=tx-f.walker.position.x,dz=tz-f.walker.position.z,d=Math.hypot(dx,dz);if(d>1.3){const step=Math.min(d,dt*2.7);const nx=f.walker.position.x+dx/d*step,nz=f.walker.position.z+dz/d*step;if(!blocked(nx,nz,.55)){f.walker.position.x=nx;f.walker.position.z=nz;}f.walker.rotation.y=Math.atan2(-dx,-dz);if(f.walker.children[0])setAnim(f.walker.children[0], 'walk');}else if(f.walker.children[0])setAnim(f.walker.children[0],'idle');f.walker.position.y=groundAt(f.walker.position.x,f.walker.position.z);}}}
+function tickFriendConvoy(dt){
+ if(!friendConvoy.length)return;
+ const target=playerState.driving?carRoot:playerRoot;
+ const walking=!playerState.driving;
+ const yaw=target.rotation.y,fx=Math.sin(yaw),fz=Math.cos(yaw),sx=fz,sz=-fx;
+ for(const f of friendConvoy){
+  if(walking&&f.mode!=='walk'){
+   f.mode='walk';f.root.visible=false;f.walker.visible=true;
+   f.walker.position.set(f.root.position.x,groundAt(f.root.position.x,f.root.position.z),f.root.position.z);
+   f.walker.rotation.y=yaw;
+  }else if(!walking&&f.mode!=='car'){
+   f.mode='car';f.walker.visible=false;f.root.visible=true;
+   const bx=target.position.x-fx*(8+f.index*2)+sx*f.lane*3.2,bz=target.position.z-fz*(8+f.index*2)+sz*f.lane*3.2;
+   f.root.position.set(bx,groundAt(bx,bz),bz);
+  }
+  if(f.mode==='car'){
+   const lead=8+f.index*2.5,tx=target.position.x-fx*lead+sx*f.lane*3.2,tz=target.position.z-fz*lead+sz*f.lane*3.2;
+   const dx=tx-f.root.position.x,dz=tz-f.root.position.z,d=Math.hypot(dx,dz);
+   if(d>2.1){
+    const speed=Math.min(22,9+d*.8),step=Math.min(d,speed*dt);
+    f.root.position.x+=dx/d*step;f.root.position.z+=dz/d*step;
+    const desired=Math.atan2(dx,dz);f.root.rotation.y=THREE.MathUtils.damp(f.root.rotation.y,desired,5,dt);
+   }
+   f.root.position.y=groundAt(f.root.position.x,f.root.position.z);
+  }else{
+   const lead=2.0+f.index*.7,tx=target.position.x-fx*lead+sx*f.lane*1.05,tz=target.position.z-fz*lead+sz*f.lane*1.05;
+   const dx=tx-f.walker.position.x,dz=tz-f.walker.position.z,d=Math.hypot(dx,dz);
+   if(d>1.25){
+    const step=Math.min(d,Math.min(3.2,1.6+d*.15)*dt);
+    const nx=f.walker.position.x+dx/d*step,nz=f.walker.position.z+dz/d*step;
+    if(!blocked(nx,nz,.55)){f.walker.position.x=nx;f.walker.position.z=nz;}
+    f.walker.rotation.y=THREE.MathUtils.damp(f.walker.rotation.y,Math.atan2(-dx,-dz),7,dt);
+    if(f.walkerAnim){const act=f.walkerAnim.acts.walk||f.walkerAnim.acts.run;if(act&&f.walkerAnim.current!==act){Object.values(f.walkerAnim.acts).forEach(x=>x.fadeOut(.12));act.reset().fadeIn(.12).play();f.walkerAnim.current=act;}}
+   }else if(f.walkerAnim){const act=f.walkerAnim.acts.idle;if(act&&f.walkerAnim.current!==act){Object.values(f.walkerAnim.acts).forEach(x=>x.fadeOut(.12));act.reset().fadeIn(.12).play();f.walkerAnim.current=act;}}
+   if(f.walkerAnim?.mixer)f.walkerAnim.mixer.update(dt);
+   f.walker.position.y=groundAt(f.walker.position.x,f.walker.position.z);
+  }
+ }
+}
 function switchCharacter(){if(characterSwitchBusy)return;characterSwitchBusy=true;const oldDriving=playerState.driving;const old=oldDriving?carRoot:playerRoot;const newRoot=secondCharacterRoot;if(!newRoot){$('#phoneStatus').textContent='شخصیت دوم هنوز آماده نشده؛ فایل مدل باید به بازی وارد شود.';characterSwitchBusy=false;return;}const pos=old.position.clone(),yaw=old.rotation.y;$('#phoneStatus').textContent='در حال تعویض شخصیت…';camera.position.add(new THREE.Vector3(0,2,0));setTimeout(()=>{if(oldDriving){playerState.driving=false;playerRoot.visible=false;carRoot.visible=true;}else{playerRoot.visible=false;carRoot.visible=true;}newRoot.position.copy(pos);newRoot.rotation.y=yaw;newRoot.visible=true;playerRoot.visible=false;activeCharacter=1-activeCharacter;characterSwitchBusy=false;$('#phoneStatus').textContent=activeCharacter?'شخصیت دوم فعال شد':'شخصیت اصلی فعال شد';},650);}
 function togglePhone(force){phoneOpen=force===undefined?!phoneOpen:!!force;$('#phonePanel').classList.toggle('hidden',!phoneOpen);if(phoneRoot){attachPhoneToCurrentActor();phoneRoot.visible=phoneOpen;}}
 function setupPoliceAssets(){
