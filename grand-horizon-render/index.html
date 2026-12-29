@@ -348,7 +348,7 @@ function switchCharacter(){
   characterSwitchBusy=false;
   camYaw=playerState.driving?0:playerRoot.rotation.y;
   camPitch=playerState.driving?.10:.04;
-  if(status)status.textContent=playerState.driving?'کنترل راننده برگشت.':'شخصیت فعال عوض شد.';
+  if(status)status.textContent=carAutopilot.vehicleSwitchMode?'شخصیت عوض شد؛ هر دو داخل ماشین هستید.':playerState.driving?'کنترل راننده برگشت.':'شخصیت فعال عوض شد.';
  };
  try{
   const fade=overlay.animate([{opacity:0},{opacity:1,offset:.42},{opacity:1,offset:.58},{opacity:0}],{duration:1400,easing:'ease-in-out'});
@@ -359,38 +359,42 @@ function switchCharacter(){
    // Case 1: the currently controlled character is driving. Leave that character
    // in the vehicle and let the car continue on an autonomous city roam.
    if(playerState.driving){
-    const driverCharacter=activeCharacter;
-    const driverModel=driverCharacter===0?primaryCharacterModel:secondCharacterModel;
-    const nextModel=driverCharacter===0?secondCharacterModel:primaryCharacterModel;
-    const driverActor=driverCharacter===0?primaryCharacterActor:secondCharacterActor;
-    carAutopilot.driverTransform=mountDriverInCar(driverModel);
-    if(nextModel.parent)nextModel.parent.remove(nextModel);
-    // The driver stays visible as the car moves independently.
-    playerRoot.add(nextModel);
-    const yaw=carRoot.rotation.y;
-    const ex=carRoot.position.x+Math.cos(yaw)*3.2;
-    const ez=carRoot.position.z-Math.sin(yaw)*3.2;
-    playerRoot.position.set(ex,groundAt(ex,ez),ez);
-    playerRoot.rotation.y=yaw;
-    playerRoot.visible=true;
-    carRoot.visible=true;
-    secondCharacterRoot.visible=false;
-    secondCharacterRoot.position.copy(carRoot.position);
-    secondCharacterRoot.rotation.y=yaw;
-    playerState.driving=false;
-    playerState.speed=0;
-    carAutopilot.active=true;
-    carAutopilot.target=null;
-    carAutopilot.driverModel=driverModel;
-    carAutopilot.driverActor=driverActor;
-    carAutopilot.driverCharacter=driverCharacter;
-    if(driverActor)setAnim(driverActor,'idle');
-    hangoutActive=false;
-    const hangButton=$('#hangOutToggle');if(hangButton)hangButton.textContent='HANG OUT · با هم بگردیم';
-    activeCharacter=1-driverCharacter;
-    activateCharacterControls();
-    if(phoneRoot)attachPhoneToCurrentActor();
-    if(status)status.textContent='راننده داخل ماشین مانده؛ اطرافت گشت می‌زند و اگر دور شوی دوباره نزدیکت می‌آید.';
+    // If both characters are already seated, switching only changes who is active.
+    if(carAutopilot.vehicleSwitchMode){
+     activeCharacter=1-activeCharacter;
+     activateCharacterControls();
+     if(phoneRoot)attachPhoneToCurrentActor();
+     if(status)status.textContent='شخصیت عوض شد؛ هر دو داخل ماشین هستید.';
+    }else{
+     // First in-car switch: seat the current character as driver and the other as passenger.
+     const driverCharacter=activeCharacter;
+     const driverModel=driverCharacter===0?primaryCharacterModel:secondCharacterModel;
+     const passengerModel=driverCharacter===0?secondCharacterModel:primaryCharacterModel;
+     const driverActor=driverCharacter===0?primaryCharacterActor:secondCharacterActor;
+     const passengerCharacter=1-driverCharacter;
+     const seatBounds=getCarLocalBounds();
+     carAutopilot.driverTransform=mountDriverInCar(driverModel,seatBounds);
+     carAutopilot.passengerTransform=mountPassengerInCar(passengerModel,seatBounds);
+     carAutopilot.driverModel=driverModel;
+     carAutopilot.driverActor=driverActor;
+     carAutopilot.driverCharacter=driverCharacter;
+     carAutopilot.passengerModel=passengerModel;
+     carAutopilot.passengerCharacter=passengerCharacter;
+     carAutopilot.active=false;
+     carAutopilot.target=null;
+     carAutopilot.vehicleSwitchMode=true;
+     playerRoot.visible=false;
+     secondCharacterRoot.visible=false;
+     carRoot.visible=true;
+     playerState.driving=true;
+     playerState.speed=0;
+     hangoutActive=false;
+     const hangButton=$('#hangOutToggle');if(hangButton)hangButton.textContent='HANG OUT · با هم بگردیم';
+     activeCharacter=passengerCharacter;
+     activateCharacterControls();
+     if(phoneRoot)attachPhoneToCurrentActor();
+     if(status)status.textContent='هر دو شخصیت داخل ماشین نشستند؛ با سوییچ فقط شخصیت فعال عوض می‌شود.';
+    }
    }
    // Case 2: while the car is cruising autonomously, switching again returns
    // the original driver to the player and restores manual vehicle control.
@@ -481,7 +485,7 @@ function spawnNPC(i){
 }
 function toast(t){}
 const playerState={x:0,z:0,yaw:0,speed:0,steer:0,driving:false};
-const carAutopilot={active:false,target:null,driverModel:null,driverActor:null,driverCharacter:null,driverTransform:null,driverSeat:null};
+const carAutopilot={active:false,target:null,driverModel:null,driverActor:null,driverCharacter:null,driverTransform:null,driverSeat:null,passengerModel:null,passengerCharacter:null,passengerTransform:null,passengerSeat:null,seatBounds:null,vehicleSwitchMode:false};
 const input={},driveInput={gas:false,brake:false,left:false,right:false};let night=false,weather='clear',camYaw=0,camPitch=.15,pointer=null,started=false,wantedLevel=0;
 const SOUND_URLS={
  ambience:'https://cdn.creativeclaw.co/u/6291407b/audio/62c2e504-9754-48c3-af18-81a235e35b89.mp3',
@@ -557,18 +561,79 @@ function setMode(){
  playerState.speed=0;
  if(!playerState.driving){
   if(Math.hypot(playerRoot.position.x-carRoot.position.x,playerRoot.position.z-carRoot.position.z)>8){toast('برای سوارشدن به ماشین نزدیک شو');return;}
+  const activeModel=activeCharacter===0?primaryCharacterModel:secondCharacterModel;
+  const otherModel=activeCharacter===0?secondCharacterModel:primaryCharacterModel;
+  const seatBounds=carAutopilot.seatBounds||getCarLocalBounds();
+  // Re-entering a car with its former driver still seated: join as passenger.
+  if(carAutopilot.active&&carAutopilot.driverModel&&carAutopilot.driverModel!==activeModel){
+   carAutopilot.passengerTransform=mountPassengerInCar(activeModel,seatBounds);
+   carAutopilot.passengerModel=activeModel;
+   carAutopilot.passengerCharacter=activeCharacter;
+   carAutopilot.vehicleSwitchMode=true;
+   carAutopilot.active=false;
+   carAutopilot.target=null;
+   playerRoot.visible=false;
+   secondCharacterRoot.visible=false;
+  }else if(hangoutActive&&secondCharacterReady&&otherModel){
+   const driverActor=activeCharacter===0?primaryCharacterActor:secondCharacterActor;
+   carAutopilot.driverTransform=mountDriverInCar(activeModel,seatBounds);
+   carAutopilot.driverModel=activeModel;
+   carAutopilot.driverActor=driverActor;
+   carAutopilot.driverCharacter=activeCharacter;
+   carAutopilot.passengerTransform=mountPassengerInCar(otherModel,seatBounds);
+   carAutopilot.passengerModel=otherModel;
+   carAutopilot.passengerCharacter=1-activeCharacter;
+   carAutopilot.vehicleSwitchMode=true;
+   hangoutActive=false;
+   secondCharacterRoot.visible=false;
+   playerRoot.visible=false;
+  }else{
+   playerRoot.visible=false;
+  }
   camYaw=0;camPitch=.10;
-  playerState.driving=true;playerState.yaw=carRoot.rotation.y;carRoot.visible=true;playerRoot.visible=false;
-  toast('سوار خودرو شدی');
+  playerState.driving=true;playerState.yaw=carRoot.rotation.y;carRoot.visible=true;
+  toast(carAutopilot.vehicleSwitchMode?'هر دو داخل ماشین هستید':'سوار خودرو شدی');
  }else{
   const activeModel=activeCharacter===0?primaryCharacterModel:secondCharacterModel;
-  if(activeModel&&carAutopilot.driverModel===activeModel){
+  if(carAutopilot.vehicleSwitchMode){
+   const driverModel=carAutopilot.driverModel;
+   const passengerModel=carAutopilot.passengerModel;
+   if(activeModel===driverModel){
+    // The active driver gets out; the former passenger takes the driver seat.
+    const other=passengerModel;
+    const otherCharacter=carAutopilot.passengerCharacter;
+    restoreVehicleModelToPlayer(activeModel,carAutopilot.driverTransform,carAutopilot.driverSeat);
+    carAutopilot.driverSeat=null;
+    restoreVehicleModelToPlayer(other,carAutopilot.passengerTransform,carAutopilot.passengerSeat);
+    carAutopilot.passengerSeat=null;
+    carAutopilot.driverModel=other;
+    carAutopilot.driverCharacter=otherCharacter;
+    carAutopilot.driverActor=otherCharacter===0?primaryCharacterActor:secondCharacterActor;
+    carAutopilot.driverTransform=mountDriverInCar(other,carAutopilot.seatBounds);
+   }else{
+    // The active passenger gets out; the driver remains seated.
+    restorePassengerTransform(activeModel,carAutopilot.passengerTransform);
+   }
+   carAutopilot.passengerModel=null;
+   carAutopilot.passengerCharacter=null;
+   carAutopilot.passengerTransform=null;
+   carAutopilot.vehicleSwitchMode=false;
+   carAutopilot.active=!!carAutopilot.driverModel;
+   carAutopilot.target=null;
+   hangoutActive=false;
+   secondCharacterRoot.visible=false;
+  }else if(activeModel&&carAutopilot.driverModel===activeModel){
    restoreDriverTransform(activeModel,carAutopilot.driverTransform);
    carAutopilot.driverModel=null;carAutopilot.driverActor=null;carAutopilot.driverCharacter=null;carAutopilot.driverTransform=null;
   }
-  playerState.driving=false;const ex=carRoot.position.x+Math.cos(carRoot.rotation.y)*3.2,ez=carRoot.position.z-Math.sin(carRoot.rotation.y)*3.2;
-  playerRoot.position.set(ex,groundAt(ex,ez),ez);playerRoot.rotation.y=carRoot.rotation.y;playerRoot.visible=true;carRoot.visible=true;camYaw=playerRoot.rotation.y;camPitch=.04;
-  toast('از خودرو پیاده شدی');
+  playerState.driving=false;
+  const ex=carRoot.position.x+Math.cos(carRoot.rotation.y)*3.2,ez=carRoot.position.z-Math.sin(carRoot.rotation.y)*3.2;
+  playerRoot.position.set(ex,groundAt(ex,ez),ez);
+  playerRoot.rotation.y=carRoot.rotation.y;
+  playerRoot.visible=true;carRoot.visible=true;
+  camYaw=playerRoot.rotation.y;camPitch=.04;
+  if(phoneRoot)attachPhoneToCurrentActor();
+  toast(carAutopilot.active?'پیاده شدی؛ راننده داخل ماشین ماند':'از خودرو پیاده شدی');
  }
 }
 function callSecondCharacter(){
@@ -665,19 +730,20 @@ function getCarLocalBounds(){
  });
  return found?bounds:new THREE.Box3(new THREE.Vector3(-1,-.2,-2),new THREE.Vector3(1,1.3,2));
 }
-function mountDriverInCar(model){
+function mountDriverInCar(model,boundsOverride=null){
  const transform={position:model.position.clone(),rotation:model.rotation.clone(),scale:model.scale.clone()};
+ const bounds=boundsOverride||carAutopilot.seatBounds||getCarLocalBounds();
+ carAutopilot.seatBounds=bounds.clone();
  if(model.parent)model.parent.remove(model);
- const bounds=getCarLocalBounds(),size=bounds.getSize(new THREE.Vector3()),center=bounds.getCenter(new THREE.Vector3());
+ const size=bounds.getSize(new THREE.Vector3()),center=bounds.getCenter(new THREE.Vector3());
  const longAxis=size.x>=size.z?'x':'z',sideAxis=longAxis==='x'?'z':'x';
  const seat=center.clone();
  seat[longAxis]+=size[longAxis]*.055;
  seat[sideAxis]-=size[sideAxis]*.17;
  seat.y=bounds.min.y+size.y*.16;
- // Keep the driver under a dedicated seat node that is permanently attached to the car.
  if(carAutopilot.driverSeat?.parent)carAutopilot.driverSeat.parent.remove(carAutopilot.driverSeat);
  const seatNode=new THREE.Group();
- seatNode.name='LAST_HORIZON_PERSISTENT_DRIVER_SEAT';
+ seatNode.name='LAST_HORIZON_DRIVER_SEAT';
  seatNode.position.copy(seat);
  carRoot.add(seatNode);
  seatNode.add(model);
@@ -690,16 +756,49 @@ function mountDriverInCar(model){
  carRoot.updateMatrixWorld(true);
  return transform;
 }
-function restoreDriverTransform(model,transform){
+function mountPassengerInCar(model,boundsOverride=null){
+ const transform={position:model.position.clone(),rotation:model.rotation.clone(),scale:model.scale.clone()};
+ const bounds=boundsOverride||carAutopilot.seatBounds||getCarLocalBounds();
+ carAutopilot.seatBounds=bounds.clone();
  if(model.parent)model.parent.remove(model);
- if(carAutopilot.driverSeat?.parent)carAutopilot.driverSeat.parent.remove(carAutopilot.driverSeat);
- carAutopilot.driverSeat=null;
+ const size=bounds.getSize(new THREE.Vector3()),center=bounds.getCenter(new THREE.Vector3());
+ const longAxis=size.x>=size.z?'x':'z',sideAxis=longAxis==='x'?'z':'x';
+ const seat=center.clone();
+ seat[longAxis]+=size[longAxis]*.055;
+ seat[sideAxis]+=size[sideAxis]*.17;
+ seat.y=bounds.min.y+size.y*.16;
+ if(carAutopilot.passengerSeat?.parent)carAutopilot.passengerSeat.parent.remove(carAutopilot.passengerSeat);
+ const seatNode=new THREE.Group();
+ seatNode.name='LAST_HORIZON_PASSENGER_SEAT';
+ seatNode.position.copy(seat);
+ carRoot.add(seatNode);
+ seatNode.add(model);
+ model.scale.copy(transform.scale).multiplyScalar(.66);
+ model.position.set(0,0,0);
+ model.rotation.set(0,Math.PI,0);
+ model.visible=true;
+ seatNode.visible=true;
+ carAutopilot.passengerSeat=seatNode;
+ carRoot.updateMatrixWorld(true);
+ return transform;
+}
+function restoreVehicleModelToPlayer(model,transform,seatNode){
+ if(model.parent)model.parent.remove(model);
+ if(seatNode?.parent)seatNode.parent.remove(seatNode);
  playerRoot.add(model);
  if(transform){
   model.position.copy(transform.position);
   model.rotation.copy(transform.rotation);
   model.scale.copy(transform.scale);
  }
+}
+function restoreDriverTransform(model,transform){
+ restoreVehicleModelToPlayer(model,transform,carAutopilot.driverSeat);
+ carAutopilot.driverSeat=null;
+}
+function restorePassengerTransform(model,transform){
+ restoreVehicleModelToPlayer(model,transform,carAutopilot.passengerSeat);
+ carAutopilot.passengerSeat=null;
 }
 function tickAutonomousCar(dt){
  if(!carAutopilot.active||playerState.driving)return;
