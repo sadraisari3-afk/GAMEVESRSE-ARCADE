@@ -642,7 +642,7 @@ function refreshEnglishSpeechVoices(){
 }
 if('speechSynthesis' in window){
  refreshEnglishSpeechVoices();
- window.speechSynthesis.addEventListener?.('voiceschanged',refreshPersianSpeechVoices);
+ window.speechSynthesis.addEventListener?.('voiceschanged',refreshEnglishSpeechVoices);
 }
 function unlockGameSpeech(){
  if(!('speechSynthesis' in window))return;
