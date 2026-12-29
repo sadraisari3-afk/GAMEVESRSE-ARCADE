@@ -64,6 +64,8 @@ button{-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-sel
 @keyframes srsPulse{0%,100%{opacity:.82;transform:scale(.985)}50%{opacity:1;transform:scale(1.015)}}
 #hangOutToggle{display:block;width:100%;margin-top:9px;padding:12px;border:1px solid #8ce2c4a8;border-radius:13px;background:linear-gradient(120deg,#176e61,#174b54);color:#eafff8;font-weight:950;letter-spacing:1.6px;font-size:12px;box-shadow:0 8px 20px #0005}
 #hangOutToggle:active{transform:scale(.985);filter:brightness(1.15)}
+#loading.show-loader-details .srsLoaderMeta{display:block!important;width:min(88vw,420px)}
+#loadstatus{min-height:2.5em}
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/"}}</script>
 </head>
@@ -75,7 +77,41 @@ button{-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-sel
 <div id="phonePanel" class="hidden"><div class="phoneWindow"><div class="phoneTop"><span>📱 مخاطبین</span><button id="phoneClose" aria-label="بستن">×</button></div><div class="phoneSub">مخاطبین و تماس‌های داخل بازی</div><div class="secondContact"><b>شخصیت زن</b><span>۰۹۱۲-۰۰۰-۰۰۰۲</span><button id="callSecondCharacter">تماس با شخصیت زن</button></div><button id="hangOutToggle" type="button">HANG OUT · با هم بگردیم</button><div id="phoneStatus">دوستانت منتظر تماس هستند.</div></div></div>
 <div id="rotateHint"><div class="card"><span class="rotateIcon">📱 ↻</span><h1>گوشی را افقی کن</h1><p>برای نمایش کامل دنیای LAST HORIZON، گوشی را به حالت افقی بچرخان. بعد از چرخش، بازی خودش ادامه پیدا می‌کند.</p></div></div>
 <script>
-(()=>{try{const ok=!!(window.HTMLScriptElement&&HTMLScriptElement.supports&&HTMLScriptElement.supports('importmap'));if(!ok){const s=document.getElementById('loadstatus');if(s)s.textContent='مرورگر فعلی از Import Maps پشتیبانی نمی‌کند؛ بازی را با نسخهٔ جدید Chrome باز کن.';}}catch(e){}})();
+(()=>{
+ const loading=()=>document.getElementById('loading');
+ const reveal=message=>{
+  const root=loading();
+  if(!root||root.classList.contains('hidden'))return;
+  root.classList.add('show-loader-details');
+  root.dataset.loaderIssue='1';
+  const label=document.getElementById('loadstatus');
+  if(label&&message)label.textContent=message;
+  const bar=document.getElementById('loadfill');
+  if(bar)bar.style.width='100%';
+ };
+ try{
+  const ok=!!(window.HTMLScriptElement&&HTMLScriptElement.supports&&HTMLScriptElement.supports('importmap'));
+  if(!ok)reveal('مرورگر فعلی از Import Maps پشتیبانی نمی‌کند؛ بازی را با نسخهٔ جدید Chrome باز کن.');
+ }catch(e){reveal('مرورگر نتوانست قابلیت‌های لازم برای اجرای بازی را بررسی کند.');}
+ window.addEventListener('error',event=>{
+  const target=event.target;
+  if(target&&target!==window&&target.tagName!=='SCRIPT')return;
+  const detail=event.error?.message||event.message||'فایل‌های موتور بازی بارگذاری نشدند';
+  reveal('خطا در شروع بازی: '+String(detail).slice(0,120));
+ });
+ window.addEventListener('unhandledrejection',event=>{
+  const reason=event.reason;
+  reveal('خطا هنگام آماده‌سازی بازی: '+String(reason?.message||reason||'خطای ناشناخته').slice(0,120));
+ });
+ setTimeout(()=>{
+  const root=loading();
+  if(root&&!root.classList.contains('hidden')&&!root.dataset.loaderIssue){
+   root.classList.add('show-loader-details');
+   const label=document.getElementById('loadstatus');
+   if(label)label.textContent='بارگذاری بیشتر از حد معمول طول کشیده است. اتصال اینترنت را بررسی کن؛ اگر همین صفحه ماند، بازی را در Chrome باز کن و صفحه را تازه‌سازی کن.';
+  }
+ },16000);
+})();
 </script>
 <script type="module">
 import * as THREE from 'three';
@@ -99,6 +135,8 @@ const loader=new GLTFLoader();
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x9fc9d3);scene.fog=new THREE.Fog(0x9fc9d3,220,980);
 const camera=new THREE.PerspectiveCamera(62,innerWidth/innerHeight,.1,1800);
 function showDeviceCompatibilityMessage(message){
+ const loading=$('#loading');
+ if(loading)loading.classList.add('show-loader-details');
  const label=$('#loadstatus');
  if(label)label.textContent=message;
  const bar=$('#loadfill');if(bar)bar.style.width='100%';
@@ -1107,24 +1145,39 @@ if(window.visualViewport)window.visualViewport.addEventListener('resize',resize)
 if(screen.orientation&&screen.orientation.addEventListener)screen.orientation.addEventListener('change',resize);
 
 let last=performance.now();function loop(now){requestAnimationFrame(loop);const dt=Math.min(.04,(now-last)/1000);last=now;if(started){tickPlayer(dt);tickAutonomousCar(dt);tickNPC(dt);tickPolice(dt);tickFriendConvoy(dt);tickHangOut(dt);tickCharacterDialogue(dt);tickEnvironment(dt);cameraFollow(dt);updateGameAudio(dt);hitCooldown=Math.max(0,hitCooldown-dt);const n=nearestNPC();$('#footControls').classList.toggle('hidden',playerState.driving);$('#carControls').classList.toggle('hidden',!playerState.driving);$('#touchDrive').classList.toggle('hidden',playerState.driving);$('#touchTalk').classList.toggle('hidden',!n||playerState.driving);$('#touchHit').classList.toggle('hidden',!n||playerState.driving);}renderer.render(scene,camera);}
-async function loadAsset(url,label,pct){try{progress(pct,label);const gltf=await loader.loadAsync(url);return gltf;}catch(e){console.error(label,e);return null;}}
+async function loadAsset(url,label,pct,timeoutMs=15000){
+ progress(pct,label);
+ let timeoutId=null;
+ try{
+  const request=loader.loadAsync(url);
+  const timeout=new Promise((_,reject)=>{
+   timeoutId=setTimeout(()=>reject(new Error('Timed out after '+timeoutMs+'ms: '+label)),timeoutMs);
+  });
+  return await Promise.race([request,timeout]);
+ }catch(e){
+  console.warn(label+' — skipping unavailable asset',e);
+  return null;
+ }finally{
+  if(timeoutId!==null)clearTimeout(timeoutId);
+ }
+}
 async function boot(){
  try{
   progress(8,'بارگذاری جهان سه‌بعدی');
-  const world=await loadAsset(ASSETS.world,'در حال دریافت جهان اصلی…',14);
+  const world=await loadAsset(ASSETS.world,'در حال دریافت جهان اصلی…',14,25000);
   if(world){
    worldRoot.add(world.scene);prepareWorld(world.scene);
-   const extension=await loadAsset(ASSETS.worldExtension,'در حال افزودن منطقهٔ جدید به جهان…',29);
+   const extension=await loadAsset(ASSETS.worldExtension,'در حال افزودن منطقهٔ جدید به جهان…',29,12000);
    if(extension){
     try{attachWorldExtension(extension.scene);toast('منطقهٔ جدید به جهان متصل شد');}
     catch(error){console.error('World extension placement failed',error);toast('منطقهٔ جدید بارگذاری شد اما اتصال آن ناموفق بود');}
    }else toast('منطقهٔ تازه بارگذاری نشد؛ جهان اصلی حفظ شد');
   }else toast('فایل جهان بارگذاری نشد؛ محیط جایگزین فعال شد');
   progress(42,'بارگذاری کاراکتر اصلی');
-  const chr=await loadAsset(ASSETS.player,'در حال دریافت کاراکتر…',46);
+  const chr=await loadAsset(ASSETS.player,'در حال دریافت کاراکتر…',46,16000);
   if(chr){charScene=chr.scene;charClips=chr.animations||[];setupPlayer();}else{const fallback=new THREE.Group();makeFallbackPerson(fallback,0);playerRoot.add(fallback);primaryCharacterModel=fallback;primaryCharacterActor={mixer:null,acts:{},attackAction:null,current:null};activateCharacterControls();toast('مدل اصلی در دسترس نبود؛ کاراکتر جایگزین فعال شد');}
   progress(66,'بارگذاری شخصیت دوم');
-  const second=await loadAsset(ASSETS.secondCharacter,'در حال دریافت شخصیت دوم…',66);
+  const second=await loadAsset(ASSETS.secondCharacter,'در حال دریافت شخصیت دوم…',66,10000);
   secondCharacterRoot=new THREE.Group();scene.add(secondCharacterRoot);
   if(second){
    try{
@@ -1152,19 +1205,19 @@ async function boot(){
    toast('شخصیت دوم بارگذاری نشد؛ لینک مدل را باید بررسی کنیم');
   }
   progress(70,'بارگذاری خودرو');
-  const car=await loadAsset(ASSETS.car,'در حال دریافت خودرو…',73);
+  const car=await loadAsset(ASSETS.car,'در حال دریافت خودرو…',73,15000);
   if(car){carScene=car.scene;setupCar();}else{const body=new THREE.Mesh(new THREE.BoxGeometry(2,1,4),new THREE.MeshStandardMaterial({color:0x218e80,metalness:.5,roughness:.3}));body.position.y=.6;carRoot.add(body);toast('خودرو اصلی بارگذاری نشد؛ خودرو جایگزین فعال شد');}
   progress(77,'بارگذاری خودروی پلیس');
-  const policeCar=await loadAsset(ASSETS.policeCar,'در حال دریافت مدل خودروی پلیس…',78);if(policeCar)policeCarScene=policeCar.scene;else toast('مدل خودروی پلیس بارگذاری نشد');
+  const policeCar=await loadAsset(ASSETS.policeCar,'در حال دریافت مدل خودروی پلیس…',78,8000);if(policeCar)policeCarScene=policeCar.scene;else toast('مدل خودروی پلیس بارگذاری نشد');
   progress(80,'ادامهٔ بارگذاری شهر');
   // The phone is optional: never block world startup while its GLB is downloading.
   loader.load(ASSETS.phone,gltf=>{phoneScene=gltf.scene;setupPhone();if(phoneOpen)togglePhone(true);},undefined,error=>{console.warn('Phone model download failed; using built-in phone.',error);setupFallbackPhone();});
   setTimeout(()=>{if(!phoneScene&&!phoneRoot)setupFallbackPhone();},9000);
   progress(82,'بارگذاری مأمور پلیس');
-  const policeOfficer=await loadAsset(ASSETS.policeOfficer,'در حال دریافت مدل مأمور پلیس…',81);if(policeOfficer)policeOfficerScene=policeOfficer.scene;else toast('مدل مأمور پلیس بارگذاری نشد');
+  const policeOfficer=await loadAsset(ASSETS.policeOfficer,'در حال دریافت مدل مأمور پلیس…',81,8000);if(policeOfficer)policeOfficerScene=policeOfficer.scene;else toast('مدل مأمور پلیس بارگذاری نشد');
   if(policeCarScene||policeOfficerScene)setupPoliceAssets();
   progress(82,'قرار دادن خانه در جهان');
-  const house=await loadAsset(ASSETS.house,'در حال بارگذاری خانه…',83);
+  const house=await loadAsset(ASSETS.house,'در حال بارگذاری خانه…',83,8000);
   if(house&&worldReady){try{setupHouse(house.scene);toast('خانه به جهان اضافه شد');}catch(error){console.error('House placement failed',error);toast('مدل خانه دریافت شد اما در جهان قرار نگرفت');}}else toast('مدل خانه بارگذاری نشد؛ جهان اصلی حفظ شد');
   progress(88,'ساخت NPCهای متحرک');
   playerState.x=0;playerState.z=0;playerRoot.position.set(0,groundAt(0,0),0);carRoot.position.set(3.2,groundAt(3.2,0),0);carRoot.rotation.y=-Math.PI/2;carRoot.visible=true;femaleCarRoot.position.set(29,groundAt(29,31),31);femaleCarRoot.rotation.y=Math.PI*.75;femaleCarRoot.visible=true;playerRoot.visible=true;$('#switch').textContent='🚗';
