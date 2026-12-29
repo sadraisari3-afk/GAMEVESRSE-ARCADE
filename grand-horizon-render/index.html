@@ -481,7 +481,7 @@ function spawnNPC(i){
 }
 function toast(t){}
 const playerState={x:0,z:0,yaw:0,speed:0,steer:0,driving:false};
-const carAutopilot={active:false,target:null,driverModel:null,driverActor:null,driverCharacter:null,driverTransform:null};
+const carAutopilot={active:false,target:null,driverModel:null,driverActor:null,driverCharacter:null,driverTransform:null,driverSeat:null};
 const input={},driveInput={gas:false,brake:false,left:false,right:false};let night=false,weather='clear',camYaw=0,camPitch=.15,pointer=null,started=false,wantedLevel=0;
 const SOUND_URLS={
  ambience:'https://cdn.creativeclaw.co/u/6291407b/audio/62c2e504-9754-48c3-af18-81a235e35b89.mp3',
@@ -562,7 +562,7 @@ function setMode(){
   toast('سوار خودرو شدی');
  }else{
   const activeModel=activeCharacter===0?primaryCharacterModel:secondCharacterModel;
-  if(activeModel&&activeModel.parent===carRoot&&carAutopilot.driverModel===activeModel){
+  if(activeModel&&carAutopilot.driverModel===activeModel){
    restoreDriverTransform(activeModel,carAutopilot.driverTransform);
    carAutopilot.driverModel=null;carAutopilot.driverActor=null;carAutopilot.driverCharacter=null;carAutopilot.driverTransform=null;
   }
@@ -671,16 +671,26 @@ function mountDriverInCar(model){
  seat[longAxis]+=size[longAxis]*.055;
  seat[sideAxis]-=size[sideAxis]*.17;
  seat.y=bounds.min.y+size.y*.16;
- carRoot.add(model);
+ // Keep the driver under a dedicated seat node that is permanently attached to the car.
+ if(carAutopilot.driverSeat?.parent)carAutopilot.driverSeat.parent.remove(carAutopilot.driverSeat);
+ const seatNode=new THREE.Group();
+ seatNode.name='LAST_HORIZON_PERSISTENT_DRIVER_SEAT';
+ seatNode.position.copy(seat);
+ carRoot.add(seatNode);
+ seatNode.add(model);
  model.scale.copy(transform.scale).multiplyScalar(.66);
- model.position.copy(seat);
+ model.position.set(0,0,0);
  model.rotation.set(0,Math.PI,0);
  model.visible=true;
+ seatNode.visible=true;
+ carAutopilot.driverSeat=seatNode;
  carRoot.updateMatrixWorld(true);
  return transform;
 }
 function restoreDriverTransform(model,transform){
  if(model.parent)model.parent.remove(model);
+ if(carAutopilot.driverSeat?.parent)carAutopilot.driverSeat.parent.remove(carAutopilot.driverSeat);
+ carAutopilot.driverSeat=null;
  playerRoot.add(model);
  if(transform){
   model.position.copy(transform.position);
@@ -690,6 +700,18 @@ function restoreDriverTransform(model,transform){
 }
 function tickAutonomousCar(dt){
  if(!carAutopilot.active||playerState.driving)return;
+ // Reassert the driver's parent every frame: switching the controlled character must never eject the seated driver.
+ if(carAutopilot.driverSeat&&carAutopilot.driverModel){
+  if(carAutopilot.driverSeat.parent!==carRoot)carRoot.add(carAutopilot.driverSeat);
+  if(carAutopilot.driverModel.parent!==carAutopilot.driverSeat){
+   if(carAutopilot.driverModel.parent)carAutopilot.driverModel.parent.remove(carAutopilot.driverModel);
+   carAutopilot.driverSeat.add(carAutopilot.driverModel);
+   carAutopilot.driverModel.position.set(0,0,0);
+   carAutopilot.driverModel.rotation.set(0,Math.PI,0);
+  }
+  carAutopilot.driverSeat.visible=true;
+  carAutopilot.driverModel.visible=true;
+ }
  if(!carAutopilot.target)carAutopilot.target=chooseAutonomousCarTarget();
  const dx=carAutopilot.target.x-carRoot.position.x;
  const dz=carAutopilot.target.z-carRoot.position.z;
