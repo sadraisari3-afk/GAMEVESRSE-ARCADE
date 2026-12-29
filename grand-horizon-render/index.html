@@ -1177,6 +1177,7 @@ async function loadAsset(url,label,pct,timeoutMs=15000){
      const ratio=THREE.MathUtils.clamp(event.loaded/event.total,0,1);
      fill.style.width=Math.min(99,pct+ratio*3.5)+'%';
      status.textContent=label+' · '+Math.round(ratio*100)+'%';
+     window.__lastHorizonProgressAt=Date.now();
     }
    },reject);
   });
