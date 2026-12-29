@@ -211,6 +211,7 @@ function setAnim(actor,name){
 }
 let playerRoot=new THREE.Group();scene.add(playerRoot);playerRoot.visible=true;
 const carRoot=new THREE.Group();scene.add(carRoot);carRoot.visible=true;
+const femaleCarRoot=new THREE.Group();scene.add(femaleCarRoot);femaleCarRoot.visible=true;
 let phoneScene=null,phoneRoot=null,friendConvoy=[],phoneOpen=false,activeCharacter=0,secondCharacterRoot=null,secondCharacterReady=false,characterSwitchBusy=false,primaryCharacterModel=null,secondCharacterModel=null,hangoutActive=false,hangoutWasDriving=false;
 const friendNames=['رفیق ۱','رفیق ۲','رفیق ۳'];
 let npcList=[];
@@ -235,6 +236,9 @@ function activateCharacterControls(){
 }
 function setupCar(){
  const model=carScene.clone(true);fitModel(model,4.35,'xz');carRoot.add(model);
+ const femaleModel=carScene.clone(true);fitModel(femaleModel,4.35,'xz');
+ femaleModel.traverse(o=>{if(!o.isMesh||!o.material)return;const mats=Array.isArray(o.material)?o.material:[o.material];o.material=mats.map(m=>{const c=m.clone();if(c.color){c.color.set(0x0878e8);c.metalness=Math.max(c.metalness||0,.42);c.roughness=Math.min(c.roughness||.5,.38);}c.needsUpdate=true;return c;});});
+ femaleCarRoot.add(femaleModel);
 }
 function setupPhone(){if(!phoneScene)return;if(phoneRoot&&phoneRoot.parent)phoneRoot.parent.remove(phoneRoot);phoneRoot=new THREE.Group();const model=phoneScene.clone(true);const box=new THREE.Box3().setFromObject(model);const size=box.getSize(new THREE.Vector3());const max=Math.max(size.x,size.y,size.z)||1;const scale=.25/max;model.scale.setScalar(scale);model.position.sub(box.getCenter(new THREE.Vector3()).multiplyScalar(scale));phoneRoot.add(model);phoneRoot.visible=false;playerRoot.add(phoneRoot);phoneRoot.position.set(.42,1.05,.22);phoneRoot.rotation.set(.08,0,-.12);}
 function setupFallbackPhone(){if(phoneRoot||!playerRoot)return;phoneRoot=new THREE.Group();const body=new THREE.Mesh(new THREE.BoxGeometry(.145,.255,.018),new THREE.MeshStandardMaterial({color:0x10151c,metalness:.65,roughness:.28}));const screen=new THREE.Mesh(new THREE.BoxGeometry(.128,.225,.002),new THREE.MeshStandardMaterial({color:0x122b3b,metalness:.25,roughness:.18,emissive:0x0b2637,emissiveIntensity:.35}));screen.position.z=.010;const speaker=new THREE.Mesh(new THREE.BoxGeometry(.035,.003,.001),new THREE.MeshStandardMaterial({color:0x77848d,metalness:.5}));speaker.position.set(0,.116,.012);phoneRoot.add(body,screen,speaker);phoneRoot.visible=false;playerRoot.add(phoneRoot);phoneRoot.position.set(.42,1.05,.22);phoneRoot.rotation.set(.08,0,-.12);}
@@ -566,47 +570,47 @@ const gameDialogue={
 };
 const dialogueScenes=[
  [
-  {speaker:'مرد',text:'خب، حالا که هر دومون آماده‌ایم، کجا بریم؟'},
-  {speaker:'زن',text:'بیا اول یه دور توی شهر بزنیم. دلم یه جای قشنگ می‌خواد.'},
-  {speaker:'مرد',text:'باشه، پس کمربندتو ببند؛ راه بیفتیم.'},
-  {speaker:'زن',text:'فقط خیلی تند نرو، می‌خوام منظره رو ببینم!'}
+  {speaker:'male',text:'So, where should we go now?'},
+  {speaker:'female',text:'Let’s take a drive around the city first. I want to see somewhere beautiful.'},
+  {speaker:'male',text:'Sounds good. Buckle up, let’s go.'},
+  {speaker:'female',text:'Just don’t drive too fast. I want to enjoy the view!'}
  ],
  [
-  {speaker:'زن',text:'اون ساختمون بلند رو می‌بینی؟ خیلی قشنگه.'},
-  {speaker:'مرد',text:'آره، از اون خیابون بریم که نزدیک‌تر ببینیمش.'},
-  {speaker:'زن',text:'بعدش می‌تونیم کنار پارک یه کم قدم بزنیم.'},
-  {speaker:'مرد',text:'فکر خوبیه. امروز عجله‌ای نداریم.'}
+  {speaker:'female',text:'Do you see that tall building? It looks amazing.'},
+  {speaker:'male',text:'Yeah. Let’s take that street and get a closer look.'},
+  {speaker:'female',text:'After that, we could take a walk by the park.'},
+  {speaker:'male',text:'Good idea. We’re not in a hurry today.'}
  ],
  [
-  {speaker:'مرد',text:'موسیقی رو کم کنم یا همین‌قدر خوبه؟'},
-  {speaker:'زن',text:'همین خوبه. صدای موتورم قشنگه، فقط پنجره رو باز کن!'},
-  {speaker:'مرد',text:'باشه، یه دور آروم‌تر می‌ریم.'},
-  {speaker:'زن',text:'این‌طوری بهتره؛ شهر از این زاویه دیدنی‌تره.'}
+  {speaker:'male',text:'Should I turn the music down, or is it okay?'},
+  {speaker:'female',text:'It’s perfect. I like the sound of the engine too.'},
+  {speaker:'male',text:'Alright, I’ll slow down a little.'},
+  {speaker:'female',text:'Much better. The city looks great from here.'}
  ],
  [
-  {speaker:'زن',text:'راستی، بعد از این خیابون کجا می‌ریم؟'},
-  {speaker:'مرد',text:'می‌تونیم بریم سمت خونه و بعدش پارک.'},
-  {speaker:'زن',text:'قبوله. فقط این دفعه من مسیر رو انتخاب می‌کنم.'},
-  {speaker:'مرد',text:'باشه، راهنمای سفر تویی!'}
+  {speaker:'female',text:'So, where are we going after this street?'},
+  {speaker:'male',text:'We could head home and then visit the park.'},
+  {speaker:'female',text:'Deal. But this time, I’m choosing the route.'},
+  {speaker:'male',text:'Alright. You’re the navigator today!'}
  ]
 ];
-function refreshPersianSpeechVoices(){
+function refreshEnglishSpeechVoices(){
  if(!('speechSynthesis' in window))return;
  const all=window.speechSynthesis.getVoices()||[];
- const fa=all.filter(v=>/^fa([_-]|$)/i.test(v.lang||''));
- const male=fa.find(v=>/male|man|مرد|arman|farzad|arash/i.test(v.name||''))||fa[0]||null;
- const female=fa.find(v=>/female|woman|زن|aylin|roya|negar|saba|yasaman/i.test(v.name||''))||fa.find(v=>v!==male)||fa[0]||null;
+ const en=all.filter(v=>/^en([_-]|$)/i.test(v.lang||''));
+ const male=en.find(v=>/male|man|david|daniel|james|alex/i.test(v.name||''))||en[0]||null;
+ const female=en.find(v=>/female|woman|zira|samantha|karen|susan|victoria/i.test(v.name||''))||en.find(v=>v!==male)||en[0]||null;
  gameDialogue.voices=[male,female];
 }
 if('speechSynthesis' in window){
- refreshPersianSpeechVoices();
+ refreshEnglishSpeechVoices();
  window.speechSynthesis.addEventListener?.('voiceschanged',refreshPersianSpeechVoices);
 }
 function unlockGameSpeech(){
  if(!('speechSynthesis' in window))return;
  gameDialogue.unlocked=true;
  try{window.speechSynthesis.resume();}catch(e){}
- refreshPersianSpeechVoices();
+ refreshEnglishSpeechVoices();
 }
 function ensureDialogueBubble(){
  if(gameDialogue.bubble)return gameDialogue.bubble;
@@ -661,11 +665,12 @@ function speakNextDialogueLine(){
  const line=gameDialogue.lines[gameDialogue.index++];
  try{
   const utterance=new SpeechSynthesisUtterance(line.text);
-  const voice=gameDialogue.voices[line.speaker==='مرد'?0:1];
-  utterance.lang=voice?.lang||'fa-IR';
+  const male=line.speaker==='male';
+  const voice=gameDialogue.voices[male?0:1];
+  utterance.lang=voice?.lang||'en-US';
   if(voice)utterance.voice=voice;
-  utterance.rate=line.speaker==='مرد'?.96:1.02;
-  utterance.pitch=line.speaker==='مرد'?.88:1.14;
+  utterance.rate=male?.96:1.02;
+  utterance.pitch=male?.88:1.14;
   utterance.volume=1;
   utterance.onstart=()=>{gameDialogue.speaking=true;showDialogueSubtitle(line.speaker,line.text);};
   utterance.onend=()=>{
@@ -693,7 +698,7 @@ function tickCharacterDialogue(dt){
  if(!gameDialogue.unlocked||gameDialogue.active)return;
  gameDialogue.cooldown-=dt;
  if(gameDialogue.cooldown<=0){
-  refreshPersianSpeechVoices();
+  refreshEnglishSpeechVoices();
   const pick=Math.floor(Math.random()*dialogueScenes.length);
   gameDialogue.lines=dialogueScenes[pick].slice();
   gameDialogue.index=0;gameDialogue.active=true;
@@ -1162,7 +1167,7 @@ async function boot(){
   const house=await loadAsset(ASSETS.house,'در حال بارگذاری خانه…',83);
   if(house&&worldReady){try{setupHouse(house.scene);toast('خانه به جهان اضافه شد');}catch(error){console.error('House placement failed',error);toast('مدل خانه دریافت شد اما در جهان قرار نگرفت');}}else toast('مدل خانه بارگذاری نشد؛ جهان اصلی حفظ شد');
   progress(88,'ساخت NPCهای متحرک');
-  playerState.x=0;playerState.z=0;playerRoot.position.set(0,groundAt(0,0),0);carRoot.position.set(3.2,groundAt(3.2,0),0);carRoot.rotation.y=-Math.PI/2;carRoot.visible=true;playerRoot.visible=true;$('#switch').textContent='🚗';
+  playerState.x=0;playerState.z=0;playerRoot.position.set(0,groundAt(0,0),0);carRoot.position.set(3.2,groundAt(3.2,0),0);carRoot.rotation.y=-Math.PI/2;carRoot.visible=true;femaleCarRoot.position.set(29,groundAt(29,31),31);femaleCarRoot.rotation.y=Math.PI*.75;femaleCarRoot.visible=true;playerRoot.visible=true;$('#switch').textContent='🚗';
   for(let i=0;i<8;i++)spawnNPC(i);
   if(!worldReady){worldBox.setFromCenterAndSize(new THREE.Vector3(0,0,0),new THREE.Vector3(520,30,520));}
   
