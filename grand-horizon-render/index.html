@@ -281,6 +281,7 @@ function tickFriendConvoy(dt){
  }
 }
 function toggleHangOut(){
+ unlockGameSpeech();
  const status=$('#phoneStatus'),button=$('#hangOutToggle');
  if(!secondCharacterReady||!secondCharacterRoot||!primaryCharacterModel||!secondCharacterModel){
   if(status)status.textContent='شخصیت دوم هنوز آماده نیست؛ کمی صبر کن تا مدل بارگذاری شود.';
@@ -333,6 +334,7 @@ function tickHangOut(dt){
  if(companionActor?.mixer)companionActor.mixer.update(dt);
 }
 function switchCharacter(){
+ unlockGameSpeech();
  if(characterSwitchBusy)return false;
  const status=$('#phoneStatus');
  if(!secondCharacterReady||!secondCharacterRoot||!primaryCharacterModel||!secondCharacterModel){
@@ -546,7 +548,7 @@ function updateGameAudio(dt){
  const gas=driveInput.gas||input.w||input.arrowup;
  const brake=driveInput.brake||input.s||input.arrowdown;
  const engineOn=driving||carAutopilot.active;
- const engineVolume=driving?THREE.MathUtils.clamp(.34+Math.abs(playerState.speed)*.006+(gas?.13:0),.34,.62):(carAutopilot.active?.31:0);
+ const engineVolume= (driving?THREE.MathUtils.clamp(.34+Math.abs(playerState.speed)*.006+(gas?.13:0),.34,.62):(carAutopilot.active?.31:0))*(gameDialogue.speaking?.58:1);
  const engineRate=driving?THREE.MathUtils.clamp(.86+Math.abs(playerState.speed)*.008+(gas?.12:0),.86,1.34):(carAutopilot.active?.98:1);
  setLoopAudio(gameAudio.engine,engineOn,engineVolume,engineRate,dt,true);
  brakeSoundCooldown=Math.max(0,brakeSoundCooldown-dt);
@@ -557,7 +559,150 @@ function updateGameAudio(dt){
   brakeSoundCooldown=1.65;
  }
 }
+
+// Persian in-game dialogue uses the device's built-in speech engine (no external audio credits).
+const gameDialogue={
+ active:false,speaking:false,unlocked:false,lines:[],index:0,cooldown:9,current:null,bubble:null,voices:[]
+};
+const dialogueScenes=[
+ [
+  {speaker:'مرد',text:'خب، حالا که هر دومون آماده‌ایم، کجا بریم؟'},
+  {speaker:'زن',text:'بیا اول یه دور توی شهر بزنیم. دلم یه جای قشنگ می‌خواد.'},
+  {speaker:'مرد',text:'باشه، پس کمربندتو ببند؛ راه بیفتیم.'},
+  {speaker:'زن',text:'فقط خیلی تند نرو، می‌خوام منظره رو ببینم!'}
+ ],
+ [
+  {speaker:'زن',text:'اون ساختمون بلند رو می‌بینی؟ خیلی قشنگه.'},
+  {speaker:'مرد',text:'آره، از اون خیابون بریم که نزدیک‌تر ببینیمش.'},
+  {speaker:'زن',text:'بعدش می‌تونیم کنار پارک یه کم قدم بزنیم.'},
+  {speaker:'مرد',text:'فکر خوبیه. امروز عجله‌ای نداریم.'}
+ ],
+ [
+  {speaker:'مرد',text:'موسیقی رو کم کنم یا همین‌قدر خوبه؟'},
+  {speaker:'زن',text:'همین خوبه. صدای موتورم قشنگه، فقط پنجره رو باز کن!'},
+  {speaker:'مرد',text:'باشه، یه دور آروم‌تر می‌ریم.'},
+  {speaker:'زن',text:'این‌طوری بهتره؛ شهر از این زاویه دیدنی‌تره.'}
+ ],
+ [
+  {speaker:'زن',text:'راستی، بعد از این خیابون کجا می‌ریم؟'},
+  {speaker:'مرد',text:'می‌تونیم بریم سمت خونه و بعدش پارک.'},
+  {speaker:'زن',text:'قبوله. فقط این دفعه من مسیر رو انتخاب می‌کنم.'},
+  {speaker:'مرد',text:'باشه، راهنمای سفر تویی!'}
+ ]
+];
+function refreshPersianSpeechVoices(){
+ if(!('speechSynthesis' in window))return;
+ const all=window.speechSynthesis.getVoices()||[];
+ const fa=all.filter(v=>/^fa([_-]|$)/i.test(v.lang||''));
+ const male=fa.find(v=>/male|man|مرد|arman|farzad|arash/i.test(v.name||''))||fa[0]||null;
+ const female=fa.find(v=>/female|woman|زن|aylin|roya|negar|saba|yasaman/i.test(v.name||''))||fa.find(v=>v!==male)||fa[0]||null;
+ gameDialogue.voices=[male,female];
+}
+if('speechSynthesis' in window){
+ refreshPersianSpeechVoices();
+ window.speechSynthesis.addEventListener?.('voiceschanged',refreshPersianSpeechVoices);
+}
+function unlockGameSpeech(){
+ if(!('speechSynthesis' in window))return;
+ gameDialogue.unlocked=true;
+ try{window.speechSynthesis.resume();}catch(e){}
+ refreshPersianSpeechVoices();
+}
+function ensureDialogueBubble(){
+ if(gameDialogue.bubble)return gameDialogue.bubble;
+ const el=document.createElement('div');
+ el.id='characterDialogueSubtitle';
+ Object.assign(el.style,{
+  position:'fixed',left:'50%',bottom:'17%',transform:'translateX(-50%)',
+  zIndex:'10020',width:'min(76vw,560px)',padding:'10px 16px',
+  borderRadius:'14px',background:'rgba(8,15,24,.84)',border:'1px solid rgba(255,255,255,.2)',
+  color:'#fff',fontFamily:'inherit',fontSize:'14px',lineHeight:'1.7',
+  textAlign:'center',boxShadow:'0 8px 26px rgba(0,0,0,.32)',
+  pointerEvents:'none',opacity:'0',transition:'opacity .18s ease'
+ });
+ const name=document.createElement('div');
+ name.style.cssText='font-size:11px;font-weight:800;letter-spacing:.08em;color:#8fd8ff;margin-bottom:2px';
+ const line=document.createElement('div');
+ line.style.cssText='font-weight:600';
+ el.append(name,line);document.body.appendChild(el);
+ gameDialogue.bubble={el,name,line};
+ return gameDialogue.bubble;
+}
+function showDialogueSubtitle(speaker,text){
+ const b=ensureDialogueBubble();
+ b.name.textContent=speaker==='مرد'?'شخصیت مرد':'شخصیت زن';
+ b.name.style.color=speaker==='مرد'?'#8fd8ff':'#ffb4d2';
+ b.line.textContent=text;b.el.style.opacity='1';
+}
+function hideDialogueSubtitle(){
+ if(gameDialogue.bubble)gameDialogue.bubble.el.style.opacity='0';
+}
+function charactersAreTogether(){
+ if(!started||document.hidden||!secondCharacterReady)return false;
+ if(playerState.driving&&carAutopilot.vehicleSwitchMode)return true;
+ if(!playerState.driving&&hangoutActive)return true;
+ if(!playerState.driving&&carAutopilot.active&&playerRoot.visible){
+  return Math.hypot(carRoot.position.x-playerRoot.position.x,carRoot.position.z-playerRoot.position.z)<16;
+ }
+ return false;
+}
+function stopCharacterDialogue(){
+ if(!gameDialogue.active&&!gameDialogue.speaking)return;
+ try{window.speechSynthesis?.cancel();}catch(e){}
+ gameDialogue.active=false;gameDialogue.speaking=false;gameDialogue.current=null;
+ gameDialogue.lines=[];gameDialogue.index=0;hideDialogueSubtitle();
+}
+function speakNextDialogueLine(){
+ if(!gameDialogue.active||!charactersAreTogether()){stopCharacterDialogue();return;}
+ if(gameDialogue.index>=gameDialogue.lines.length){
+  gameDialogue.active=false;gameDialogue.speaking=false;gameDialogue.current=null;
+  hideDialogueSubtitle();gameDialogue.cooldown=35+Math.random()*25;return;
+ }
+ const line=gameDialogue.lines[gameDialogue.index++];
+ try{
+  const utterance=new SpeechSynthesisUtterance(line.text);
+  const voice=gameDialogue.voices[line.speaker==='مرد'?0:1];
+  utterance.lang=voice?.lang||'fa-IR';
+  if(voice)utterance.voice=voice;
+  utterance.rate=line.speaker==='مرد'?.96:1.02;
+  utterance.pitch=line.speaker==='مرد'?.88:1.14;
+  utterance.volume=1;
+  utterance.onstart=()=>{gameDialogue.speaking=true;showDialogueSubtitle(line.speaker,line.text);};
+  utterance.onend=()=>{
+   gameDialogue.speaking=false;gameDialogue.current=null;hideDialogueSubtitle();
+   if(gameDialogue.active)setTimeout(speakNextDialogueLine,520);
+  };
+  utterance.onerror=(event)=>{
+   console.warn('Persian dialogue speech failed:',event.error);
+   gameDialogue.speaking=false;gameDialogue.current=null;gameDialogue.active=false;
+   gameDialogue.lines=[];hideDialogueSubtitle();
+   gameDialogue.cooldown=90;
+   showDialogueSubtitle(line.speaker,'برای شنیدن مکالمه، صدای فارسی در تنظیمات گفتار گوشی باید فعال باشد.');
+   setTimeout(hideDialogueSubtitle,5000);
+  };
+  gameDialogue.current=utterance;
+  window.speechSynthesis.speak(utterance);
+ }catch(error){
+  console.warn('Speech synthesis unavailable:',error);
+  gameDialogue.active=false;gameDialogue.cooldown=90;hideDialogueSubtitle();
+ }
+}
+function tickCharacterDialogue(dt){
+ if(!('speechSynthesis' in window)||!('SpeechSynthesisUtterance' in window))return;
+ if(!charactersAreTogether()){stopCharacterDialogue();gameDialogue.cooldown=Math.max(gameDialogue.cooldown,5);return;}
+ if(!gameDialogue.unlocked||gameDialogue.active)return;
+ gameDialogue.cooldown-=dt;
+ if(gameDialogue.cooldown<=0){
+  refreshPersianSpeechVoices();
+  const pick=Math.floor(Math.random()*dialogueScenes.length);
+  gameDialogue.lines=dialogueScenes[pick].slice();
+  gameDialogue.index=0;gameDialogue.active=true;
+  speakNextDialogueLine();
+ }
+}
+
 function setMode(){
+ unlockGameSpeech();
  playerState.speed=0;
  if(!playerState.driving){
   if(Math.hypot(playerRoot.position.x-carRoot.position.x,playerRoot.position.z-carRoot.position.z)>8){toast('برای سوارشدن به ماشین نزدیک شو');return;}
@@ -637,6 +782,7 @@ function setMode(){
  }
 }
 function callSecondCharacter(){
+ unlockGameSpeech();
  const status=$('#phoneStatus'),button=$('#callSecondCharacter');
  if(characterSwitchBusy)return;
  if(!secondCharacterReady){if(status)status.textContent='شخصیت دوم هنوز آماده نیست؛ بازی را تا پایان بارگذاری نگه دار.';return;}
@@ -955,7 +1101,7 @@ addEventListener('orientationchange',()=>setTimeout(resize,120));
 if(window.visualViewport)window.visualViewport.addEventListener('resize',resize);
 if(screen.orientation&&screen.orientation.addEventListener)screen.orientation.addEventListener('change',resize);
 
-let last=performance.now();function loop(now){requestAnimationFrame(loop);const dt=Math.min(.04,(now-last)/1000);last=now;if(started){tickPlayer(dt);tickAutonomousCar(dt);tickNPC(dt);tickPolice(dt);tickFriendConvoy(dt);tickHangOut(dt);tickEnvironment(dt);cameraFollow(dt);updateGameAudio(dt);hitCooldown=Math.max(0,hitCooldown-dt);const n=nearestNPC();$('#footControls').classList.toggle('hidden',playerState.driving);$('#carControls').classList.toggle('hidden',!playerState.driving);$('#touchDrive').classList.toggle('hidden',playerState.driving);$('#touchTalk').classList.toggle('hidden',!n||playerState.driving);$('#touchHit').classList.toggle('hidden',!n||playerState.driving);}renderer.render(scene,camera);}
+let last=performance.now();function loop(now){requestAnimationFrame(loop);const dt=Math.min(.04,(now-last)/1000);last=now;if(started){tickPlayer(dt);tickAutonomousCar(dt);tickNPC(dt);tickPolice(dt);tickFriendConvoy(dt);tickHangOut(dt);tickCharacterDialogue(dt);tickEnvironment(dt);cameraFollow(dt);updateGameAudio(dt);hitCooldown=Math.max(0,hitCooldown-dt);const n=nearestNPC();$('#footControls').classList.toggle('hidden',playerState.driving);$('#carControls').classList.toggle('hidden',!playerState.driving);$('#touchDrive').classList.toggle('hidden',playerState.driving);$('#touchTalk').classList.toggle('hidden',!n||playerState.driving);$('#touchHit').classList.toggle('hidden',!n||playerState.driving);}renderer.render(scene,camera);}
 async function loadAsset(url,label,pct){try{progress(pct,label);const gltf=await loader.loadAsync(url);return gltf;}catch(e){console.error(label,e);return null;}}
 async function boot(){
  try{
@@ -1037,6 +1183,7 @@ $('#play').onclick=async()=>{
  started=true;
  document.body.classList.add('game-started');
  initGameAudio();
+ unlockGameSpeech();
  $('#start').classList.add('hidden');
  await enterLandscapeMode();
 };
