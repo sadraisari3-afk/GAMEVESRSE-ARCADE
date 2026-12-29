@@ -335,21 +335,20 @@ function tickHangOut(dt){
 function switchCharacter(){
  if(characterSwitchBusy)return false;
  const status=$('#phoneStatus');
- if(playerState.driving){setMode();}
  if(!secondCharacterReady||!secondCharacterRoot||!primaryCharacterModel||!secondCharacterModel){
-  if(status)status.textContent='شخصیت دوم آماده نیست؛ بارگذاری مدل را بررسی کن.';
+  if(status)status.textContent='شخصیت دوم هنوز آماده نیست؛ بارگذاری مدل را بررسی کن.';
   return false;
  }
  characterSwitchBusy=true;
- const oldPos=playerRoot.position.clone(),oldYaw=playerRoot.rotation.y;
- const otherPos=secondCharacterRoot.position.clone(),otherYaw=secondCharacterRoot.rotation.y;
  const overlay=document.createElement('div');overlay.id='switchCinematic';
  overlay.innerHTML='<div class="switchCineText">LAST HORIZON <small>CHARACTER SWITCH</small></div>';
  document.body.appendChild(overlay);
  const finish=()=>{
   if(overlay.isConnected)overlay.remove();
-  characterSwitchBusy=false;camYaw=playerRoot.rotation.y;camPitch=.04;
-  if(status)status.textContent=activeCharacter?'شخصیت دوم فعال شد.':'شخصیت اصلی فعال شد.';
+  characterSwitchBusy=false;
+  camYaw=playerState.driving?0:playerRoot.rotation.y;
+  camPitch=playerState.driving?.10:.04;
+  if(status)status.textContent=playerState.driving?'کنترل راننده برگشت.':'شخصیت فعال عوض شد.';
  };
  try{
   const fade=overlay.animate([{opacity:0},{opacity:1,offset:.42},{opacity:1,offset:.58},{opacity:0}],{duration:1400,easing:'ease-in-out'});
@@ -357,20 +356,94 @@ function switchCharacter(){
  }catch(error){setTimeout(finish,1450);}
  setTimeout(()=>{
   try{
-   if(primaryCharacterModel.parent)primaryCharacterModel.parent.remove(primaryCharacterModel);
-   if(secondCharacterModel.parent)secondCharacterModel.parent.remove(secondCharacterModel);
-   if(activeCharacter===0){playerRoot.add(secondCharacterModel);secondCharacterRoot.add(primaryCharacterModel);}
-   else{playerRoot.add(primaryCharacterModel);secondCharacterRoot.add(secondCharacterModel);}
-   playerRoot.position.copy(otherPos);playerRoot.rotation.y=otherYaw;
-   secondCharacterRoot.position.copy(oldPos);secondCharacterRoot.rotation.y=oldYaw;
-   secondCharacterRoot.visible=true;
-   activeCharacter=1-activeCharacter;
-   activateCharacterControls();
-   if(phoneRoot)attachPhoneToCurrentActor();
-   if(status)status.textContent='تماس وصل شد؛ '+(activeCharacter?'شخصیت دوم':'شخصیت اصلی')+' فعال است.';
+   // Case 1: the currently controlled character is driving. Leave that character
+   // in the vehicle and let the car continue on an autonomous city roam.
+   if(playerState.driving){
+    const driverCharacter=activeCharacter;
+    const driverModel=driverCharacter===0?primaryCharacterModel:secondCharacterModel;
+    const nextModel=driverCharacter===0?secondCharacterModel:primaryCharacterModel;
+    const driverActor=driverCharacter===0?primaryCharacterActor:secondCharacterActor;
+    if(driverModel.parent)driverModel.parent.remove(driverModel);
+    if(nextModel.parent)nextModel.parent.remove(nextModel);
+    carRoot.add(driverModel);
+    driverModel.position.set(0,.38,-.08);
+    // The driver stays visible as the car moves independently.
+    playerRoot.add(nextModel);
+    const yaw=carRoot.rotation.y;
+    const ex=carRoot.position.x+Math.cos(yaw)*3.2;
+    const ez=carRoot.position.z-Math.sin(yaw)*3.2;
+    playerRoot.position.set(ex,groundAt(ex,ez),ez);
+    playerRoot.rotation.y=yaw;
+    playerRoot.visible=true;
+    carRoot.visible=true;
+    secondCharacterRoot.visible=false;
+    secondCharacterRoot.position.copy(carRoot.position);
+    secondCharacterRoot.rotation.y=yaw;
+    playerState.driving=false;
+    playerState.speed=0;
+    carAutopilot.active=true;
+    carAutopilot.target=null;
+    carAutopilot.driverModel=driverModel;
+    carAutopilot.driverActor=driverActor;
+    carAutopilot.driverCharacter=driverCharacter;
+    if(driverActor)setAnim(driverActor,'idle');
+    hangoutActive=false;
+    const hangButton=$('#hangOutToggle');if(hangButton)hangButton.textContent='HANG OUT · با هم بگردیم';
+    activeCharacter=1-driverCharacter;
+    activateCharacterControls();
+    if(phoneRoot)attachPhoneToCurrentActor();
+    if(status)status.textContent='رانندهٔ قبلی داخل ماشین ماند و مستقل رانندگی می‌کند؛ تو شخصیت دیگر را کنترل می‌کنی.';
+   }
+   // Case 2: while the car is cruising autonomously, switching again returns
+   // the original driver to the player and restores manual vehicle control.
+   else if(carAutopilot.active&&carAutopilot.driverModel&&carAutopilot.driverCharacter!==activeCharacter){
+    const driverCharacter=carAutopilot.driverCharacter;
+    const driverModel=carAutopilot.driverModel;
+    const currentModel=activeCharacter===0?primaryCharacterModel:secondCharacterModel;
+    const returnPos=playerRoot.position.clone(),returnYaw=playerRoot.rotation.y;
+    if(driverModel.parent)driverModel.parent.remove(driverModel);
+    if(currentModel.parent)currentModel.parent.remove(currentModel);
+    playerRoot.add(driverModel);
+    secondCharacterRoot.add(currentModel);
+    secondCharacterRoot.position.copy(returnPos);
+    secondCharacterRoot.rotation.y=returnYaw;
+    secondCharacterRoot.visible=true;
+    playerRoot.position.copy(carRoot.position);
+    playerRoot.rotation.y=carRoot.rotation.y;
+    playerRoot.visible=false;
+    playerState.driving=true;
+    playerState.yaw=carRoot.rotation.y;
+    playerState.speed=0;
+    carAutopilot.active=false;
+    carAutopilot.target=null;
+    carAutopilot.driverModel=null;
+    carAutopilot.driverActor=null;
+    carAutopilot.driverCharacter=null;
+    activeCharacter=driverCharacter;
+    activateCharacterControls();
+    carRoot.visible=true;
+    if(phoneRoot)attachPhoneToCurrentActor();
+    if(status)status.textContent='کنترل راننده برگشت؛ دوباره پشت فرمان هستی.';
+   }
+   // Case 3: normal on-foot character switching.
+   else{
+    const oldPos=playerRoot.position.clone(),oldYaw=playerRoot.rotation.y;
+    const otherPos=secondCharacterRoot.position.clone(),otherYaw=secondCharacterRoot.rotation.y;
+    if(primaryCharacterModel.parent)primaryCharacterModel.parent.remove(primaryCharacterModel);
+    if(secondCharacterModel.parent)secondCharacterModel.parent.remove(secondCharacterModel);
+    if(activeCharacter===0){playerRoot.add(secondCharacterModel);secondCharacterRoot.add(primaryCharacterModel);}
+    else{playerRoot.add(primaryCharacterModel);secondCharacterRoot.add(secondCharacterModel);}
+    playerRoot.position.copy(otherPos);playerRoot.rotation.y=otherYaw;
+    secondCharacterRoot.position.copy(oldPos);secondCharacterRoot.rotation.y=oldYaw;
+    secondCharacterRoot.visible=true;
+    activeCharacter=1-activeCharacter;
+    activateCharacterControls();
+    if(phoneRoot)attachPhoneToCurrentActor();
+    if(status)status.textContent='شخصیت فعال عوض شد.';
+   }
   }catch(error){
    console.error('Character switch failed',error);
-   if(status)status.textContent='تعویض انجام نشد؛ خطای مدل ثبت شد.';
+   if(status)status.textContent='تعویض شخصیت انجام نشد؛ خطای مدل ثبت شد.';
    characterSwitchBusy=false;
    if(overlay.isConnected)overlay.remove();
   }
@@ -412,6 +485,7 @@ function spawnNPC(i){
 }
 function toast(t){}
 const playerState={x:0,z:0,yaw:0,speed:0,steer:0,driving:false};
+const carAutopilot={active:false,target:null,driverModel:null,driverActor:null,driverCharacter:null};
 const input={},driveInput={gas:false,brake:false,left:false,right:false};let night=false,weather='clear',camYaw=0,camPitch=.15,pointer=null,started=false,wantedLevel=0;
 const SOUND_URLS={
  ambience:'https://cdn.creativeclaw.co/u/6291407b/audio/62c2e504-9754-48c3-af18-81a235e35b89.mp3',
@@ -471,9 +545,10 @@ function updateGameAudio(dt){
  setLoopAudio(gameAudio.footsteps,!!walking,walking?(input.shift?.53:.43):0,walking?(input.shift?1.28:1):1,dt);
  const gas=driveInput.gas||input.w||input.arrowup;
  const brake=driveInput.brake||input.s||input.arrowdown;
- const engineVolume=driving?THREE.MathUtils.clamp(.34+Math.abs(playerState.speed)*.006+(gas?.13:0),.34,.62):0;
- const engineRate=driving?THREE.MathUtils.clamp(.86+Math.abs(playerState.speed)*.008+(gas?.12:0),.86,1.34):1;
- setLoopAudio(gameAudio.engine,driving,engineVolume,engineRate,dt,true);
+ const engineOn=driving||carAutopilot.active;
+ const engineVolume=driving?THREE.MathUtils.clamp(.34+Math.abs(playerState.speed)*.006+(gas?.13:0),.34,.62):(carAutopilot.active?.31:0);
+ const engineRate=driving?THREE.MathUtils.clamp(.86+Math.abs(playerState.speed)*.008+(gas?.12:0),.86,1.34):(carAutopilot.active?.98:1);
+ setLoopAudio(gameAudio.engine,engineOn,engineVolume,engineRate,dt,true);
  brakeSoundCooldown=Math.max(0,brakeSoundCooldown-dt);
  if(driving&&brake&&Math.abs(playerState.speed)>1.8&&brakeSoundCooldown<=0){
   gameAudio.braking.currentTime=0;
@@ -554,6 +629,41 @@ function blocked(x,z,padding=0){
  if(outside)return true;
  if(houseFootprint&&x>houseFootprint.minX-padding&&x<houseFootprint.maxX+padding&&z>houseFootprint.minZ-padding&&z<houseFootprint.maxZ+padding)return true;
  return false;
+}
+function chooseAutonomousCarTarget(){
+ const margin=22;
+ for(let i=0;i<36;i++){
+  const x=THREE.MathUtils.randFloat(worldBox.min.x+margin,worldBox.max.x-margin);
+  const z=THREE.MathUtils.randFloat(worldBox.min.z+margin,worldBox.max.z-margin);
+  if(!blocked(x,z,3.2))return new THREE.Vector3(x,0,z);
+ }
+ const angle=Math.random()*Math.PI*2;
+ return new THREE.Vector3(
+  carRoot.position.x+Math.cos(angle)*24,
+  0,
+  carRoot.position.z+Math.sin(angle)*24
+ );
+}
+function tickAutonomousCar(dt){
+ if(!carAutopilot.active||playerState.driving)return;
+ if(!carAutopilot.target)carAutopilot.target=chooseAutonomousCarTarget();
+ const dx=carAutopilot.target.x-carRoot.position.x;
+ const dz=carAutopilot.target.z-carRoot.position.z;
+ const distance=Math.hypot(dx,dz);
+ if(distance<7){carAutopilot.target=chooseAutonomousCarTarget();return;}
+ const desired=Math.atan2(dx,dz);
+ let delta=Math.atan2(Math.sin(desired-carRoot.rotation.y),Math.cos(desired-carRoot.rotation.y));
+ carRoot.rotation.y+=THREE.MathUtils.clamp(delta,-1.35*dt,1.35*dt);
+ const speed=10.5;
+ const nx=carRoot.position.x+Math.sin(carRoot.rotation.y)*speed*dt;
+ const nz=carRoot.position.z+Math.cos(carRoot.rotation.y)*speed*dt;
+ if(blocked(nx,nz,2.7)){
+  carAutopilot.target=null;
+  return;
+ }
+ carRoot.position.x=nx;carRoot.position.z=nz;
+ carRoot.position.y=groundAt(nx,nz);
+ if(carAutopilot.driverActor?.mixer)carAutopilot.driverActor.mixer.update(dt);
 }
 function tickPlayer(dt){
  const f=input.w||input.arrowup||input.forward,b=input.s||input.arrowdown||input.back,l=input.a||input.arrowleft||input.left,r=input.d||input.arrowright||input.right;
@@ -670,7 +780,7 @@ addEventListener('orientationchange',()=>setTimeout(resize,120));
 if(window.visualViewport)window.visualViewport.addEventListener('resize',resize);
 if(screen.orientation&&screen.orientation.addEventListener)screen.orientation.addEventListener('change',resize);
 
-let last=performance.now();function loop(now){requestAnimationFrame(loop);const dt=Math.min(.04,(now-last)/1000);last=now;if(started){tickPlayer(dt);tickNPC(dt);tickPolice(dt);tickFriendConvoy(dt);tickHangOut(dt);tickEnvironment(dt);cameraFollow(dt);updateGameAudio(dt);hitCooldown=Math.max(0,hitCooldown-dt);const n=nearestNPC();$('#footControls').classList.toggle('hidden',playerState.driving);$('#carControls').classList.toggle('hidden',!playerState.driving);$('#touchDrive').classList.toggle('hidden',playerState.driving);$('#touchTalk').classList.toggle('hidden',!n||playerState.driving);$('#touchHit').classList.toggle('hidden',!n||playerState.driving);}renderer.render(scene,camera);}
+let last=performance.now();function loop(now){requestAnimationFrame(loop);const dt=Math.min(.04,(now-last)/1000);last=now;if(started){tickPlayer(dt);tickAutonomousCar(dt);tickNPC(dt);tickPolice(dt);tickFriendConvoy(dt);tickHangOut(dt);tickEnvironment(dt);cameraFollow(dt);updateGameAudio(dt);hitCooldown=Math.max(0,hitCooldown-dt);const n=nearestNPC();$('#footControls').classList.toggle('hidden',playerState.driving);$('#carControls').classList.toggle('hidden',!playerState.driving);$('#touchDrive').classList.toggle('hidden',playerState.driving);$('#touchTalk').classList.toggle('hidden',!n||playerState.driving);$('#touchHit').classList.toggle('hidden',!n||playerState.driving);}renderer.render(scene,camera);}
 async function loadAsset(url,label,pct){try{progress(pct,label);const gltf=await loader.loadAsync(url);return gltf;}catch(e){console.error(label,e);return null;}}
 async function boot(){
  try{
