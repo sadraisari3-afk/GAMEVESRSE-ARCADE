@@ -62,6 +62,8 @@ button{-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-sel
 #loading .srsSplashMark{font-size:clamp(64px,14vw,116px);font-weight:950;letter-spacing:.42em;padding-left:.42em;line-height:1;color:#fff;text-shadow:0 0 34px #ffffff38;animation:srsPulse 2.2s ease-in-out infinite}
 #loading .srsLoaderMeta{display:none!important}
 @keyframes srsPulse{0%,100%{opacity:.82;transform:scale(.985)}50%{opacity:1;transform:scale(1.015)}}
+#hangOutToggle{display:block;width:100%;margin-top:9px;padding:12px;border:1px solid #8ce2c4a8;border-radius:13px;background:linear-gradient(120deg,#176e61,#174b54);color:#eafff8;font-weight:950;letter-spacing:1.6px;font-size:12px;box-shadow:0 8px 20px #0005}
+#hangOutToggle:active{transform:scale(.985);filter:brightness(1.15)}
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/"}}</script>
 </head>
@@ -70,7 +72,7 @@ button{-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-sel
 <div id="start" class="hidden"><div class="card"><h1>LAST HORIZON</h1><p>یک جهان سه‌بعدی برای گشت‌وگذار؛ رانندگی، پیاده‌روی، آب‌وهوا و NPCهای متحرک.</p><button id="play">ورود به جهان</button><p style="font-size:10px">نسخهٔ مرورگری · مناسب موبایل در حالت افقی</p></div></div>
 <div id="hud" class="hidden"><div class="actions"><button id="weather" aria-label="تغییر آب‌وهوا" title="آب‌وهوا">☁</button><button id="time" aria-label="تغییر زمان" title="روز و شب">◐</button><button id="switch" aria-label="سوار یا پیاده شدن" title="خودرو">🚗</button><button id="phoneToggle" aria-label="گوشی" title="گوشی">📱</button><button id="switchCharacterQuick" aria-label="تعویض شخصیت" title="تعویض شخصیت">⇄</button></div></div>
 <div id="touch"><div id="footControls" class="pad"><button class="tbtn" data-k="forward" style="grid-area:up" aria-label="جلو">▲</button><button class="tbtn" data-k="left" style="grid-area:left" aria-label="چپ">◀</button><button class="tbtn" data-k="back" style="grid-area:down" aria-label="عقب">▼</button><button class="tbtn" data-k="right" style="grid-area:right" aria-label="راست">▶</button></div><div id="carControls" class="carControls hidden"><div class="steeringControls"><button class="carControlButton" data-drive="left" aria-label="فرمان چپ">◀</button><button class="carControlButton" data-drive="right" aria-label="فرمان راست">▶</button></div><div class="pedalControls"><button class="carControlButton brakePedal" data-drive="brake" aria-label="ترمز" title="ترمز">■</button><button class="carControlButton gasPedal" data-drive="gas" aria-label="گاز" title="گاز">▲</button></div></div><div class="touchActions"><button id="touchDrive" class="hidden" aria-label="سوار یا پیاده شدن" title="خودرو">🚗</button><button id="touchTalk" class="hidden" aria-label="تعامل" title="تعامل">💬</button><button id="touchHit" class="hidden" aria-label="تعامل نزدیک" title="تعامل نزدیک">✦</button></div></div>
-<div id="phonePanel" class="hidden"><div class="phoneWindow"><div class="phoneTop"><span>📱 مخاطبین</span><button id="phoneClose" aria-label="بستن">×</button></div><div class="phoneSub">مخاطبین و تماس‌های داخل بازی</div><div class="secondContact"><b>شخصیت زن</b><span>۰۹۱۲-۰۰۰-۰۰۰۲</span><button id="callSecondCharacter">تماس با شخصیت زن</button></div><div id="phoneStatus">دوستانت منتظر تماس هستند.</div></div></div>
+<div id="phonePanel" class="hidden"><div class="phoneWindow"><div class="phoneTop"><span>📱 مخاطبین</span><button id="phoneClose" aria-label="بستن">×</button></div><div class="phoneSub">مخاطبین و تماس‌های داخل بازی</div><div class="secondContact"><b>شخصیت زن</b><span>۰۹۱۲-۰۰۰-۰۰۰۲</span><button id="callSecondCharacter">تماس با شخصیت زن</button></div><button id="hangOutToggle" type="button">HANG OUT · با هم بگردیم</button><div id="phoneStatus">دوستانت منتظر تماس هستند.</div></div></div>
 <div id="rotateHint"><div class="card"><span class="rotateIcon">📱 ↻</span><h1>گوشی را افقی کن</h1><p>برای نمایش کامل دنیای LAST HORIZON، گوشی را به حالت افقی بچرخان. بعد از چرخش، بازی خودش ادامه پیدا می‌کند.</p></div></div>
 <script>
 (()=>{try{const ok=!!(window.HTMLScriptElement&&HTMLScriptElement.supports&&HTMLScriptElement.supports('importmap'));if(!ok){const s=document.getElementById('loadstatus');if(s)s.textContent='مرورگر فعلی از Import Maps پشتیبانی نمی‌کند؛ بازی را با نسخهٔ جدید Chrome باز کن.';}}catch(e){}})();
@@ -209,7 +211,7 @@ function setAnim(actor,name){
 }
 let playerRoot=new THREE.Group();scene.add(playerRoot);playerRoot.visible=true;
 const carRoot=new THREE.Group();scene.add(carRoot);carRoot.visible=true;
-let phoneScene=null,phoneRoot=null,friendConvoy=[],phoneOpen=false,activeCharacter=0,secondCharacterRoot=null,secondCharacterReady=false,characterSwitchBusy=false,primaryCharacterModel=null,secondCharacterModel=null;
+let phoneScene=null,phoneRoot=null,friendConvoy=[],phoneOpen=false,activeCharacter=0,secondCharacterRoot=null,secondCharacterReady=false,characterSwitchBusy=false,primaryCharacterModel=null,secondCharacterModel=null,hangoutActive=false,hangoutWasDriving=false;
 const friendNames=['رفیق ۱','رفیق ۲','رفیق ۳'];
 let npcList=[];
 let houseFootprint=null;
@@ -277,6 +279,58 @@ function tickFriendConvoy(dt){
    f.walker.position.y=groundAt(f.walker.position.x,f.walker.position.z);
   }
  }
+}
+function toggleHangOut(){
+ const status=$('#phoneStatus'),button=$('#hangOutToggle');
+ if(!secondCharacterReady||!secondCharacterRoot||!primaryCharacterModel||!secondCharacterModel){
+  if(status)status.textContent='شخصیت دوم هنوز آماده نیست؛ کمی صبر کن تا مدل بارگذاری شود.';
+  return false;
+ }
+ hangoutActive=!hangoutActive;
+ if(hangoutActive){
+  hangoutWasDriving=playerState.driving;
+  const yaw=playerRoot.rotation.y,fx=Math.sin(yaw),fz=Math.cos(yaw),sx=fz,sz=-fx;
+  const x=playerRoot.position.x-fx*1.35+sx*1.45,z=playerRoot.position.z-fz*1.35+sz*1.45;
+  secondCharacterRoot.position.set(x,groundAt(x,z),z);
+  secondCharacterRoot.rotation.y=yaw;
+  secondCharacterRoot.visible=!playerState.driving;
+  if(status)status.textContent='HANG OUT شروع شد؛ شخصیت دیگر همراهت می‌آید!';
+  if(button)button.textContent='END HANG OUT · پایان گشت';
+ }else{
+  hangoutWasDriving=false;
+  if(status)status.textContent='گشت دونفره تمام شد.';
+  if(button)button.textContent='HANG OUT · با هم بگردیم';
+ }
+ return true;
+}
+function tickHangOut(dt){
+ if(!hangoutActive||!secondCharacterReady||!secondCharacterRoot||playerState.driving){
+  if(hangoutActive&&playerState.driving){secondCharacterRoot.visible=false;hangoutWasDriving=true;}
+  return;
+ }
+ const yaw=playerRoot.rotation.y,fx=Math.sin(yaw),fz=Math.cos(yaw),sx=fz,sz=-fx;
+ const tx=playerRoot.position.x-fx*1.35+sx*1.45,tz=playerRoot.position.z-fz*1.35+sz*1.45;
+ if(hangoutWasDriving){
+  secondCharacterRoot.position.set(tx,groundAt(tx,tz),tz);
+  hangoutWasDriving=false;
+ }
+ secondCharacterRoot.visible=true;
+ const dx=tx-secondCharacterRoot.position.x,dz=tz-secondCharacterRoot.position.z,d=Math.hypot(dx,dz);
+ const companionActor=activeCharacter===0?secondCharacterActor:primaryCharacterActor;
+ if(d>18){
+  secondCharacterRoot.position.set(tx,groundAt(tx,tz),tz);
+ }else if(d>.32){
+  const step=Math.min(d,Math.min(6.2,3.8+d*.16)*dt);
+  const nx=secondCharacterRoot.position.x+dx/d*step,nz=secondCharacterRoot.position.z+dz/d*step;
+  if(!blocked(nx,nz,.55)){secondCharacterRoot.position.x=nx;secondCharacterRoot.position.z=nz;}
+  secondCharacterRoot.rotation.y=THREE.MathUtils.damp(secondCharacterRoot.rotation.y,Math.atan2(-dx,-dz),7,dt);
+  setAnim(companionActor,'walk');
+ }else{
+  secondCharacterRoot.rotation.y=THREE.MathUtils.damp(secondCharacterRoot.rotation.y,yaw,5,dt);
+  setAnim(companionActor,'idle');
+ }
+ secondCharacterRoot.position.y=groundAt(secondCharacterRoot.position.x,secondCharacterRoot.position.z);
+ if(companionActor?.mixer)companionActor.mixer.update(dt);
 }
 function switchCharacter(){
  if(characterSwitchBusy)return false;
@@ -458,7 +512,9 @@ $('#switch').addEventListener('click',setMode);
 $('#phoneToggle').addEventListener('click',()=>togglePhone());
 $('#switchCharacterQuick').addEventListener('click',switchCharacter);
 $('#phoneClose').addEventListener('click',()=>togglePhone(false));
-$('#callSecondCharacter').addEventListener('click',callSecondCharacter);addEventListener('keydown',e=>{const k=e.key.toLowerCase();input[k]=true;if(k==='e'&&!e.repeat)setMode();if(k==='p'&&!e.repeat)togglePhone();if(k==='f'&&!e.repeat)arcadeHit();if([' ','arrowup','arrowdown','arrowleft','arrowright'].includes(k))e.preventDefault();});
+$('#callSecondCharacter').addEventListener('click',callSecondCharacter);
+$('#hangOutToggle').addEventListener('click',toggleHangOut);
+addEventListener('keydown',e=>{const k=e.key.toLowerCase();input[k]=true;if(k==='e'&&!e.repeat)setMode();if(k==='p'&&!e.repeat)togglePhone();if(k==='f'&&!e.repeat)arcadeHit();if([' ','arrowup','arrowdown','arrowleft','arrowright'].includes(k))e.preventDefault();});
 addEventListener('keyup',e=>input[e.key.toLowerCase()]=false);
 function bindGameTouchButton(el,state,key){
  const press=e=>{if(e.pointerType==='mouse'&&e.button!==0)return;e.preventDefault();state[key]=true;if(e.pointerId!==undefined&&el.setPointerCapture){try{el.setPointerCapture(e.pointerId);}catch(_){}}};
@@ -614,7 +670,7 @@ addEventListener('orientationchange',()=>setTimeout(resize,120));
 if(window.visualViewport)window.visualViewport.addEventListener('resize',resize);
 if(screen.orientation&&screen.orientation.addEventListener)screen.orientation.addEventListener('change',resize);
 
-let last=performance.now();function loop(now){requestAnimationFrame(loop);const dt=Math.min(.04,(now-last)/1000);last=now;if(started){tickPlayer(dt);tickNPC(dt);tickPolice(dt);tickFriendConvoy(dt);tickEnvironment(dt);cameraFollow(dt);updateGameAudio(dt);hitCooldown=Math.max(0,hitCooldown-dt);const n=nearestNPC();$('#footControls').classList.toggle('hidden',playerState.driving);$('#carControls').classList.toggle('hidden',!playerState.driving);$('#touchDrive').classList.toggle('hidden',playerState.driving);$('#touchTalk').classList.toggle('hidden',!n||playerState.driving);$('#touchHit').classList.toggle('hidden',!n||playerState.driving);}renderer.render(scene,camera);}
+let last=performance.now();function loop(now){requestAnimationFrame(loop);const dt=Math.min(.04,(now-last)/1000);last=now;if(started){tickPlayer(dt);tickNPC(dt);tickPolice(dt);tickFriendConvoy(dt);tickHangOut(dt);tickEnvironment(dt);cameraFollow(dt);updateGameAudio(dt);hitCooldown=Math.max(0,hitCooldown-dt);const n=nearestNPC();$('#footControls').classList.toggle('hidden',playerState.driving);$('#carControls').classList.toggle('hidden',!playerState.driving);$('#touchDrive').classList.toggle('hidden',playerState.driving);$('#touchTalk').classList.toggle('hidden',!n||playerState.driving);$('#touchHit').classList.toggle('hidden',!n||playerState.driving);}renderer.render(scene,camera);}
 async function loadAsset(url,label,pct){try{progress(pct,label);const gltf=await loader.loadAsync(url);return gltf;}catch(e){console.error(label,e);return null;}}
 async function boot(){
  try{
