@@ -11,7 +11,7 @@ import android.webkit.WebViewClient;
 
 public class MainActivity extends Activity {
     private WebView gameView;
-    private static final String GAME_URL = "https://grand-horizon-open-world.onrender.com/?v=eb9cbeb";
+    private static final String GAME_URL = "https://grand-horizon-open-world.onrender.com/?v=last-horizon-splash-v2";
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
