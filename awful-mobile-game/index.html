@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#ff00aa"><title>آشغال‌ران ۹۹۹</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:repeating-linear-gradient(45deg,#ff00aa 0 12px,#00ff00 12px 24px,#00d9ff 24px 36px);font-family:Tahoma,sans-serif;color:#fff;text-align:center;overflow:hidden}h1{font-size:clamp(25px,7vw,48px);margin:8px 0;color:#ff0;text-shadow:4px 4px #f00,-3px -3px #00f;transform:rotate(-2deg)}#hud{display:flex;justify-content:space-around;font-weight:900;color:#000;background:#ffff00;border:5px dotted #f0f;padding:7px;margin:6px auto;max-width:700px}canvas{display:block;width:min(96vw,700px);height:auto;max-height:58vh;margin:5px auto;background:#6b6b6b;border:9px ridge #ff00ff;image-rendering:pixelated;touch-action:none}.controls{display:flex;justify-content:center;gap:12px;margin:7px}.controls button,#start{font-size:23px;font-weight:900;border:5px outset #fff;background:#ff3300;color:#ff0;padding:12px 22px;border-radius:0;box-shadow:5px 5px #000;touch-action:none}.hint{font-size:12px;color:#000;background:#fff;margin:6px auto;padding:5px;max-width:700px;font-weight:bold}#start{font-size:18px;background:#00f;color:#fff;padding:9px 18px}
+</style></head>
+<body>
+<h1>💩 آشغال‌ران ۹۹۹ 💩</h1>
+<div id="hud"><span>امتیاز: <b id="score">0</b></span><span>جون: <b id="life">3</b></span><span>رکورد: <b id="best">0</b></span></div>
+<canvas id="game" width="640" height="420"></canvas>
+<button id="start">شروع فاجعه 🎮</button>
+<div class="controls"><button data-dir="left">⬅️</button><button data-dir="up">⬆️</button><button data-dir="down">⬇️</button><button data-dir="right">➡️</button></div>
+<div class="hint">آشغال‌های زرد رو جمع کن 🧀 از گوجه‌های قرمز فرار کن 🍅 | با دکمه‌ها یا کلیدهای جهت‌دار بازی کن</div>
+<script>
+const c=document.getElementById('game'),x=c.getContext('2d'),scoreEl=document.getElementById('score'),lifeEl=document.getElementById('life'),bestEl=document.getElementById('best');
+let p,items,score,life,run,last,keys={},spawn,raf,best=Number(localStorage.getItem('awfulBest')||0);bestEl.textContent=best;
+function reset(){p={x:320,y:330};items=[];score=0;life=3;spawn=0;run=true;last=0;scoreEl.textContent=0;lifeEl.textContent=3;cancelAnimationFrame(raf);raf=requestAnimationFrame(loop)}
+function rect(a,b,w,h,col){x.fillStyle=col;x.fillRect(a,b,w,h)}
+function draw(){rect(0,0,640,420,'#686868');for(let i=0;i<20;i++){rect((i*73)%640,(i*97)%420,22,12,['#777','#555','#888'][i%3])}rect(0,0,640,28,'#ff00ff');x.fillStyle='#00ff00';x.font='bold 20px Tahoma';x.fillText('شهر زباله‌ها',450,21);
+x.font='42px serif';x.fillText('🤡',p.x-22,p.y+15);
+for(const o of items){x.font='34px serif';x.fillText(o.bad?'🍅':'🧀',o.x-17,o.y+13)}
+x.font='bold 16px Tahoma';x.fillStyle='#fff';x.fillText('گرافیک نسل ۱۹۸۴',12,405)}
+function loop(t){if(!run)return;let dt=Math.min(.04,(t-last)/1000||.016);last=t;
+let dx=(keys.right?1:0)-(keys.left?1:0),dy=(keys.down?1:0)-(keys.up?1:0);p.x=Math.max(22,Math.min(618,p.x+dx*220*dt));p.y=Math.max(50,Math.min(400,p.y+dy*220*dt));
+spawn+=dt;if(spawn>.7){spawn=0;items.push({x:25+Math.random()*590,y:-25,bad:Math.random()<.38,v:100+Math.random()*100})}
+for(let i=items.length-1;i>=0;i--){let o=items[i];o.y+=o.v*dt;if(Math.hypot(o.x-p.x,o.y-p.y)<34){if(o.bad){life--;lifeEl.textContent=life}else{score+=10;scoreEl.textContent=score}items.splice(i,1);if(life<=0){run=false;if(score>best){best=score;localStorage.setItem('awfulBest',best);bestEl.textContent=best}draw();x.fillStyle='#000b';x.fillRect(0,0,640,420);x.fillStyle='#ff0';x.textAlign='center';x.font='bold 34px Tahoma';x.fillText('باختی ای قهرمان آشغال‌ها!',320,190);x.font='20px Tahoma';x.fillText('امتیاز: '+score+' | دوباره شروع کن',320,230);x.textAlign='start';return}}if(o.y>450)items.splice(i,1)}
+draw();raf=requestAnimationFrame(loop)}
+document.getElementById('start').onclick=reset;
+document.querySelectorAll('[data-dir]').forEach(b=>{let d=b.dataset.dir;const on=e=>{e.preventDefault();keys[d]=true},off=()=>keys[d]=false;b.addEventListener('pointerdown',on);['pointerup','pointercancel','pointerleave'].forEach(v=>b.addEventListener(v,off))});
+addEventListener('keydown',e=>{let m={ArrowLeft:'left',ArrowRight:'right',ArrowUp:'up',ArrowDown:'down'};if(m[e.key]){keys[m[e.key]]=true;e.preventDefault()}});addEventListener('keyup',e=>{let m={ArrowLeft:'left',ArrowRight:'right',ArrowUp:'up',ArrowDown:'down'};if(m[e.key])keys[m[e.key]]=false});
+draw();
+</script></body></html>
