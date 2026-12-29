@@ -8,7 +8,7 @@ on:
       - ".github/workflows/grand-horizon-webview-apk.yml"
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build:
@@ -17,6 +17,40 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+
+      - name: Install image tooling
+        run: |
+          python3 -m pip install --user pillow
+
+      - name: Download game splash and prepare launcher icon
+        env:
+          SPLASH_URL: https://v3b.fal.media/files/b/0ab86696/3TvhCIlaaUIMRJLd8IsQq_1000061884.png
+        run: |
+          mkdir -p grand-horizon-render
+          curl --fail --location --retry 3 "$SPLASH_URL" -o grand-horizon-render/last-horizon-splash.png
+          python3 - <<'PY'
+          from PIL import Image, ImageOps, ImageFilter
+          from pathlib import Path
+          source = Image.open("grand-horizon-render/last-horizon-splash.png").convert("RGB")
+          side = min(source.size)
+          left = (source.width - side) // 2
+          top = (source.height - side) // 2
+          square = source.crop((left, top, left + side, top + side))
+          for density, size in (("mdpi",48),("hdpi",72),("xhdpi",96),("xxhdpi",144),("xxxhdpi",192)):
+              folder = Path(f"grand-horizon-android/app/src/main/res/mipmap-{density}")
+              folder.mkdir(parents=True, exist_ok=True)
+              square.resize((size,size), Image.Resampling.LANCZOS).save(folder / "ic_launcher.png", optimize=True)
+          PY
+
+      - name: Commit splash image and launcher icons
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add grand-horizon-render/last-horizon-splash.png grand-horizon-android/app/src/main/res/
+          if ! git diff --cached --quiet; then
+            git commit -m "Add LAST HORIZON splash artwork and Android launcher icon"
+            git push
+          fi
 
       - name: Set up Java 17
         uses: actions/setup-java@v4
