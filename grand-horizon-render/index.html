@@ -390,7 +390,7 @@ function switchCharacter(){
     activeCharacter=1-driverCharacter;
     activateCharacterControls();
     if(phoneRoot)attachPhoneToCurrentActor();
-    if(status)status.textContent='رانندهٔ قبلی داخل ماشین ماند و مستقل رانندگی می‌کند؛ تو شخصیت دیگر را کنترل می‌کنی.';
+    if(status)status.textContent='راننده داخل ماشین مانده؛ اطرافت گشت می‌زند و اگر دور شوی دوباره نزدیکت می‌آید.';
    }
    // Case 2: while the car is cruising autonomously, switching again returns
    // the original driver to the player and restores manual vehicle control.
@@ -632,18 +632,21 @@ function blocked(x,z,padding=0){
  return false;
 }
 function chooseAutonomousCarTarget(){
- const margin=22;
- for(let i=0;i<36;i++){
-  const x=THREE.MathUtils.randFloat(worldBox.min.x+margin,worldBox.max.x-margin);
-  const z=THREE.MathUtils.randFloat(worldBox.min.z+margin,worldBox.max.z-margin);
-  if(!blocked(x,z,3.2))return new THREE.Vector3(x,0,z);
+ // The switched-out driver patrols around the on-foot character instead of selecting a point anywhere in the city.
+ const anchor=playerRoot.visible?playerRoot.position:carRoot.position;
+ for(let i=0;i<42;i++){
+  const angle=Math.random()*Math.PI*2;
+  const radius=THREE.MathUtils.randFloat(9,19);
+  const x=THREE.MathUtils.clamp(anchor.x+Math.cos(angle)*radius,worldBox.min.x+22,worldBox.max.x-22);
+  const z=THREE.MathUtils.clamp(anchor.z+Math.sin(angle)*radius,worldBox.min.z+22,worldBox.max.z-22);
+  const fromCar=Math.hypot(x-carRoot.position.x,z-carRoot.position.z);
+  if(fromCar>6&&!blocked(x,z,3.2))return new THREE.Vector3(x,0,z);
  }
- const angle=Math.random()*Math.PI*2;
- return new THREE.Vector3(
-  carRoot.position.x+Math.cos(angle)*24,
-  0,
-  carRoot.position.z+Math.sin(angle)*24
- );
+ // If no nearby road point is free, move toward a safe nearby point beside the player.
+ const angle=Math.atan2(carRoot.position.z-anchor.z,carRoot.position.x-anchor.x)+(Math.random()-.5)*1.1;
+ const x=THREE.MathUtils.clamp(anchor.x+Math.cos(angle)*13,worldBox.min.x+22,worldBox.max.x-22);
+ const z=THREE.MathUtils.clamp(anchor.z+Math.sin(angle)*13,worldBox.min.z+22,worldBox.max.z-22);
+ return new THREE.Vector3(x,0,z);
 }
 function getCarLocalBounds(){
  carRoot.updateMatrixWorld(true);
@@ -712,15 +715,21 @@ function tickAutonomousCar(dt){
   carAutopilot.driverSeat.visible=true;
   carAutopilot.driverModel.visible=true;
  }
- if(!carAutopilot.target)carAutopilot.target=chooseAutonomousCarTarget();
+ const anchor=playerRoot.visible?playerRoot.position:carRoot.position;
+ const playerDistance=Math.hypot(carRoot.position.x-anchor.x,carRoot.position.z-anchor.z);
+ if(!carAutopilot.target||playerDistance>24||
+    Math.hypot(carAutopilot.target.x-anchor.x,carAutopilot.target.z-anchor.z)>23){
+  carAutopilot.target=chooseAutonomousCarTarget();
+ }
  const dx=carAutopilot.target.x-carRoot.position.x;
  const dz=carAutopilot.target.z-carRoot.position.z;
  const distance=Math.hypot(dx,dz);
- if(distance<7){carAutopilot.target=chooseAutonomousCarTarget();return;}
+ if(distance<5.5){carAutopilot.target=chooseAutonomousCarTarget();return;}
  const desired=Math.atan2(dx,dz);
  let delta=Math.atan2(Math.sin(desired-carRoot.rotation.y),Math.cos(desired-carRoot.rotation.y));
- carRoot.rotation.y+=THREE.MathUtils.clamp(delta,-1.35*dt,1.35*dt);
- const speed=10.5;
+ carRoot.rotation.y+=THREE.MathUtils.clamp(delta,-1.7*dt,1.7*dt);
+ // Catch up if the player walks away; otherwise keep a relaxed patrol speed nearby.
+ const speed=playerDistance>18?12.5:7.2;
  const nx=carRoot.position.x+Math.sin(carRoot.rotation.y)*speed*dt;
  const nz=carRoot.position.z+Math.cos(carRoot.rotation.y)*speed*dt;
  if(blocked(nx,nz,2.7)){
