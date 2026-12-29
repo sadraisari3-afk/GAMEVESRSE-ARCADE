@@ -632,20 +632,20 @@ function blocked(x,z,padding=0){
  return false;
 }
 function chooseAutonomousCarTarget(){
- // The switched-out driver patrols around the on-foot character instead of selecting a point anywhere in the city.
+ // Keep the switched-out driver close to the character being controlled.
  const anchor=playerRoot.visible?playerRoot.position:carRoot.position;
- for(let i=0;i<42;i++){
+ for(let i=0;i<64;i++){
   const angle=Math.random()*Math.PI*2;
-  const radius=THREE.MathUtils.randFloat(9,19);
+  const radius=THREE.MathUtils.randFloat(5.5,8.5);
   const x=THREE.MathUtils.clamp(anchor.x+Math.cos(angle)*radius,worldBox.min.x+22,worldBox.max.x-22);
   const z=THREE.MathUtils.clamp(anchor.z+Math.sin(angle)*radius,worldBox.min.z+22,worldBox.max.z-22);
   const fromCar=Math.hypot(x-carRoot.position.x,z-carRoot.position.z);
-  if(fromCar>6&&!blocked(x,z,3.2))return new THREE.Vector3(x,0,z);
+  if(fromCar>2.8&&!blocked(x,z,2.7))return new THREE.Vector3(x,0,z);
  }
- // If no nearby road point is free, move toward a safe nearby point beside the player.
- const angle=Math.atan2(carRoot.position.z-anchor.z,carRoot.position.x-anchor.x)+(Math.random()-.5)*1.1;
- const x=THREE.MathUtils.clamp(anchor.x+Math.cos(angle)*13,worldBox.min.x+22,worldBox.max.x-22);
- const z=THREE.MathUtils.clamp(anchor.z+Math.sin(angle)*13,worldBox.min.z+22,worldBox.max.z-22);
+ // Fallback: select a nearby safe point, never a distant city-wide destination.
+ const angle=Math.atan2(carRoot.position.z-anchor.z,carRoot.position.x-anchor.x)+(Math.random()-.5)*.8;
+ const x=THREE.MathUtils.clamp(anchor.x+Math.cos(angle)*6.5,worldBox.min.x+22,worldBox.max.x-22);
+ const z=THREE.MathUtils.clamp(anchor.z+Math.sin(angle)*6.5,worldBox.min.z+22,worldBox.max.z-22);
  return new THREE.Vector3(x,0,z);
 }
 function getCarLocalBounds(){
@@ -717,19 +717,20 @@ function tickAutonomousCar(dt){
  }
  const anchor=playerRoot.visible?playerRoot.position:carRoot.position;
  const playerDistance=Math.hypot(carRoot.position.x-anchor.x,carRoot.position.z-anchor.z);
- if(!carAutopilot.target||playerDistance>24||
-    Math.hypot(carAutopilot.target.x-anchor.x,carAutopilot.target.z-anchor.z)>23){
+ const targetDistance=carAutopilot.target?Math.hypot(carAutopilot.target.x-anchor.x,carAutopilot.target.z-anchor.z):Infinity;
+ // Re-target as soon as the car drifts beyond the small follow radius.
+ if(!carAutopilot.target||playerDistance>10.5||targetDistance>9.5){
   carAutopilot.target=chooseAutonomousCarTarget();
  }
  const dx=carAutopilot.target.x-carRoot.position.x;
  const dz=carAutopilot.target.z-carRoot.position.z;
  const distance=Math.hypot(dx,dz);
- if(distance<5.5){carAutopilot.target=chooseAutonomousCarTarget();return;}
+ if(distance<2.8){carAutopilot.target=chooseAutonomousCarTarget();return;}
  const desired=Math.atan2(dx,dz);
  let delta=Math.atan2(Math.sin(desired-carRoot.rotation.y),Math.cos(desired-carRoot.rotation.y));
- carRoot.rotation.y+=THREE.MathUtils.clamp(delta,-1.7*dt,1.7*dt);
- // Catch up if the player walks away; otherwise keep a relaxed patrol speed nearby.
- const speed=playerDistance>18?12.5:7.2;
+ carRoot.rotation.y+=THREE.MathUtils.clamp(delta,-2.0*dt,2.0*dt);
+ // Slow local patrol; a faster catch-up is used only when the player gets away.
+ const speed=playerDistance>9?10.5:3.0;
  const nx=carRoot.position.x+Math.sin(carRoot.rotation.y)*speed*dt;
  const nz=carRoot.position.z+Math.cos(carRoot.rotation.y)*speed*dt;
  if(blocked(nx,nz,2.7)){
