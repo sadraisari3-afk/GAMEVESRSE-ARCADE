@@ -362,6 +362,7 @@ function toggleHangOut(){
   secondCharacterRoot.visible=!playerState.driving;
   if(status)status.textContent='HANG OUT شروع شد؛ شخصیت دیگر همراهت می‌آید!';
   if(button)button.textContent='END HANG OUT · پایان گشت';
+  startCharacterDialogueFromTap();
  }else{
   hangoutWasDriving=false;
   if(status)status.textContent='گشت دونفره تمام شد.';
@@ -668,10 +669,15 @@ if('speechSynthesis' in window){
  window.speechSynthesis.addEventListener?.('voiceschanged',refreshEnglishSpeechVoices);
 }
 function unlockGameSpeech(){
- if(!('speechSynthesis' in window))return;
+ if(!('speechSynthesis' in window)||typeof SpeechSynthesisUtterance==='undefined'){
+  const status=$('#phoneStatus');
+  if(status)status.textContent='این مرورگر API صدای گفتاری را ندارد؛ بازی را در Chrome باز کن.';
+  return false;
+ }
  gameDialogue.unlocked=true;
  try{window.speechSynthesis.resume();}catch(e){}
  refreshEnglishSpeechVoices();
+ return true;
 }
 function ensureDialogueBubble(){
  if(gameDialogue.bubble)return gameDialogue.bubble;
@@ -695,8 +701,8 @@ function ensureDialogueBubble(){
 }
 function showDialogueSubtitle(speaker,text){
  const b=ensureDialogueBubble();
- b.name.textContent=speaker==='مرد'?'شخصیت مرد':'شخصیت زن';
- b.name.style.color=speaker==='مرد'?'#8fd8ff':'#ffb4d2';
+ b.name.textContent=speaker==='male'?'شخصیت مرد':'شخصیت زن';
+ b.name.style.color=speaker==='male'?'#8fd8ff':'#ffb4d2';
  b.line.textContent=text;b.el.style.opacity='1';
 }
 function hideDialogueSubtitle(){
@@ -728,10 +734,15 @@ function speakNextDialogueLine(){
   const utterance=new SpeechSynthesisUtterance(line.text);
   const male=line.speaker==='male';
   const voice=gameDialogue.voices[male?0:1];
-  utterance.lang=voice?.lang||'en-US';
-  if(voice)utterance.voice=voice;
-  utterance.rate=male?.96:1.02;
-  utterance.pitch=male?.88:1.14;
+  if(voice){
+   utterance.voice=voice;
+   utterance.lang=voice.lang||'en-US';
+   if(voice.voiceURI)utterance.voiceURI=voice.voiceURI;
+  }else{
+   utterance.lang='en-US';
+  }
+  utterance.rate=male ? 0.96 : 1.02;
+  utterance.pitch=male ? 0.88 : 1.14;
   utterance.volume=1;
   utterance.onstart=()=>{gameDialogue.speaking=true;showDialogueSubtitle(line.speaker,line.text);};
   utterance.onend=()=>{
@@ -739,18 +750,46 @@ function speakNextDialogueLine(){
    if(gameDialogue.active)setTimeout(speakNextDialogueLine,520);
   };
   utterance.onerror=(event)=>{
-   console.warn('Persian dialogue speech failed:',event.error);
+   console.warn('English character dialogue speech failed:',event.error);
    gameDialogue.speaking=false;gameDialogue.current=null;gameDialogue.active=false;
-   gameDialogue.lines=[];hideDialogueSubtitle();
-   gameDialogue.cooldown=90;
-   showDialogueSubtitle(line.speaker,'برای شنیدن مکالمه، صدای فارسی در تنظیمات گفتار گوشی باید فعال باشد.');
-   setTimeout(hideDialogueSubtitle,5000);
+   gameDialogue.lines=[];gameDialogue.cooldown=6;
+   const status=$('#phoneStatus');
+   if(status)status.textContent='صدای انگلیسی توسط مرورگر اجرا نشد ('+String(event.error||'unknown')+'). بازی را در Chrome اصلی باز کن و دوباره HANG OUT را بزن.';
+   showDialogueSubtitle(line.speaker,line.text);
+   setTimeout(hideDialogueSubtitle,4200);
   };
   gameDialogue.current=utterance;
   window.speechSynthesis.speak(utterance);
  }catch(error){
   console.warn('Speech synthesis unavailable:',error);
   gameDialogue.active=false;gameDialogue.cooldown=90;hideDialogueSubtitle();
+ }
+}
+function startCharacterDialogueFromTap(){
+ if(!('speechSynthesis' in window)||typeof SpeechSynthesisUtterance==='undefined'){
+  const status=$('#phoneStatus');
+  if(status)status.textContent='این مرورگر صدای گفتاری را پشتیبانی نمی‌کند؛ بازی را در Chrome اصلی باز کن.';
+  showDialogueSubtitle('female','Voice dialogue is not available in this browser.');
+  setTimeout(hideDialogueSubtitle,4200);
+  return false;
+ }
+ unlockGameSpeech();
+ if(!charactersAreTogether())return false;
+ try{
+  window.speechSynthesis.cancel();
+  refreshEnglishSpeechVoices();
+  gameDialogue.lines=dialogueScenes[0].slice();
+  gameDialogue.index=0;
+  gameDialogue.active=true;
+  gameDialogue.speaking=false;
+  gameDialogue.cooldown=0;
+  speakNextDialogueLine();
+  return true;
+ }catch(error){
+  console.warn('Could not start dialogue from touch:',error);
+  const status=$('#phoneStatus');
+  if(status)status.textContent='شروع صدای مکالمه ناموفق بود؛ یک بار دیگر HANG OUT را بزن.';
+  return false;
  }
 }
 function tickCharacterDialogue(dt){
@@ -804,6 +843,7 @@ function setMode(){
   camYaw=0;camPitch=.10;
   playerState.driving=true;playerState.yaw=carRoot.rotation.y;carRoot.visible=true;
   toast(carAutopilot.vehicleSwitchMode?'هر دو داخل ماشین هستید':'سوار خودرو شدی');
+  if(carAutopilot.vehicleSwitchMode)startCharacterDialogueFromTap();
  }else{
   const activeModel=activeCharacter===0?primaryCharacterModel:secondCharacterModel;
   if(carAutopilot.vehicleSwitchMode){
