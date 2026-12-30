@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#07090d">
+<title>سکوت آخر | THE LAST SILENCE</title>
+<style>
+:root{--red:#e43b51;--cyan:#84e8ec;--panel:rgba(7,10,16,.82)}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#050609;color:#f5f4f0;font-family:Tahoma,Arial,sans-serif;touch-action:none}
+#view{position:fixed;inset:0;width:100%;height:100%;display:block}
+#vignette{position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at center,transparent 35%,rgba(0,0,0,.25) 68%,rgba(0,0,0,.84) 100%);z-index:2}
+#grain{position:fixed;inset:-40%;z-index:3;pointer-events:none;opacity:.10;background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.32'/%3E%3C/svg%3E");animation:grain .22s steps(2) infinite}
+@keyframes grain{0%{transform:translate(0,0)}25%{transform:translate(2%,-1%)}50%{transform:translate(-1%,2%)}75%{transform:translate(1%,1%)}100%{transform:translate(-2%,-1%)}}
+#hud{position:fixed;inset:0;z-index:5;pointer-events:none}
+#topbar{position:absolute;top:calc(12px + env(safe-area-inset-top));left:14px;right:14px;display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.panel{background:var(--panel);border:1px solid rgba(180,205,216,.18);box-shadow:0 12px 35px #0008;backdrop-filter:blur(10px);border-radius:13px;padding:9px 13px}
+#chapter{font-size:12px;color:#c0cbd0;letter-spacing:1px}
+#chapterName{font-size:15px;font-weight:bold;margin-top:4px}
+#silence{min-width:132px;text-align:center}
+#silenceLabel{font-size:11px;color:#c0cbd0}
+#meter{height:9px;background:#30343b;border-radius:20px;margin-top:8px;overflow:hidden;border:1px solid #596069}
+#meterFill{height:100%;width:0;background:linear-gradient(90deg,#78d6b1,#e7cb65,#e43b51);transition:width .06s linear}
+#meterText{font-size:11px;margin-top:5px;color:#e5e7e8}
+#crosshair{position:absolute;left:50%;top:50%;width:8px;height:8px;border:1px solid #ffffff99;border-radius:50%;transform:translate(-50%,-50%);box-shadow:0 0 12px #fff8}
+#hint{position:absolute;left:50%;top:calc(50% + 24px);transform:translateX(-50%);font-size:12px;color:#f1e8d6;background:#050609a8;padding:6px 12px;border-radius:6px;white-space:nowrap;opacity:0;transition:opacity .2s}
+#controls{position:absolute;bottom:calc(15px + env(safe-area-inset-bottom));left:14px;right:14px;display:flex;align-items:flex-end;justify-content:space-between;pointer-events:none}
+#movePad{display:grid;grid-template-columns:52px 52px 52px;grid-template-rows:48px 48px;gap:5px;pointer-events:auto}
+.ctrl{border:1px solid #c9d7dc55;border-radius:12px;background:#091018b8;color:#f5f7f8;font-size:23px;box-shadow:0 5px 16px #0008;touch-action:none;user-select:none}
+#forward{grid-column:2;grid-row:1}#left{grid-column:1;grid-row:2}#back{grid-column:2;grid-row:2}#right{grid-column:3;grid-row:2}
+#actions{display:flex;gap:8px;align-items:flex-end;pointer-events:auto}
+#actionBtn{min-width:105px;height:52px;padding:0 14px;font-size:13px;font-weight:bold;color:#f6f0e5;border:1px solid #d6bd8b88;border-radius:12px;background:linear-gradient(145deg,#493a31dd,#151317ed);box-shadow:0 5px 20px #0009;touch-action:manipulation}
+#lampBtn{width:50px;height:50px;border-radius:50%;font-size:20px}
+#status{position:absolute;bottom:calc(122px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);font-size:12px;color:#e9e2d4;background:#07090dbd;border:1px solid #ffffff1c;padding:7px 12px;border-radius:30px;white-space:nowrap;max-width:90%;overflow:hidden;text-overflow:ellipsis}
+#startScreen,#endScreen{position:fixed;inset:0;z-index:20;display:flex;align-items:center;justify-content:center;text-align:center;padding:20px;background:radial-gradient(ellipse at 50% 30%,#20212aee,#050609 70%)}
+.startCard{width:min(540px,94vw);padding:clamp(20px,4vw,36px);border:1px solid #ffffff21;border-radius:20px;background:linear-gradient(150deg,#11151ceF,#080a0eeF);box-shadow:0 22px 90px #000b}
+.kicker{font-size:11px;letter-spacing:4px;color:#bb9b7a}
+h1{font-size:clamp(30px,7vw,62px);letter-spacing:2px;margin:12px 0 2px;color:#f1e6d9;text-shadow:0 0 32px #b33a3a55}
+.sub{font-size:13px;color:#c9c4bd;line-height:2;margin:8px auto 18px;max-width:420px}
+.rule{margin:18px auto;padding:13px;border:1px solid #ffffff19;border-radius:12px;background:#ffffff06;text-align:right;font-size:12px;line-height:2;color:#d4d1cb}
+#thresholdRow{display:flex;align-items:center;gap:12px;margin:12px 0}
+#threshold{width:100%;accent-color:#c94c55}
+#thresholdValue{min-width:42px;text-align:center;color:#f1c7a6}
+.primary{border:1px solid #e4a6a4;background:linear-gradient(135deg,#a72e3d,#511b29);color:#fff;padding:14px 28px;border-radius:12px;font-size:15px;font-weight:bold;min-width:190px;box-shadow:0 8px 26px #a72e3d44}
+.small{font-size:10px;color:#aaa9a5;line-height:1.9;margin-top:14px}
+#scare{position:fixed;inset:0;z-index:15;display:none;align-items:center;justify-content:center;pointer-events:none;background:#d9d8d1;animation:none}
+#scare.show{display:flex;animation:flash .48s steps(2) 1}
+#scareWord{font-size:clamp(34px,10vw,90px);font-weight:900;letter-spacing:5px;color:#09090b;text-shadow:0 3px 0 #ad2635}
+@keyframes flash{0%{opacity:0}15%{opacity:1}35%{opacity:.15}55%{opacity:.95}100%{opacity:0}}
+#portrait{display:none;position:fixed;inset:0;z-index:30;background:#050609;color:white;align-items:center;justify-content:center;text-align:center;padding:30px}
+#portrait div{max-width:300px;line-height:2}
+#endScreen{display:none}
+#endTitle{font-size:clamp(32px,8vw,60px);margin:0 0 10px}
+button{font-family:inherit}
+@media (orientation:portrait){#portrait{display:flex}#hud{opacity:.15}}
+@media (max-height:430px){#topbar{top:7px}#controls{bottom:7px}#movePad{grid-template-columns:44px 44px 44px;grid-template-rows:40px 40px}.ctrl{font-size:19px}#actionBtn{height:44px}#status{bottom:96px}}
+</style>
+</head>
+<body>
+<canvas id="view"></canvas><div id="vignette"></div><div id="grain"></div>
+<div id="hud">
+ <div id="topbar">
+  <div class="panel"><div id="chapter">فصل ۰۱ / ۰۵</div><div id="chapterName">راهروی خاموش</div></div>
+  <div class="panel" id="silence"><div id="silenceLabel">میزان صدای تو</div><div id="meter"><div id="meterFill"></div></div><div id="meterText">میکروفون خاموش</div></div>
+ </div>
+ <div id="crosshair"></div><div id="hint">...</div>
+ <div id="status">برای شروع، میکروفون را فعال کن</div>
+ <div id="controls">
+  <div id="movePad">
+   <button class="ctrl" id="forward" data-move="forward">▲</button>
+   <button class="ctrl" id="left" data-move="left">◀</button>
+   <button class="ctrl" id="back" data-move="back">▼</button>
+   <button class="ctrl" id="right" data-move="right">▶</button>
+  </div>
+  <div id="actions"><button class="ctrl" id="lampBtn" aria-label="چراغ قوه">🔦</button><button id="actionBtn">در را باز کن</button></div>
+ </div>
+</div>
+<div id="scare"><div id="scareWord">...</div></div>
+<div id="startScreen">
+ <div class="startCard">
+  <div class="kicker">A SILENCE HORROR EXPERIENCE</div>
+  <h1>THE LAST<br>SILENCE</h1>
+  <div style="font-size:18px;color:#c7b1a0">سکوت آخر</div>
+  <p class="sub">پنج مکان. پنج کابوس. یک قانون: <b style="color:#f3c1b6">نباید فریاد بزنی.</b><br>هر صدای بلند می‌تواند همه‌چیز را تمام کند...</p>
+  <div class="rule">🎙️ میکروفون فقط بلندی صدای لحظه‌ای را می‌سنجد؛ هیچ صدایی ضبط یا ذخیره نمی‌شود.<br>🔦 با چراغ‌قوه مسیر را پیدا کن و با دکمه‌های لمسی حرکت کن.<br>👁️ به انتهای هر محیط برس و در خروجی را باز کن.</div>
+  <div id="thresholdRow"><label for="threshold" style="font-size:12px;white-space:nowrap">حد مجاز صدا</label><input id="threshold" type="range" min="15" max="80" value="38"><strong id="thresholdValue">۳۸٪</strong></div>
+  <button class="primary" id="startBtn">🎙️ شروع بازی</button>
+  <div class="small" id="startStatus">برای تشخیص صدا باید اجازه‌ی میکروفون را در مرورگر بدهی.<br>بهتر است صدای بازی را کم نگه داری.</div>
+ </div>
+</div>
+<div id="endScreen"><div class="startCard"><div class="kicker">THE LAST SILENCE</div><h2 id="endTitle">...</h2><p id="endText" class="sub"></p><button id="retryBtn" class="primary">دوباره بازی کن</button></div></div>
+<div id="portrait"><div>📱 ↻<h2>گوشی را افقی کن</h2>این بازی برای حالت افقی طراحی شده است.</div></div>
+<script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+const $=id=>document.getElementById(id);
+const canvas=$('view');
+let renderer,scene,camera,world,flashlight,ambient,level=0,playerX=0,playerZ=0,yaw=0,pitch=0,playing=false,gameOver=false,lampOn=true;
+let micStream=null,audioCtx=null,analyser=null,micData=null,micBaseline=0,smoothed=0,loudSince=0,lastFrame=0,scareTimer=null,scared=false,keys={},drag=null;
+const threshold=$('threshold'),levels=[
+ {name:'راهروی خاموش',en:'THE EMPTY HALL',color:0x10131a,fog:0x090b10,kind:'hall'},
+ {name:'اتاق بچه‌ها',en:'THE NURSERY',color:0x28201e,fog:0x100b0b,kind:'bedroom'},
+ {name:'بیمارستان متروکه',en:'NO VISITORS',color:0x182425,fog:0x081112,kind:'hospital'},
+ {name:'زیرزمین',en:'BELOW',color:0x211c19,fog:0x0b0808,kind:'basement'},
+ {name:'جنگل مه‌آلود',en:'THE LAST TREES',color:0x192521,fog:0x07110e,kind:'forest'}
+];
+function clamp(v,a,b){return Math.max(a,Math.min(b,v))}
+function material(color,rough=1,emissive=0x000000){return new THREE.MeshStandardMaterial({color,roughness:rough,metalness:.02,emissive,emissiveIntensity:emissive?0.7:0})}
+function addBox(parent,w,h,d,color,x,y,z,opts={}){const mesh=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),material(color,opts.rough??1,opts.emissive??0));mesh.position.set(x,y,z);if(opts.rx)mesh.rotation.x=opts.rx;if(opts.ry)mesh.rotation.y=opts.ry;parent.add(mesh);return mesh}
+function addSphere(parent,r,color,x,y,z,scaleY=1){const m=new THREE.Mesh(new THREE.SphereGeometry(r,12,10),material(color));m.position.set(x,y,z);m.scale.y=scaleY;parent.add(m);return m}
+function addCylinder(parent,rt,rb,h,color,x,y,z,segments=10){const m=new THREE.Mesh(new THREE.CylinderGeometry(rt,rb,h,segments),material(color));m.position.set(x,y,z);parent.add(m);return m}
+function addLamp(parent,x,y,z,color=0xd7b88c,intensity=1){const glow=new THREE.PointLight(color,intensity,15,2);glow.position.set(x,y,z);parent.add(glow);addBox(parent,.28,.12,.28,0x51463a,x,y-.22,z);const bulb=new THREE.Mesh(new THREE.SphereGeometry(.12,8,8),new THREE.MeshBasicMaterial({color:0xffe6bd}));bulb.position.set(x,y,z);parent.add(bulb);return glow}
+function makeDoor(parent,z=-27){addBox(parent,2.4,4,.28,0x211c1a,0,2,z);addBox(parent,.12,4,.35,0x735b47,-1.25,2,z);addBox(parent,.12,4,.35,0x735b47,1.25,2,z);addBox(parent,2.6,.12,.38,0x735b47,0,4,z);const glow=new THREE.PointLight(0xc58b58,1.7,9);glow.position.set(0,2.2,z+1);parent.add(glow);const panel=addBox(parent,1.95,3.55,.18,0x211b1b,0,1.85,z-.12);panel.userData.exit=true;return panel}
+function makeFigure(parent,x=0,z=-13){const g=new THREE.Group();parent.add(g);g.position.set(x,0,z);const dark=material(0x030304),head= new THREE.Mesh(new THREE.SphereGeometry(.42,12,10),dark);head.position.y=2.55;g.add(head);const body=new THREE.Mesh(new THREE.CapsuleGeometry(.58,.95,4,8),dark);body.position.y=1.45;body.scale.set(.85,1.15,.62);g.add(body);for(const sx of [-.42,.42]){const arm=new THREE.Mesh(new THREE.CapsuleGeometry(.17,1.05,3,7),dark);arm.position.set(sx,1.5,.04);arm.rotation.z=sx<0?-.2:.2;g.add(arm);const eye=new THREE.Mesh(new THREE.SphereGeometry(.055,8,6),new THREE.MeshBasicMaterial({color:0xd9d3c4}));eye.position.set(sx*.45,2.58,-.365);g.add(eye)}g.visible=false;return g}
+function buildHall(g){addBox(g,12,.25,64,0x252326,0,-.18,-15);addBox(g,12,.2,64,0x11151a,0,5.6,-15);addBox(g,.35,5.8,64,0x28282a,-6,2.7,-15);addBox(g,.35,5.8,64,0x29272a,6,2.7,-15);for(let z=-2;z>-58;z-=8){addBox(g,.1,4.7,.3,0x493a32,-5.7,2.7,z);addBox(g,.1,4.7,.3,0x493a32,5.7,2.7,z);addLamp(g,0,5.15,z,0xd5c4a0,1.4);addBox(g,.12,.12,1.1,0x7d6955,-5.72,1.2,z-2);if(z%16===-2){addBox(g,1.7,3.3,.12,0x201c1d,-5.72,1.6,z-3);addBox(g,1.7,3.3,.12,0x201c1d,5.72,1.6,z-5)}}makeDoor(g,-28);addBox(g,.4,2.1,1.5,0x51473d,3.7,1,-17);addBox(g,1.1,.15,1.2,0x6a5747,3.7,2.05,-17)}
+function buildBedroom(g){addBox(g,22,.3,36,0x342b28,0,-.2,-14);addBox(g,22,.2,36,0x171719,0,6,-14);addBox(g,.3,6,36,0x352a29,-11,2.8,-14);addBox(g,.3,6,36,0x302525,11,2.8,-14);addBox(g,22,6,.3,0x3e302c,0,2.8,4);addBox(g,22,6,.3,0x2a2526,0,2.8,-32);addBox(g,4,.7,7,0x493936,-4,.4,-17);addBox(g,3,.4,6,0x6e5c54,-4,.9,-17);addBox(g,2,.8,2,0xada08d,-4,1.45,-19);addBox(g,3,5,2.2,0x181b1e,7,2.5,-25);addBox(g,3.2,.15,2.4,0x685044,7,5.1,-25);for(let i=0;i<4;i++)addBox(g,.07,.07,.05,0xd6c4a6,6.1+i*.55,3.7,-23.8,{emissive:0xd6c4a6});addLamp(g,-7,4.7,-8,0xb38b67,.85);addBox(g,2.1,1.2,.2,0x1d1b1b,-8,2.7,-2);makeDoor(g,-28);for(let i=0;i<6;i++)addBox(g,.13,.06,.13,0x6d5c4f,-8+i*2.7,.02,-7-i*2.5)}
+function buildHospital(g){addBox(g,14,.25,64,0x303b3a,0,-.18,-15);addBox(g,14,.2,64,0x141b1d,0,5.8,-15);addBox(g,.3,6,64,0x344442,-7,2.8,-15);addBox(g,.3,6,64,0x2d3b39,7,2.8,-15);for(let z=-5;z>-53;z-=11){addLamp(g,0,5.25,z,0x9dc6bd,1.2);for(let s of [-1,1]){addBox(g,2.6,.35,5,0xb0b9b5,s*4,1,z);addBox(g,2.8,.18,5.2,0x435957,s*4,1.25,z);addBox(g,1.1,.55,1.4,0x8b9b98,s*4,1.65,z-1.6);addCylinder(g,.06,.06,2.4,0x9aaba7,s*4,2.7,z+1,8)}}for(let z=-9;z>-58;z-=13){addBox(g,.1,4,.15,0x526561,-5.7,2.8,z);addBox(g,.1,4,.15,0x526561,5.7,2.8,z)}makeDoor(g,-28);addBox(g,.35,1.4,.25,0x152120,-5,2,-19)}
+function buildBasement(g){addBox(g,16,.3,64,0x292422,0,-.18,-15);addBox(g,16,.3,64,0x151313,0,5.4,-15);addBox(g,.3,5.8,64,0x302b28,-8,2.7,-15);addBox(g,.3,5.8,64,0x342d29,8,2.7,-15);for(let z=-2;z>-60;z-=5){addCylinder(g,.16,.16,15,0x4c4944,-5.5,4.6,z,8).rotation.z=Math.PI/2;addBox(g,.08,.08,15,0x514b43,5.6,4.9,z);if(z%10===-2){addBox(g,3,.18,.18,0x51483c,0,2.1,z);addBox(g,.18,2.1,.18,0x51483c,-1.4,1.1,z);addBox(g,.18,2.1,.18,0x51483c,1.4,1.1,z)}}for(let i=0;i<4;i++)addLamp(g,(i%2?4:-4),4.8,-i*14-3,0xb27451,.8);addBox(g,3,1.1,2,0x514b41,3,.55,-13);addBox(g,2.5,.1,1.8,0x84796b,3,1.12,-13);makeDoor(g,-28)}
+function buildForest(g){addBox(g,110,.3,110,0x18251e,0,-.2,-19);for(let i=0;i<68;i++){const x=(Math.random()-.5)*58,z=-Math.random()*65-1;if(Math.abs(x)<4&&z<-20)continue;const trunk=addCylinder(g,.35,.65,5,0x2a2119,x,2.5,z,7);trunk.rotation.z=(Math.random()-.5)*.09;for(let j=0;j<3;j++){const c=new THREE.Mesh(new THREE.ConeGeometry(2.4-j*.35,4,6),material(i%3===0?0x172b22:0x1d3025));c.position.set(x,5+j*1.25,z);g.add(c)}}for(let z=-8;z>-50;z-=12)addLamp(g,(Math.random()-.5)*5,1.8,z,0x95a58b,.5);makeDoor(g,-28);addBox(g,7,.2,4,0x273c2c,0,.05,-12)}
+const chapters=levels.map(()=>null);
+let monster=null;
+function setupRenderer(){renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:false,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.5));renderer.setSize(innerWidth,innerHeight);renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.1;scene=new THREE.Scene();camera=new THREE.PerspectiveCamera(76,innerWidth/innerHeight,.08,100);camera.rotation.order='YXZ';scene.add(camera);flashlight=new THREE.SpotLight(0xffe6c1,22,36,Math.PI/7,.65,1.3);flashlight.position.set(0,0,0);flashlight.target.position.set(0,0,-1);camera.add(flashlight,flashlight.target);ambient=new THREE.HemisphereLight(0x84949a,0x171116,.36);scene.add(ambient);const fill=new THREE.DirectionalLight(0x71838a,.22);fill.position.set(-5,9,4);scene.add(fill)}
+function buildLevel(n){if(world)scene.remove(world);world=new THREE.Group();scene.add(world);const l=levels[n];scene.background=new THREE.Color(l.color);scene.fog=new THREE.FogExp2(l.fog,n===4?.035:.027);if(l.kind==='hall')buildHall(world);if(l.kind==='bedroom')buildBedroom(world);if(l.kind==='hospital')buildHospital(world);if(l.kind==='basement')buildBasement(world);if(l.kind==='forest')buildForest(world);monster=makeFigure(world,n===2?2:0,-14);playerX=0;playerZ=0;yaw=0;pitch=0;camera.position.set(0,1.65,0);camera.rotation.set(0,0,0);scared=false;$('chapter').textContent='فصل ۰'+(n+1)+' / ۰۵';$('chapterName').textContent=l.name;$('status').textContent='به انتهای مسیر برس...';$('actionBtn').textContent='در را باز کن';$('hint').style.opacity=0;setLamp()}
+function setLamp(){flashlight.intensity=lampOn?22:0}
+function setStatus(s){$('status').textContent=s}
+function updateThresholdLabel(){$('thresholdValue').textContent=Number(threshold.value).toLocaleString('fa-IR')+'٪'}
+threshold.addEventListener('input',updateThresholdLabel);updateThresholdLabel();
+function soundScare(){if(!audioCtx)return;try{const osc=audioCtx.createOscillator(),gain=audioCtx.createGain();osc.type='sawtooth';osc.frequency.setValueAtTime(115,audioCtx.currentTime);osc.frequency.exponentialRampToValueAtTime(390,audioCtx.currentTime+.22);osc.frequency.exponentialRampToValueAtTime(72,audioCtx.currentTime+.6);gain.gain.setValueAtTime(.0001,audioCtx.currentTime);gain.gain.exponentialRampToValueAtTime(.07,audioCtx.currentTime+.04);gain.gain.exponentialRampToValueAtTime(.0001,audioCtx.currentTime+.7);osc.connect(gain);gain.connect(audioCtx.destination);osc.start();osc.stop(audioCtx.currentTime+.72)}catch(e){}}
+function triggerScare(){if(!playing||gameOver||scared)return;scared=true;if(monster){monster.visible=true;monster.position.set((Math.random()-.5)*2.5,0,playerZ-8);monster.rotation.y=Math.PI;}const words=['پشت سرت...','نفس نکش','او اینجاست','فرار کن'];$('scareWord').textContent=words[level%words.length];$('scare').classList.add('show');soundScare();setStatus('چیزی در تاریکی حرکت کرد...');setTimeout(()=>$('scare').classList.remove('show'),520);setTimeout(()=>{if(monster)monster.visible=false},1900);scareTimer=setTimeout(()=>{if(playing&&!gameOver&&Math.random()<.45){scared=false;triggerScare()}},6000)}
+async function enableMic(){const start=$('startBtn'),msg=$('startStatus');if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){msg.textContent='مرورگر اجازه‌ی میکروفون نمی‌دهد. بازی را با Chrome و نشانی امن HTTPS باز کن.';return false}start.disabled=true;start.textContent='در حال فعال‌سازی...';try{micStream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false},video:false});audioCtx=new (window.AudioContext||window.webkitAudioContext)();await audioCtx.resume();const source=audioCtx.createMediaStreamSource(micStream);analyser=audioCtx.createAnalyser();analyser.fftSize=1024;analyser.smoothingTimeConstant=.15;source.connect(analyser);micData=new Float32Array(analyser.fftSize);msg.textContent='میکروفون وصل شد؛ در حال سنجش صدای محیط...';let total=0,count=0;const until=performance.now()+1400;while(performance.now()<until){analyser.getFloatTimeDomainData(micData);let sum=0;for(let i=0;i<micData.length;i++)sum+=micData[i]*micData[i];total+=Math.sqrt(sum/micData.length)*700;count++;await new Promise(r=>setTimeout(r,45))}micBaseline=total/Math.max(1,count);$('meterText').textContent='میکروفون فعال';return true}catch(err){msg.textContent=err&&err.name==='NotAllowedError'?'اجازه‌ی میکروفون داده نشد. از تنظیمات سایت، Microphone را فعال کن.':'میکروفون در دسترس نیست؛ بازی را در Chrome باز کن و دوباره اجازه بده.';start.disabled=false;start.textContent='تلاش دوباره';return false}}
+function beginGame(){playing=true;gameOver=false;level=0;smoothed=0;loudSince=0;$('startScreen').style.display='none';$('endScreen').style.display='none';$('meterText').textContent='آرامش...';buildLevel(0);try{if(document.documentElement.requestFullscreen)document.documentElement.requestFullscreen().catch(()=>{});if(screen.orientation&&screen.orientation.lock)screen.orientation.lock('landscape').catch(()=>{})}catch(e){}}
+$('startBtn').addEventListener('click',async()=>{const ok=await enableMic();if(ok)beginGame()});
+$('retryBtn').addEventListener('click',()=>{if(micStream){beginGame()}else{$('endScreen').style.display='none';$('startScreen').style.display='flex'}});
+function finish(win){if(gameOver)return;gameOver=true;playing=false;if(scareTimer)clearTimeout(scareTimer);if(win){$('endTitle').textContent='تو سکوت را شکست ندادی';$('endTitle').style.color='#b9e8d2';$('endText').textContent='هر پنج مکان را پشت سر گذاشتی. بالاخره از آن‌جا بیرون آمدی...';}else{$('endTitle').textContent='YOU SCREAMED';$('endTitle').style.color='#ef6670';$('endText').textContent='صدایت از حد مجاز عبور کرد. تاریکی تو را پیدا کرد. دوباره امتحان کن!';} $('endScreen').style.display='flex';}
+function advance(){if(playerZ>-22){setStatus('هنوز به در نرسیدی... جلوتر برو!');$('hint').style.opacity=1;return}if(level<4){level++;buildLevel(level);setStatus('محیط جدید... آرام بمان.')}else finish(true)}
+$('actionBtn').addEventListener('click',advance);
+$('lampBtn').addEventListener('click',()=>{lampOn=!lampOn;setLamp();$('lampBtn').textContent=lampOn?'🔦':'🌑';});
+document.querySelectorAll('[data-move]').forEach(btn=>{const key=btn.dataset.move;const down=e=>{e.preventDefault();keys[key]=true;btn.setPointerCapture?.(e.pointerId)};const up=e=>{keys[key]=false};btn.addEventListener('pointerdown',down);['pointerup','pointercancel','lostpointercapture','pointerleave'].forEach(ev=>btn.addEventListener(ev,up))});
+canvas.addEventListener('pointerdown',e=>{drag={id:e.pointerId,x:e.clientX,y:e.clientY};try{canvas.setPointerCapture(e.pointerId)}catch(err){}});
+canvas.addEventListener('pointermove',e=>{if(!drag||drag.id!==e.pointerId)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;drag.x=e.clientX;drag.y=e.clientY;yaw-=dx*.0042;pitch=clamp(pitch-dy*.003,-.8,.8)});
+canvas.addEventListener('pointerup',()=>drag=null);canvas.addEventListener('pointercancel',()=>drag=null);
+window.addEventListener('keydown',e=>{const map={w:'forward',ArrowUp:'forward',s:'back',ArrowDown:'back',a:'left',ArrowLeft:'left',d:'right',ArrowRight:'right'};if(map[e.key])keys[map[e.key]]=true;if(e.key==='e'||e.key==='Enter')advance();if(e.key==='f'){lampOn=!lampOn;setLamp()}});
+window.addEventListener('keyup',e=>{const map={w:'forward',ArrowUp:'forward',s:'back',ArrowDown:'back',a:'left',ArrowLeft:'left',d:'right',ArrowRight:'right'};if(map[e.key])keys[map[e.key]]=false});
+function readMic(dt){if(!analyser||!micData)return;analyser.getFloatTimeDomainData(micData);let sum=0;for(let i=0;i<micData.length;i++)sum+=micData[i]*micData[i];const raw=Math.sqrt(sum/micData.length)*700;smoothed+=(raw-smoothed)*Math.min(1,dt*9);const pct=clamp(smoothed,0,100);$('meterFill').style.width=pct+'%';$('meterText').textContent=Math.round(pct).toLocaleString('fa-IR')+'٪ از حد';const limit=Math.max(Number(threshold.value),micBaseline+Number(threshold.value)*.55);if(pct>limit){if(!loudSince)loudSince=performance.now();if(performance.now()-loudSince>420)finish(false)}else loudSince=0}
+function animate(now){requestAnimationFrame(animate);const dt=Math.min(.05,(now-lastFrame)/1000||.016);lastFrame=now;if(playing&&!gameOver){readMic(dt);const speed=dt*5.7;let fx=0,fz=0;if(keys.forward)fz-=1;if(keys.back)fz+=1;if(keys.left)fx-=1;if(keys.right)fx+=1;const l=Math.hypot(fx,fz)||1;fx/=l;fz/=l;const dx=(Math.cos(yaw)*fx+Math.sin(yaw)*(-fz))*speed;const dz=(-Math.sin(yaw)*fx+Math.cos(yaw)*fz)*speed;playerX=clamp(playerX+dx,-4.8,4.8);playerZ=clamp(playerZ+dz,1,-29);camera.position.set(playerX,1.66,playerZ);camera.rotation.set(pitch,yaw,0,'YXZ');const dist=Math.abs(playerZ+27);$('hint').style.opacity=dist<6?1:0;if(dist<6)$('hint').textContent='به در نزدیک شدی؛ دکمه‌ی «در را باز کن» را بزن';if(Math.random()<.012&&level===2&&monster&&!monster.visible){monster.visible=true;monster.position.set(4,0,playerZ-10);setTimeout(()=>{if(monster)monster.visible=false},700)}}if(renderer&&scene&&camera)renderer.render(scene,camera)}
+function resize(){if(!renderer||!camera)return;renderer.setSize(innerWidth,innerHeight);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix()}
+window.addEventListener('resize',resize);document.addEventListener('visibilitychange',()=>{if(document.hidden){keys={};}});
+setupRenderer();buildLevel(0);camera.position.set(0,1.66,0);requestAnimationFrame(animate);
+</script>
+</body></html>
