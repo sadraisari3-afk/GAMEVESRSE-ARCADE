@@ -1253,6 +1253,9 @@ async function boot(){
   if(second){
    try{
     secondCharacterModel=second.scene;fitModel(secondCharacterModel,1.8,'y');
+    // Align the female model's forward axis with the male model and player movement.
+    // Without this 180-degree local correction, the follow movement makes her appear to walk backwards.
+    secondCharacterModel.rotation.y=Math.PI;
     secondCharacterModel.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});
     const secondAnim=makeMixer(secondCharacterModel,second.animations||[]);
     secondCharacterActor={mixer:secondAnim.mixer,acts:secondAnim.acts,attackAction:secondAnim.attackAction,current:secondAnim.acts.idle||null};
