@@ -15,27 +15,37 @@ small{color:#789988}
 </style>
 </head>
 <body>
-<main><h1>SRS ROYALE</h1><p id="status">در حال آماده‌سازی میدان نبرد…</p><small> MISTWOOD SURVIVAL </small></main>
+<main><h1>SRS ROYALE</h1><p id="status">در حال آماده‌سازی میدان نبرد…</p><small>MISTWOOD SURVIVAL</small></main>
 <script>
 (async()=>{
  const base="https://raw.githubusercontent.com/sadraisari3-afk/GAMEVESRSE-ARCADE/main/srs-royale/";
  const names=Array.from({length:7},(_,i)=>"payload"+String(i+1).padStart(2,"0")+".b64");
+ const status=document.getElementById("status");
  try{
   const chunks=await Promise.all(names.map(async name=>{
    const response=await fetch(base+name,{cache:"no-store"});
-   if(!response.ok) throw new Error("دریافت "+name+" ناموفق بود");
+   if(!response.ok)throw new Error("دریافت "+name+" ناموفق بود");
    return (await response.text()).trim();
   }));
   const binary=atob(chunks.join(""));
   const bytes=Uint8Array.from(binary,c=>c.charCodeAt(0));
-  if(!("DecompressionStream" in window)) throw new Error("مرورگر از فشرده‌گشایی gzip پشتیبانی نمی‌کند.");
+  if(!("DecompressionStream" in window))throw new Error("مرورگر از فشرده‌گشایی gzip پشتیبانی نمی‌کند.");
   const stream=new Blob([bytes]).stream().pipeThrough(new DecompressionStream("gzip"));
-  const gameHTML=await new Response(stream).text();
+  let gameHTML=await new Response(stream).text();
+  status.textContent="در حال ارتقای گرافیک جنگل…";
+  const patchResponse=await fetch(base+"forest.patch.js",{cache:"no-store"});
+  if(!patchResponse.ok)throw new Error("دریافت ارتقای گرافیک ناموفق بود");
+  const patch=await patchResponse.text();
+  const moduleOpen=gameHTML.indexOf('<script type="module">');
+  if(moduleOpen<0)throw new Error("موتور سه‌بعدی بازی پیدا نشد");
+  const moduleEnd=gameHTML.indexOf("</script>",moduleOpen);
+  if(moduleEnd<0)throw new Error("پایان کد موتور پیدا نشد");
+  gameHTML=gameHTML.slice(0,moduleEnd)+"\n"+patch+"\n"+gameHTML.slice(moduleEnd);
   document.open();
   document.write(gameHTML);
   document.close();
  }catch(error){
-  document.getElementById("status").textContent="بارگذاری بازی ناموفق بود: "+error.message+" — صفحه را دوباره بارگذاری کن.";
+  status.textContent="بارگذاری بازی ناموفق بود: "+error.message+" — صفحه را دوباره بارگذاری کن.";
  }
 })();
 </script>
