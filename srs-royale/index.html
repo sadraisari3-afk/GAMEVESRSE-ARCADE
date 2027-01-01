@@ -38,7 +38,7 @@ small{color:#789988}
   const patch=await patchResponse.text();
   const moduleOpen=gameHTML.indexOf('<script type="module">');
   if(moduleOpen<0)throw new Error("موتور سه‌بعدی بازی پیدا نشد");
-  const moduleEnd=gameHTML.indexOf("</script>",moduleOpen);
+  const moduleEnd=gameHTML.indexOf("</scr"+"ipt>",moduleOpen);
   if(moduleEnd<0)throw new Error("پایان کد موتور پیدا نشد");
   gameHTML=gameHTML.slice(0,moduleEnd)+"\n"+patch+"\n"+gameHTML.slice(moduleEnd);
   document.open();
