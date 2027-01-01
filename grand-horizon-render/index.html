@@ -71,7 +71,8 @@ button{-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-sel
 #loading.show-loader-details .srsLoaderMeta{display:block!important;width:min(88vw,420px)}
 #loadstatus{min-height:2.5em}
 </style>
-<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/"}}</script>
+<script async src="https://cdn.jsdelivr.net/npm/es-module-shims@2.8.4/dist/es-module-shims.js" onerror="window.__srsShimLoadFailed=true"></script>
+<script type="importmap-shim">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/"}}</script>
 </head>
 <body>
 <div id="loading"><div class="srsSplashMark" aria-label="SRS">SRS</div><div class="srsLoaderMeta"><div id="loadbar"><div id="loadfill"></div></div><p id="loadstatus">آماده‌سازی موتور سه‌بعدی</p></div></div>
@@ -112,7 +113,7 @@ button{-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-sel
   if(root&&!root.classList.contains('hidden')&&!window.__lastHorizonModuleStarted){
    root.classList.add('show-loader-details');
    const label=document.getElementById('loadstatus');
-   if(label)label.textContent='موتور سه‌بعدی هنوز شروع نشده؛ دریافت فایل‌های Three.js کامل نشده است. اتصال اینترنت را بررسی کن و بازی را در Chrome باز کن.';
+   if(label)label.textContent='بارگذار ماژول‌های سه‌بعدی هنوز آماده نشده است. ممکن است CDN یا فایل سازگاری مرورگر دریافت نشده باشد؛ اتصال اینترنت و دسترسی Chrome به cdn.jsdelivr.net را بررسی کن.';
   }
  },15000);
  setInterval(()=>{
@@ -127,7 +128,7 @@ button{-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-sel
  },5000);
 })();
 </script>
-<script type="module">
+<script type="module-shim">
 import * as THREE from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
