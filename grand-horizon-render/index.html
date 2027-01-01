@@ -1185,8 +1185,20 @@ function tickPolice(dt){
 }
 function arcadeHit(){if(playerState.driving){toast('برای تعامل از ماشین پیاده شو');return;}if(hitCooldown>0)return;const n=nearestNPC();if(!n){toast('به یک NPC نزدیک‌تر شو');return;}hitCooldown=.8;setWanted(Math.min(5,wantedLevel+1));const away=new THREE.Vector3(n.g.position.x-playerRoot.position.x,0,n.g.position.z-playerRoot.position.z);if(away.lengthSq()<.001)away.set(0,0,1);away.normalize();const start=n.g.position.clone(),end=start.clone().addScaledVector(away,1.15),t0=performance.now();const move=()=>{const t=Math.min(1,(performance.now()-t0)/260);n.g.position.lerpVectors(start,end,t);if(t<1)requestAnimationFrame(move);};move();n.wait=2.2;n.target.copy(end).add(new THREE.Vector3((Math.random()-.5)*8,0,(Math.random()-.5)*8));const a=playerActor?.attackAction;if(a){a.reset().setLoop(THREE.LoopOnce,1);a.clampWhenFinished=true;a.fadeIn(.08).play();setTimeout(()=>a.fadeOut(.15),500);}toast('واکنش کارتونی NPC!');}
 $('#touchDrive').onclick=setMode;$('#touchTalk').onclick=talk;$('#touchHit').onclick=arcadeHit;
-const cameraCollisionRaycaster=new THREE.Raycaster();let cameraCollisionTimer=0,cameraGoal=new THREE.Vector3(),cameraGoalReady=false;
-function cameraFollow(dt){const driving=playerState.driving,p=driving?carRoot.position:playerRoot.position;const look=new THREE.Vector3(p.x,p.y+(driving?1.15:1.28),p.z);let desired;if(driving){const yaw=playerState.yaw+camYaw,d=8;desired=new THREE.Vector3(p.x-Math.sin(yaw)*d,p.y+2.8+camPitch*1.2,p.z-Math.cos(yaw)*d);}else{const yaw=camYaw,d=4.65;desired=new THREE.Vector3(p.x+Math.sin(yaw)*d,p.y+2.45+camPitch*1.2,p.z+Math.cos(yaw)*d);}cameraCollisionTimer-=dt;if(!cameraGoalReady||cameraCollisionTimer<=0){cameraCollisionTimer=.075;cameraGoal.copy(desired);if(worldReady){const direction=desired.clone().sub(look),distance=direction.length();if(distance>.1){direction.normalize();cameraCollisionRaycaster.set(look,direction);cameraCollisionRaycaster.far=distance;const hits=cameraCollisionRaycaster.intersectObject(worldRoot,true);if(hits.length&&hits[0].distance>0)cameraGoal.copy(look).addScaledVector(direction,Math.max(1.25,hits[0].distance-.38));}}cameraGoalReady=true;}camera.position.lerp(cameraGoal,1-Math.exp(-9.5*dt));camera.lookAt(look);
+function cameraFollow(dt){
+  const driving=playerState.driving,p=driving?carRoot.position:playerRoot.position;
+  if(driving){
+   const yaw=playerState.yaw+camYaw,d=8.0;
+   const target=new THREE.Vector3(p.x-Math.sin(yaw)*d,p.y+2.8+camPitch*1.2,p.z-Math.cos(yaw)*d);
+   camera.position.lerp(target,1-Math.pow(.001,dt));
+   camera.lookAt(p.x,p.y+1.15,p.z);
+  }else{
+   // Stable free third-person orbit; avoid raycasting against the entire city floor.
+   const yaw=camYaw,d=4.65;
+   const target=new THREE.Vector3(p.x+Math.sin(yaw)*d,p.y+2.45+camPitch*1.2,p.z+Math.cos(yaw)*d);
+   camera.position.lerp(target,1-Math.pow(.001,dt));
+   camera.lookAt(p.x,p.y+1.28,p.z);
+  }
 }
 function tickEnvironment(dt){
  if(particles.visible){const a=particleGeo.attributes.position.array,snow=weather==='snow';for(let i=0;i<a.length/3;i++){a[i*3+1]-=(snow?2.7:20)*dt;if(a[i*3+1]<0){a[i*3+1]=55;a[i*3]=camera.position.x+(Math.random()-.5)*160;a[i*3+2]=camera.position.z+(Math.random()-.5)*160;}}particleGeo.attributes.position.needsUpdate=true;particles.material.color.set(snow?0xffffff:0xb8ddec);particles.material.size=snow?.32:.12;}
